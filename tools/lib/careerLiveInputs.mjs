@@ -26,7 +26,11 @@ export async function careerContext() {
   ctx = { resolveLiveRuleset, AI_TEAMS, aiTeamById, appRoster: LG.appRoster, createTacticPlan, bindTacticPlanToCurrentVersions, M, Runner, G };
   return ctx;
 }
-export const FLAG_SETS = (G) => ({ "career.v20": Object.freeze({ ...G.featureFlags }), "career.v21": Object.freeze({ ...G.featureFlags, mobaTacticalDirectorV21: true }) });
+//  v26 Readiness（2026-11-26）：新增 career.v24／career.v26 兩個鍵（v20／v21 兩個原有鍵一字不改，既有研究不受影響）。
+//  career.v24＝v21～v24 四層都開；career.v26＝再加 mobaDetMathV26（matchRuleset.js 的選擇鏈，只在研究輸入裡打開，不動 src 預設值）。
+const V24_CHAIN = Object.freeze({ mobaTacticalDirectorV21: true, mobaJungleV22: true, mobaSafeRouteV23: true, mobaTacticExecV24: true });
+export const FLAG_SETS = (G) => ({ "career.v20": Object.freeze({ ...G.featureFlags }), "career.v21": Object.freeze({ ...G.featureFlags, mobaTacticalDirectorV21: true }),
+  "career.v24": Object.freeze({ ...G.featureFlags, ...V24_CHAIN }), "career.v26": Object.freeze({ ...G.featureFlags, ...V24_CHAIN, mobaDetMathV26: true }) });
 
 /**
  * @param {object} a

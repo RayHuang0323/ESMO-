@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>v26 裝置檢測</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --ink: #172033; --muted: #5b6478; --line: #e2e6ef;
+    --brand: #3657d6; --brand-ink: #ffffff; --brand-soft: #e7ecff;
+    --ok: #12804a; --ok-soft: #e2f6eb; --warn: #a76100; --warn-soft: #fff2db; --bad: #c42b2b; --bad-soft: #fde6e6;
+    --info: #2d6a9f; --info-soft: #e5f0fa; --bar-bg: #e4e8f2;
+    --shadow: 0 1px 2px rgba(20, 30, 60, .06), 0 4px 16px rgba(20, 30, 60, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f131c; --card: #181e2b; --ink: #e8ecf5; --muted: #9aa4b8; --line: #2a3243;
+      --brand: #7b95ff; --brand-ink: #0f131c; --brand-soft: #222c4a;
+      --ok: #4fd18b; --ok-soft: #123323; --warn: #f2b04f; --warn-soft: #3a2a10; --bad: #ff7b7b; --bad-soft: #3d1818;
+      --info: #7ab8ee; --info-soft: #15283a; --bar-bg: #2a3243; --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f131c; --card: #181e2b; --ink: #e8ecf5; --muted: #9aa4b8; --line: #2a3243;
+    --brand: #7b95ff; --brand-ink: #0f131c; --brand-soft: #222c4a;
+    --ok: #4fd18b; --ok-soft: #123323; --warn: #f2b04f; --warn-soft: #3a2a10; --bad: #ff7b7b; --bad-soft: #3d1818;
+    --info: #7ab8ee; --info-soft: #15283a; --bar-bg: #2a3243; --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 26px; line-height: 1.25; margin: 8px 0 4px; letter-spacing: .01em; }
+  .lead { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 0 0 12px; box-shadow: var(--shadow); }
+  .card h2 { font-size: 18px; margin: 0; display: flex; align-items: center; gap: 10px; }
+  .card h2 .ico { font-size: 24px; line-height: 1; }
+  .card .sub { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+  .row { display: flex; align-items: flex-start; gap: 12px; }
+  .row .grow { flex: 1; min-width: 0; }
+  .status { font-size: 28px; line-height: 1; flex: none; width: 34px; text-align: center; }
+  .verdict { text-align: center; padding: 22px 16px; border-width: 2px; }
+  .verdict .big { font-size: 56px; line-height: 1; }
+  .verdict .title { font-size: 24px; font-weight: 800; margin: 10px 0 4px; }
+  .verdict .desc { color: var(--muted); margin: 0; }
+  .verdict.ok { background: var(--ok-soft); border-color: var(--ok); }
+  .verdict.ok .title { color: var(--ok); }
+  .verdict.bad { background: var(--bad-soft); border-color: var(--bad); }
+  .verdict.bad .title { color: var(--bad); }
+  .verdict.warn { background: var(--warn-soft); border-color: var(--warn); }
+  .verdict.warn .title { color: var(--warn); }
+  .verdict.run { background: var(--brand-soft); border-color: var(--brand); }
+  .progress { margin-top: 16px; }
+  .bar { height: 14px; border-radius: 999px; background: var(--bar-bg); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--brand), #36b37e); transition: width .25s ease; }
+  .progress .label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+  button, .btn { appearance: none; border: 0; border-radius: 14px; min-height: 56px; padding: 12px 14px; font: 700 17px/1.2 inherit; font-family: inherit; cursor: pointer; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  button small, .btn small { display: block; font-weight: 500; font-size: 13px; opacity: .85; }
+  .primary { background: var(--brand); color: var(--brand-ink); }
+  .secondary { background: var(--card); color: var(--ink); border: 2px solid var(--line); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, .btn:focus-visible, summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .stack { display: flex; flex-direction: column; }
+  .pill { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--bar-bg); color: var(--muted); }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); } .pill.info { background: var(--info-soft); color: var(--info); }
+  .matches { list-style: none; padding: 0; margin: 10px 0 0; }
+  .matches li { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .matches li .status { font-size: 22px; width: 26px; }
+  .note { font-size: 14px; border-radius: 12px; padding: 10px 12px; margin-top: 10px; background: var(--info-soft); color: var(--ink); }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--brand); font-weight: 700; font-size: 15px; min-height: 44px; display: flex; align-items: center; }
+  pre, textarea { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 6px 0 0; overflow: auto; max-height: 320px; }
+  textarea { width: 100%; min-height: 160px; }
+  ol.howto { margin: 8px 0 0; padding-left: 22px; } ol.howto li { margin: 4px 0; }
+  .speed-num { font-size: 30px; font-weight: 800; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 14px; margin-top: 8px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; word-break: break-word; }
+  .links { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 16px; word-break: break-all; }
+  @media (min-width: 560px) { .links { grid-template-columns: 1fr 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>📱 v26 裝置檢測</h1>
+  <p class="lead">檢查這支手機算出來的比賽結果，是不是和電腦<strong>一模一樣</strong>，順便量一下速度。</p>
+
+  <section class="card verdict run" id="verdict" aria-live="polite">
+    <div class="big" id="verdict-icon">⏳</div>
+    <div class="title" id="verdict-title">準備中…</div>
+    <p class="desc" id="verdict-desc">頁面載入後會自動開始「快速檢查」。</p>
+    <div class="progress">
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><i id="bar-fill"></i></div>
+      <div class="label"><span id="bar-step">尚未開始</span><span id="bar-pct">0%</span></div>
+    </div>
+  </section>
+
+  <div class="buttons">
+    <button class="primary" id="btn-quick" data-testid="btn-quick"><span class="stack">快速檢查<small>約 1 分鐘</small></span></button>
+    <button class="secondary" id="btn-full" data-testid="btn-full"><span class="stack">完整檢查<small>約 3～5 分鐘</small></span></button>
+  </div>
+
+  <section class="card" id="card-device">
+    <div class="row"><div class="status" id="st-device">📱</div><div class="grow">
+      <h2>這支裝置</h2>
+      <p class="sub" id="device-summary">讀取中…</p>
+      <details><summary>看詳細資料</summary><dl class="kv" id="device-kv"></dl></details>
+    </div></div>
+  </section>
+
+  <section class="card" id="card-math">
+    <div class="row"><div class="status" id="st-math">⬜</div><div class="grow">
+      <h2>數學核心</h2>
+      <p class="sub" id="math-summary">檢查 v26 用來算距離、角度的那套數學，答案是否和電腦逐位元相同。</p>
+      <div class="note" id="math-native" hidden></div>
+      <details><summary>技術細節</summary><pre id="math-detail">尚未執行</pre></details>
+    </div></div>
+  </section>
+
+  <section class="card" id="card-match">
+    <div class="row"><div class="status" id="st-match">⬜</div><div class="grow">
+      <h2>v26 對局一致性</h2>
+      <p class="sub" id="match-summary">在這支手機上把同一場比賽完整模擬一次，每一個回合的整場狀態都要和電腦相同。</p>
+      <ul class="matches" id="match-list"></ul>
+      <details><summary>技術細節</summary><pre id="match-detail">尚未執行</pre></details>
+    </div></div>
+  </section>
+
+  <section class="card" id="card-speed">
+    <div class="row"><div class="status" id="st-speed">⬜</div><div class="grow">
+      <h2>速度</h2>
+      <p class="sub" id="speed-summary">跑完比賽後顯示。</p>
+      <details><summary>技術細節</summary><pre id="speed-detail">尚未執行</pre></details>
+    </div></div>
+  </section>
+
+  <section class="card" id="card-native" hidden>
+    <div class="row"><div class="status" id="st-native">ℹ️</div><div class="grow">
+      <h2>參考：舊算法（不影響結論）</h2>
+      <p class="sub" id="native-summary">用目前正式版那種「手機內建數學」再跑一場，看看會不會和電腦不同。這一項只是參考。</p>
+      <details><summary>技術細節</summary><pre id="native-detail">尚未執行</pre></details>
+    </div></div>
+  </section>
+
+  <section class="card" id="card-result">
+    <h2><span class="ico">📤</span>把結果傳回來</h2>
+    <p class="sub">檢查完成後，按「複製結果」貼到對話裡，或下載檔案傳回來。</p>
+    <div class="buttons" style="margin:12px 0 0">
+      <button class="primary" id="btn-copy" data-testid="btn-copy" disabled>📋 複製結果</button>
+      <button class="secondary" id="btn-download" data-testid="btn-download" disabled>💾 下載結果 JSON</button>
+    </div>
+    <details><summary>顯示結果文字（複製失敗時用）</summary><textarea id="result-text" readonly>尚未完成</textarea></details>
+  </section>
+
+  <section class="card">
+    <h2><span class="ico">🎮</span>實際玩玩看</h2>
+    <p class="sub">兩個版本的存檔互相分開，不會影響彼此。</p>
+    <div class="links">
+      <a class="btn primary" id="link-v26" data-testid="link-v26" href="#">打開 v26 試玩版</a>
+      <a class="btn secondary" id="link-prod" data-testid="link-prod" href="#">打開目前正式版（v20）</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="ico">📖</span>怎麼用</h2>
+    <ol class="howto">
+      <li>手機連上和電腦相同的網路，打開電腦給你的網址。</li>
+      <li>頁面會自動開始「快速檢查」，等進度條跑到 100%。檢查時請不要切到別的 App 或關掉螢幕。</li>
+      <li>看最上面的大卡片：✅ 全部一致＝這支手機沒問題；❌ 有差異＝請把結果傳回來。</li>
+      <li>有空的話再按一次「完整檢查」（約 3～5 分鐘，多跑兩場比賽和一個參考項目）。</li>
+      <li>按「複製結果」貼到對話裡，或「下載結果 JSON」把檔案傳回來。</li>
+    </ol>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="./device_check.js"></script>
+</body>
+</html>

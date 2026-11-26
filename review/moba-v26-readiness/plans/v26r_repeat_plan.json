@@ -1,0 +1,97 @@
+{
+ "schema": "C1CrossEnvPlan.v1",
+ "toolEnv": "parity",
+ "rulesets": {
+  "det": "balanceTool.v26"
+ },
+ "engines": [
+  "chrome",
+  "firefox",
+  "webkit"
+ ],
+ "rule": "first 8 items of v26r-crossengine-80, run a second time on every engine incl. Node",
+ "templates": [
+  "classic.m1",
+  "classic.m2",
+  "classic.m3",
+  "classic.m4",
+  "classic.m5",
+  "classic.m6",
+  "classic.m7",
+  "classic.m8",
+  "std",
+  "v2.three_lane_pressure",
+  "v2.jungle_invasion",
+  "v2.bot_duo_pressure",
+  "v2.mid_jungle_sync",
+  "v2.support_roamer",
+  "v2.dragon_pit_macro",
+  "v2.top_solo_split",
+  "v2.mid_solo_split",
+  "v2.hard_engage_stack",
+  "v2.protect_core_scaling",
+  "v2.standard_macro",
+  "v2.defensive_hold"
+ ],
+ "planId": "v26r-repeat-8",
+ "registeredBefore": "formal v26 Readiness four-engine run (pre-registration commit precedes any formal measurement)",
+ "items": [
+  {
+   "id": "R001",
+   "seed": 263001,
+   "config": "standard",
+   "blue": "classic.m2",
+   "red": "classic.m5"
+  },
+  {
+   "id": "R002",
+   "seed": 263002,
+   "config": "standard",
+   "blue": "classic.m5",
+   "red": "v2.bot_duo_pressure"
+  },
+  {
+   "id": "R003",
+   "seed": 263003,
+   "config": "standard",
+   "blue": "classic.m8",
+   "red": "v2.protect_core_scaling"
+  },
+  {
+   "id": "R004",
+   "seed": 263004,
+   "config": "standard",
+   "blue": "v2.jungle_invasion",
+   "red": "classic.m5"
+  },
+  {
+   "id": "R005",
+   "seed": 263005,
+   "config": "standard",
+   "blue": "v2.support_roamer",
+   "red": "v2.bot_duo_pressure"
+  },
+  {
+   "id": "R006",
+   "seed": 263006,
+   "config": "standard",
+   "blue": "v2.mid_solo_split",
+   "red": "v2.protect_core_scaling"
+  },
+  {
+   "id": "R007",
+   "seed": 263007,
+   "config": "standard",
+   "blue": "v2.standard_macro",
+   "red": "classic.m5"
+  },
+  {
+   "id": "R008",
+   "seed": 263008,
+   "config": "standard",
+   "blue": "classic.m2",
+   "red": "v2.bot_duo_pressure"
+  }
+ ],
+ "registeredAt": "2026-11-26"
+}
