@@ -27403,3 +27403,48 @@ S2 T13b／Preflight P5／Career-Parity C3原始54/55、4/5、5/6 FAIL均保存�
 - 匿名 GitHub API 一小時 60 次：smoke 的部署綁定、assert、CI 監看都要用到；用完時 assert 會 BLOCKED（HTTP 403），等重置後再跑，不是 gate 失敗。
 
 **Release Engineering 開發線：正式結案。** 證據：`C:\Users\ifikn\esmo-measure\release-engineering-final\`（`release\` 子資料夾＝本次發布）。
+
+## 2026-11-27　MOBA v26 Readiness Sprint（本機完成，未 push）
+
+**範圍**：
+- 從 origin/main `9b3a9ff0` 開出獨立 worktree `.sprints/moba-v26-readiness`（`feature/moba-v26-readiness`）。
+- 對 v26（det.v2，指紋 `360474218ca774b9`）做啟用前的完整評估：影響分析、隔離環境 flag-on 驗收、低階裝置效能、真機測試頁、啟用條件、GO／NO-GO。
+- 限制：不改 src、不開正式旗標、不改歷史 Golden、不降門檻、不 push、不部署、不開其他 Sprint；TD-69～73 不修。
+
+**完成**
+- 事前登記 `review/moba-v26-readiness/01_事前登記.md`＋`plans/`＋紅藍登記檔，連同新工具一起提交為凍結點 **F＝`3fd86223`**，早於任何正式量測。
+- 新工具（tools/v26r/）：
+  - v26 逐 tick Golden 錄製與檢查（`v26r_golden.mjs`、`check_v26r_golden.mjs`）
+  - 裝置檢測頁（`device/`）
+  - 瀏覽器效能批次（`perf/`）
+  - `careerLiveInputs` 新增 career.v24／career.v26 旗標組（原有鍵不變）
+- 正式結果（`03_驗收結果.md`）：
+  - A Gate 27 支中 25 支達登記分母，另 2 支 geometry 由 C′ 補；產品 bundle 七旗標 false。
+  - B Golden 18/18 逐 tick 相同；新 fixture `tools/fixtures/v26r_golden_3fd86223.json`，檢查 22/22。
+  - C 四引擎 80/80×3、重現性 8/8×4。重跑一次，第一次是 TD-74。
+  - D 紅藍 4,142 場 PASS（SWAPPED 藍方劣勢縮小 10.9pp）。
+  - E Node 每 tick v26／v24 −2.54%。
+  - G 整場流程 9/9。
+  - H 裝置頁 5/5 ALL_IDENTICAL。
+- **F1 桌機效能 FAIL**：快速完成 ×1.227，門檻 ×1.10。F2／F3 穩定。F4（CPU 6×、heap 512）兩次都被 harness 競態擋下，未量到（TD-75）。
+- 瓶頸診斷：
+  - **載入慢**：det.v2 第一次使用時重建整張地圖幾何，冷 prepare 1,067 ms，v20 是 24 ms。
+  - **模擬慢**：主要在 v22～v24 層，每 tick ×1.28；det.v2 本身不是主因。
+- `04_啟用評估.md`：**技術尚未就緒、正式啟用 NO-GO**。內含存檔相容、旗標策略（必須同一 commit 翻 5 個）、回退方案（往前修；不得移除 career.v26 登記）、下一步建議。
+- `05_手機測試方式.md`：真機測試步驟。這台電腦的 Wi-Fi 是「公用」，而且防火牆封鎖 node.exe ⇒ 需要 Owner 以系統管理員執行兩行指令。
+
+**未完成／已知風險**
+- 真實 Android／iPhone Safari／低階手機：待 Owner。
+- 回退演練未做。
+- TD-TAC-68（三個數學檔不在 v26 指紋）未修，修了指紋會變，B／C／D 要重新登記、重跑。
+- 新登記：
+  - TD-74：Checkpoint CLI 在 Windows cmd 下 `^` 被吃掉；
+  - TD-75：perf 腳本準備流程點擊競態；
+  - TD-TAC-69：v26 比正式版慢，載入 ×1.36～1.89、快速完成 ×1.23。
+- 執行中我自己的兩個失誤，證據都保留：
+  - P1 沒起預覽，geometry 沒跑到；
+  - P2 行內比對程式寫錯，改用獨立腳本比對同兩份錄製，沒有重錄。
+
+**下一步（Owner 決定）**：建議 ① Sprint 2A Recovery（在 career.v26 上做，含每 tick 效能預算）→ ② v21 重啟 → ③ Sprint 2B。
+
+**證據**：`C:\Users\ifikn\esmo-measure\v26-readiness\formal\`（A～H、diag），報告 `review/moba-v26-readiness/`。

@@ -3163,3 +3163,30 @@ Release Engineering（S1＋S1.1＋Final Integration）已正式發布並結案�
    - 在 Sprint 2B 與 v21 重啟之間二選一
 2. **下一輪工具 Sprint（不急）**：TD-69～73。都是 fail-safe，排在產品線之後即可。
 3. 之後每次發布：smoke 一律在新部署上直接重跑；純文件 commit 走 docs-carry。
+
+## 2026-11-27　MOBA v26 Readiness 之後的順序
+
+MOBA v26 Readiness 已在本機完成：分支 `feature/moba-v26-readiness`，沒有 push。結論是**技術尚未就緒、正式啟用 NO-GO**。
+
+- 已證明：
+  - 決定性：四引擎 80/80、整場流程 9/9、裝置頁 5/5、Golden 逐 tick 重現；
+  - 紅藍沒有惡化。
+- 還沒有：
+  - 效能：F1 快速完成 ×1.23；
+  - v21～v24 產品驗收；
+  - 真機；
+  - TD-TAC-68；
+  - 回退演練。
+
+1. **Sprint 2A Recovery**（建議第一，需 Owner 新決定）：
+   - 在 career.v26 上重做 v24 自適應戰術執行的產品驗收；
+   - 契約內含每 tick 效能預算（v22～v24 層 ×1.28 是 F1 FAIL 的主因）、新 seeds 紅藍複驗、det.v2 幾何預熱。
+2. **v21 重啟**（第二）：TD-61 Golden 重錄、AI 教練難度曲線的產品判斷。若 Owner 要大幅改 Director 行為，改排第一。
+3. **Sprint 2B**（第三）：疊在 v24 戰術執行上，等該層通過驗收再做。
+4. **v26 啟用前的技術項**：可以併入 1 或另開工具 Sprint。
+   - TD-TAC-68（指紋會變，要重新登記）
+   - det.v2 幾何預熱或固定幾何
+   - TD-74、TD-75
+   - 回退演練
+   - Release Gate 預期更新
+5. **真機**：Owner 照 `review/moba-v26-readiness/05_手機測試方式.md` 測，任何時候都可以，不阻擋上面各項。

@@ -747,3 +747,19 @@ Owner 2026-11-20 核准「v24 Calibration Sprint — 真實戰鬥入侵校準」
 - 正式 main `93655403`；正式站 bundle 含 v26（det.v2，指紋 `360474218ca774b9`），**旗標關閉**；v25 保留為歷史版本。
 - 正式站 MOBA Smoke（1366／390）：賽前→Ban/Pick→v20 戰術頁→對戰→快速完成→結算，只入帳一次；Replay 10 列、時間軸前進；舊存檔再打一場正常。
 - **TD-TAC-65**：繼續只監看。Sprint 2B 仍暫緩。下一步建議先做真實裝置驗證，以及 v26 啟用評估（見 04 本日節）。
+
+## 2026-11-27　MOBA v26 Readiness：啟用評估
+
+- 結論：**技術尚未就緒、正式啟用 NO-GO**（`review/moba-v26-readiness/04_啟用評估.md`）。正式旗標全部 false。
+- 決定性：
+  - Chrome 158／Firefox 155／WebKit 26.6 各 80/80、重現性 8/8×4；
+  - 整場流程 9/9；
+  - 裝置頁 5/5；
+  - career.v26 逐 tick Golden 18 場（`tools/fixtures/v26r_golden_3fd86223.json`）。
+- 紅藍（新 seeds 265001～269141，4,142 場）：PASS。SWAPPED 藍勝 30.8% → 41.7%，巨龍側優勢 +4.4 → −1.0pp。
+- **TD-TAC-65**：Chrome 158 下 det.v2 的 layout／structures／towerPlacement 仍四引擎相同 ⇒ 維持監看。
+
+| 編號 | 內容 | 嚴重度 |
+|---|---|---|
+| TD-TAC-68 | `detMath.js`／`detHypot.js`／`simMathContext.js` 只在 `KNOWN_TRANSITIVE_GAPS`，不在 v26 指紋（`simulationVersion.js:316-320`，與 `:732` 註解不一致）。改 DetHypot 算法，`360474218ca774b9` 不會變。修了指紋會變，v26 的 Golden／四引擎／紅藍要重新登記、重跑 | 中（啟用前必修） |
+| TD-TAC-69 | **v26 比正式版 v20 慢**：桌機快速完成 ×1.227（F1 FAIL，門檻 ×1.10）、載入 ×1.36；CPU 4× 下載入 ×1.87～1.89、每遊戲秒 ×1.21～1.25。根因一：det.v2 第一次使用時依核心重建地圖幾何（`buildTerrainShapes`／`buildJungleMasses`／`buildTowerPlacement`），冷 prepare 1,067 ms，v20 是 24 ms。根因二：v22～v24 層每 tick ×1.28（Node）；det.v2 淨成本在 ±7% 內 | 高（啟用阻擋） |
