@@ -1,5 +1,7 @@
 # Sprint 2A Recovery：根因分析與事前契約（Owner Review）
 
+> **2026-11-27 更新**：Owner Review 有條件通過。契約已補成 r3，經針對性審查後凍結為 R0。r3 的內容以 `02_事前契約.md` 為準；本摘要保留 r2 時的內容作為紀錄。
+
 - 日期：2026-11-27
 - 分支：`feature/moba-sprint2a-recovery`，從 v26 Readiness 成果 `e7adcef7` 開出；origin/main 仍是 `9b3a9ff0`
 - 本階段**只做分析與契約**：
