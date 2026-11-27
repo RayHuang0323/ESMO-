@@ -22,6 +22,8 @@ import { beginReplayCapture } from "./battle/moba/replay/replayBuffer.js";
 import { assembleMatch } from "./battle/moba/matchAssembler.js";
 import { sharedMatchAssemblerDeps } from "./battle/moba/matchAssemblerDeps.js";
 import { buildLiveMatchSetup, resolveLiveRuleset, persistedLiveConfigOf } from "./battle/moba/liveMatchSetup.js";
+//  Sprint 2A Recovery §2.6：落盤規則集無法沿用時不恢復（不靜默換規則）。
+import { resumeRulesetVerdict } from "./battle/moba/resumeRulesetGuard.js";
 //  Phase 3a-B（Owner 2026-10-25 Review 決策 4）：恢復時沿用的 binding 若含目前不提供的選擇 ⇒ 只提示，不改寫。
 import { keptUnofferedChoices } from "./screens/moba/tacticBook/tacticBookOptions.js";
 import { tacticalDirectorModeOf, templateBalanceOf } from "./platform/contracts/matchRuleset.js";
@@ -205,9 +207,22 @@ export function useLocalServer() {
     const devSwitches = import.meta.env.DEV
       ? { heroSkills: new URLSearchParams(window.location.search).get("heroSkillsDev") === "1", items: itemsDevRequested() }
       : null;
-    const { ruleset } = resolveLiveRuleset({
+    const resolvedRuleset = resolveLiveRuleset({
       flags: FEATURE_FLAGS, persisted: persisted?.ruleset ?? null, dev: devSwitches, allowTool: import.meta.env.DEV === true,
     });
+    const { ruleset } = resolvedRuleset;
+    //  Sprint 2A Recovery §2.6：有落盤規則集卻無法沿用（E1～E3），或落盤 simVersion 與登記不一致 ⇒ 不開打、不換規則。
+    //  正常入口（AppShell.resumeActiveMatch）在進畫面前就已作廢這一場；走到這裡是後備：畫面顯示原因，
+    //  玩家可用既有的「放棄本場」收尾。⚠ 必須在 setActiveMatchContext 之前，否則換過的規則集會被寫回存檔。
+    const resumeVerdict = resumeRulesetVerdict({ persisted: persisted?.ruleset ?? null, flags: FEATURE_FLAGS, allowTool: import.meta.env.DEV === true, resolved: resolvedRuleset });
+    if (!resumeVerdict.ok) {
+      const errors = [{ code: resumeVerdict.code, field: "ruleset", message: resumeVerdict.message }];
+      console.error(`[useLocalServer] live match not resumed (${resumeVerdict.code}): persisted ruleset ${resumeVerdict.rulesetId ?? "?"} cannot be reused`);
+      engineRef.current = null;
+      activeMatchRef.current = null;
+      setAssemblyError({ stage: "resumeRuleset", errors });
+      return { ok: false, errors };
+    }
 
     //  ── MatchSetup（純函式 builder）→ 唯一組裝器 ─────────────────────────
     //  疲勞 loadout（Battle Condition UX）、選手素質 slots（Sprint28／Milestone E）、名單（Milestone H／J／M1）、

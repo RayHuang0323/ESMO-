@@ -92,7 +92,8 @@ export function stripSeasonTimeline(r) {
  *   （每季 +176 K）。帳本的鍵必須永久保留，所以值一定要小到可以一直累積。
  * ⚠ 防重只看鍵在不在；`ok`／`applied`／`settled` 留著，舊交易重送時回傳的收據仍然判得出成立。
  */
-const LEDGER_KEEP = ["ok", "applied", "settled", "matchId", "mode", "recordedAt", "settledAt"];
+//  `rs`（Sprint 2A Recovery §2.5）：結算收據的玩法版本標記。摘要化後仍要分得出 v20／v27，所以留著；沒有就不出現。
+const LEDGER_KEEP = ["ok", "applied", "settled", "matchId", "mode", "recordedAt", "settledAt", "rs"];
 export function compactLedgerEntry(r) {
   if (!r || typeof r !== "object" || r.archived === ARCHIVED_SUMMARY) return r;
   const out = {};

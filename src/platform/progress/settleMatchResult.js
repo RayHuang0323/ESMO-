@@ -23,6 +23,7 @@ import { validateMatchResult, isSameResult } from "../contracts/matchResult.js";
 import { completeSession, patchActiveMatch } from "../contracts/matchSession.js";
 import { recordSeriesMap, isSeriesDecided } from "../contracts/matchSeries.js";
 import { isSlimEnabled, slimLedger } from "../persistence/saveSlim.js";
+import { rulesetTagOf } from "./rulesetTag.js";
 
 function hash8(input) {
   const s = typeof input === "string" ? input : JSON.stringify(input);
@@ -134,6 +135,8 @@ export function settleMatchResultInState(state, { result, session, transaction, 
   }
 
   const progressReceipt = applied.receipt;
+  //  Sprint 2A Recovery §2.5：本場實際使用的規則集（落盤值）。沒有就不寫這個鍵，不推定。
+  const rs = rulesetTagOf(session);
   const receipt = {
     ok: true,
     settled: true,
@@ -154,6 +157,7 @@ export function settleMatchResultInState(state, { result, session, transaction, 
     winner: result.winner,
     seed: result.seed,
     resultSource: result.resultSource,
+    ...(rs ? { rs } : {}),
     //  賽後實際入帳的差額（來自 S25 receipt，不另算一套）
     team: progressReceipt.team ?? null,
     totals: progressReceipt.totals ?? null,

@@ -33,6 +33,8 @@ import TacticScreenV20 from "./screens/moba/TacticScreenV20.jsx";
 import { FEATURE_FLAGS } from "./featureFlags.js";
 import { resolveRulesetForMode, tacticalDirectorModeOf } from "./platform/contracts/matchRuleset.js";
 import { LIVE_RULESET_MODE, liveTacticDisplayOf, resolveLiveRuleset } from "./battle/moba/liveMatchSetup.js";
+//  Sprint 2A Recovery §2.6：恢復前先確認落盤規則集還能沿用；不能 ⇒ 作廢本場並提示（不靜默換規則、不自動棄權）。
+import { resumeRulesetVerdict, voidUnresumableMatch } from "./battle/moba/resumeRulesetGuard.js";
 const LIVE_TACTIC_BOOK_ON = tacticalDirectorModeOf(resolveRulesetForMode({ mode: LIVE_RULESET_MODE, flags: FEATURE_FLAGS })) === "core.v1";
 const LiveTacticScreen = LIVE_TACTIC_BOOK_ON ? TacticScreen : TacticScreenV20;
 import LoadingScreen from "./screens/moba/LoadingScreen.jsx";
@@ -230,6 +232,16 @@ export default function AppShell() {
     if (!before?.restoreable) {
       setRestoreError("此場次無法恢復，請重新配對。");
       return;
+    }
+    //  Sprint 2A Recovery §2.6：MOBA 場次帶著落盤規則集但無法沿用（E1～E3 或 simVersion 不一致）⇒ 不恢復。
+    //  用既有的 abandonMatchSession 作廢（不結算、不寫帳本、不算勝負）；fixture 不動、不棄權，可到賽事頁重新出賽。
+    if (before.mode !== "cs") {
+      const verdict = resumeRulesetVerdict({ persisted: before.config?.ruleset ?? null, flags: FEATURE_FLAGS, allowTool: import.meta.env.DEV === true });
+      if (!verdict.ok) {
+        const voided = voidUnresumableMatch(st, verdict);
+        setRestoreError(voided.message);
+        return;
+      }
     }
     setRestoring(true);
     const resumed = alreadyResumed ? { ok: true } : st.resumeMatchSession();
