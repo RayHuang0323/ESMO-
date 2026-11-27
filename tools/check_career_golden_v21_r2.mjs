@@ -28,10 +28,10 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 //  ── 出處釘點（錄製完成、複製進 tools/fixtures/ 之後，由主對話看得見地填入）──
-const PINNED_R2_GIT_HEAD = "PENDING_CAPTURE";
-const PINNED_R2_FINGERPRINT = "PENDING_CAPTURE";
-const PINNED_MATCH_SHA256 = "PENDING_CAPTURE";
-const PINNED_CAREER_SHA256 = "PENDING_CAPTURE";
+const PINNED_R2_GIT_HEAD = "d8fdab6cedbdc34c9c230591fc9e47a3e6adb379";  // 2026-11-27 錄於 d8fdab6c，兩次錄製 IDENTICAL
+const PINNED_R2_FINGERPRINT = "620196ccea5a8249";  // 2026-11-27 錄於 d8fdab6c，兩次錄製 IDENTICAL
+const PINNED_MATCH_SHA256 = "8d6b19b1cfbeb31d0e290315466dccad06a5e02b64b5d47fe80ae13e6a5939b2";  // 2026-11-27 錄於 d8fdab6c，兩次錄製 IDENTICAL
+const PINNED_CAREER_SHA256 = "b9eb22cddfc13f1e7289437c0ebdfcbaa89d0acada68f780f4d8aa7d14790f7f";  // 2026-11-27 錄於 d8fdab6c，兩次錄製 IDENTICAL
 
 const L = await import("./s2ar/goldenV21FlagsOn.mjs");
 const TD61 = "ℹ 舊 fixture `career_golden_v21.json` 的 3/5 FAIL 仍開放（TD-61），本 gate 不取代它（舊 gate：node tools/check_career_golden_v21.mjs）";
