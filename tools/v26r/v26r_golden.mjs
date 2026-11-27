@@ -49,12 +49,31 @@ export const perTickSha = (perTick) => sha256(perTick.join("\n"));
 //  指令都是空白分隔、沒有引號的簡單 git 指令，所以直接拆成參數陣列。
 const git = (c) => { const [cmd, ...a] = c.split(" "); try { return execFileSync(cmd, a, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; } };
 
-/** 目前程式的 v26 語意指紋（與 tools/check_simulation_version_gate.mjs 同一算法，透過 tools/lib/mobaVersionedScope.mjs fingerprintOfSources）＋登記值。 */
+/**
+ * 目前程式的語意指紋（與 tools/check_simulation_version_gate.mjs 同一算法，透過 tools/lib/mobaVersionedScope.mjs fingerprintOfSources）＋「目前版本」的登記值。
+ * Sprint 2A Recovery（2026-11-27）：v27 開版後目前版本不再是 v26，`registered` 改成目前版本的登記值（v26 時與之前相同）；
+ * v26 本身的指紋改由 frozenV26Fingerprint() 在凍結點由 git 物件重算（F2 與錄製都用那一個，不拿目前清單算 v26）。
+ */
 export async function currentFingerprint() {
   const SV = await import("../../src/platform/contracts/simulationVersion.js");
   const { fingerprintOfSources } = await import("../lib/mobaVersionedScope.mjs");
   const computed = await fingerprintOfSources(new Map(SV.SIMULATION_SEMANTICS_FILES.map((f) => [f, fs.readFileSync(path.join(ROOT, f), "utf8")])));
-  return { simVersion: SV.MOBA_SIMULATION_VERSION, computed, registered: SV.SIMULATION_SEMANTICS_FINGERPRINTS[V26R_SIM_VERSION] ?? null };
+  return { simVersion: SV.MOBA_SIMULATION_VERSION, computed, registered: SV.SIMULATION_SEMANTICS_FINGERPRINTS[SV.MOBA_SIMULATION_VERSION] ?? null };
+}
+/**
+ * v26 的語意指紋，與目前版本無關（契約 §2.1）：在 tools/lib/mobaVersionedScope.mjs 登記的 v26 凍結點（frozenAt＝dcb54cd7）用那個 commit 自己的
+ * 清單由 git 物件重算（＝B5），連同目前 simulationVersion.js 與凍結表裡的 v26 登記值一起回傳。ok ⇔ 三者相同且那個 commit 的版本就是 v26。
+ */
+export async function frozenV26Fingerprint() {
+  const SV = await import("../../src/platform/contracts/simulationVersion.js");
+  const { commitFingerprint, REGISTERED_SUCCESSORS, FROZEN_HISTORICAL_FINGERPRINTS } = await import("../lib/mobaVersionedScope.mjs");
+  const frozenAt = REGISTERED_SUCCESSORS[V26R_SIM_VERSION]?.frozenAt ?? null;
+  let h = null, error = null;
+  try { if (frozenAt) h = await commitFingerprint(ROOT, frozenAt); } catch (e) { error = String(e.message ?? e).slice(0, 300); }
+  const registered = SV.SIMULATION_SEMANTICS_FINGERPRINTS[V26R_SIM_VERSION] ?? null, frozen = FROZEN_HISTORICAL_FINGERPRINTS[V26R_SIM_VERSION] ?? null;
+  const ok = !!h && h.version === V26R_SIM_VERSION && h.fingerprint === registered && h.registered === registered && frozen === registered;
+  return { simVersion: V26R_SIM_VERSION, frozenAt, recomputed: h?.fingerprint ?? null, recomputedVersion: h?.version ?? null, registered, frozen, ok, error,
+    currentSimVersion: SV.MOBA_SIMULATION_VERSION };
 }
 
 /** git／環境出處。 */
@@ -195,9 +214,11 @@ if (isMain) {
 
   const prov = gitProvenance(), allowDirty = flag("allow-dirty");
   if (prov.srcDirty && !allowDirty) die(2, `src 有未提交的改動，拒絕錄製（開發用才加 --allow-dirty）：\n  ${prov.srcDirtyFiles.join("\n  ")}`);
-  const fp = await currentFingerprint();
-  if (fp.simVersion !== V26R_SIM_VERSION || plan.simVersion !== V26R_SIM_VERSION) die(2, `版本不符：目前 ${fp.simVersion}、計畫 ${plan.simVersion}、本工具 ${V26R_SIM_VERSION}`);
-  if (fp.computed !== fp.registered || plan.fingerprint !== fp.computed) die(2, `v26 語意指紋不符（實算 ${fp.computed}、登記 ${fp.registered}、計畫 ${plan.fingerprint}）：v26 semantics changed: re-register`);
+  //  Sprint 2A Recovery：v26 的指紋在凍結點由 git 物件重算（不拿目前清單算），與目前版本無關。
+  const v26 = await frozenV26Fingerprint();
+  const fp = { simVersion: v26.simVersion, computed: v26.recomputed, registered: v26.registered };
+  if (plan.simVersion !== V26R_SIM_VERSION) die(2, `版本不符：計畫 ${plan.simVersion}、本工具 ${V26R_SIM_VERSION}`);
+  if (!v26.ok || plan.fingerprint !== v26.registered) die(2, `v26 語意指紋不符（${v26.frozenAt} 重算 ${v26.recomputed}／${v26.recomputedVersion}、登記 ${v26.registered}、凍結表 ${v26.frozen}、計畫 ${plan.fingerprint}${v26.error ? "、" + v26.error : ""}）：v26 semantics changed: re-register`);
 
   console.log(`v26r golden 錄製：計畫 ${plan.planId}（${items.length}/${plan.items.length} 項${only ? "，--only" : ""}）　HEAD ${prov.gitHead?.slice(0, 8)}　src ${prov.srcDirty ? "有改動（--allow-dirty）" : "乾淨"}　指紋 ${fp.computed}　環境 ${toolEnv}`);
   const recs = {}, problems = [], t0 = Date.now();

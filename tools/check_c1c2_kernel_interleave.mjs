@@ -10,6 +10,9 @@
 //    K3 after every assemble and every tick, the global kernel is native again (currentSimKernel().id === "native").
 //    K4 kernel per ruleset: v20–v24 engines are native (_detMath false), v25 is det.v1 (_detMath true, no _simKernel.det), v26 is det.v2.
 //  Usage: node tools/check_c1c2_kernel_interleave.mjs        → prints "C1C2_KERNEL_INTERLEAVE RESULT=PASS checks=4/4" on success
+//  --extra=<ruleset,...> (Sprint 2A Recovery, 2026-11-27): append more tool rulesets to the mixed order (e.g. --extra=balanceTool.v27). Each extra ruleset
+//     whose registered mathKernel is det.v2 is expected to be det.v2 in K4 (det.v1 ⇒ det.v1, none ⇒ native). Without --extra the run is exactly the
+//     original 14 matches (same seeds, same order, same checks).
 // ============================================================================
 import fs from "node:fs";
 import { applyEnv } from "./owner_preview/lib_parity_env_v24.mjs";
@@ -24,7 +27,11 @@ const plan = JSON.parse(fs.readFileSync(new URL("../review/tactic-book-3a/determ
 const T = plan.templates;
 const C = await careerContext(), M = await modules();
 const binding = (t) => C.bindTacticPlanToCurrentVersions(C.createTacticPlan({ templateId: t, choices: {} }).plan);
-const ORDER = ["balanceTool.v26", "balanceTool.v20", "balanceTool.v25", "balanceTool.v21", "balanceTool.v24", "balanceTool.v22", "balanceTool.v23"];
+const EXTRA = (process.argv.find((a) => a.startsWith("--extra=")) ?? "").slice(8).split(",").map((s) => s.trim()).filter(Boolean);
+const ORDER = ["balanceTool.v26", "balanceTool.v20", "balanceTool.v25", "balanceTool.v21", "balanceTool.v24", "balanceTool.v22", "balanceTool.v23", ...EXTRA];
+const { MATCH_RULESETS } = await import("../src/platform/contracts/matchRuleset.js");
+const extraKernel = Object.fromEntries(EXTRA.map((rs) => [rs, MATCH_RULESETS[rs]?.layers?.mathKernel ?? "native"]));
+const N = ORDER.length * 2;
 const items = [];
 for (let k = 0; k < 2; k++) for (const rs of ORDER) {
   const i = items.length, seed = 262001 + i, blue = T[(3 * i + 1) % T.length], red = T[(7 * i + 4) % T.length];
@@ -45,7 +52,7 @@ for (const it of items) {
   while (!e.over && e.t < 3000) { e.tick(0.5); if (!nativeNow()) notNative++; d.push(stateDigest(e)); }
   ref.set(it.id, d);
 }
-ck("K1 隔離基準：14 場各自單獨跑完", ref.size === 14, { ticks: [...ref.values()].map((d) => d.length - 1) });
+ck(`K1 隔離基準：${N} 場各自單獨跑完`, ref.size === N, { ticks: [...ref.values()].map((d) => d.length - 1) });
 
 // K2 + K4
 const live = items.map((it) => { const e = c1Assemble(it.setup).engine; if (!nativeNow()) notNative++; return { it, e, d: [stateDigest(e)] }; });
@@ -63,10 +70,11 @@ for (const x of live) {
   if (first >= 0) diffs.push({ id: x.it.id, rs: x.it.rs, firstDifferentTick: first, refTicks: r.length - 1, liveTicks: x.d.length - 1 });
 }
 const ticksCompared = live.reduce((s, x) => s + x.d.length, 0);
-ck(`K2 交錯：14 場輪流推進 ${round} 輪，共 ${ticksCompared} 個 tick 摘要，逐 tick＝隔離基準`, diffs.length === 0, { diffs });
+ck(`K2 交錯：${N} 場輪流推進 ${round} 輪，共 ${ticksCompared} 個 tick 摘要，逐 tick＝隔離基準`, diffs.length === 0, { diffs });
 ck("K3 每次組裝與每個 tick 之後，全域核心都回到原生", notNative === 0, { notNative });
-const kindOk = kinds.every(({ rs, det, k }) => rs === "balanceTool.v26" ? det && k === "det.v2" : rs === "balanceTool.v25" ? det && k !== "det.v2" : !det && k !== "det.v2");
-ck("K4 規則集對應核心：v20～v24 原生、v25 det.v1、v26 det.v2", kindOk, { kinds });
+const kindOk = kinds.every(({ rs, det, k }) => rs in extraKernel ? (extraKernel[rs] === "det.v2" ? det && k === "det.v2" : extraKernel[rs] === "det.v1" ? det && k !== "det.v2" : !det && k !== "det.v2")
+  : rs === "balanceTool.v26" ? det && k === "det.v2" : rs === "balanceTool.v25" ? det && k !== "det.v2" : !det && k !== "det.v2");
+ck(`K4 規則集對應核心：v20～v24 原生、v25 det.v1、v26 det.v2${EXTRA.length ? `；另加 ${EXTRA.map((rs) => `${rs}=${extraKernel[rs]}`).join("、")}` : ""}`, kindOk, { kinds });
 console.log(JSON.stringify({ schema: "C1C2KernelInterleave.v1", rounds: round, ticksCompared, perMatchTicks: live.map((x) => `${x.it.id}:${x.it.rs}:${x.d.length - 1}`), notNative, diffs }));
 console.log(`C1C2_KERNEL_INTERLEAVE RESULT=${fail ? "FAIL" : "PASS"} checks=${pass}/${pass + fail}`);
 process.exitCode = fail ? 1 : 0;

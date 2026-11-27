@@ -8,19 +8,21 @@
 //  Repeatability: for Node and each engine, the repeat run's per-tick digests equal the formal run's, item by item (8 items).
 //  Environment: every raw record carries the same HEAD, a clean src, moba-sim.v26 and the registered v26 fingerprint (--fingerprint).
 //  Overall PASS ⇔ chrome, firefox and webkit 80/80, repeatability 8/8 on all four, environment ok. Anything else ⇒ FAIL.
-//  Usage: node tools/c2/judge_c2_crossengine.mjs --plan=<plan> --data=<formal dir> --repeatPlan=<plan> --repeat=<repeat dir> --fingerprint=<v26> [--out=<json>]
+//  Usage: node tools/c2/judge_c2_crossengine.mjs --plan=<plan> --data=<formal dir> --repeatPlan=<plan> --repeat=<repeat dir> --fingerprint=<v26> [--sim=moba-sim.v26] [--out=<json>]
+//  --sim (Sprint 2A Recovery, 2026-11-27): the simulation version every raw record must carry; default moba-sim.v26 (= the original verdict, unchanged).
+//  A v27 run passes --sim=moba-sim.v27 --fingerprint=<v27>.
 // ============================================================================
 import fs from "node:fs";
 import path from "node:path";
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const plan = JSON.parse(fs.readFileSync(arg("plan"), "utf8")), rplan = JSON.parse(fs.readFileSync(arg("repeatPlan"), "utf8"));
-const DATA = arg("data"), REP = arg("repeat"), FP = arg("fingerprint"), ENGINES = ["chrome", "firefox", "webkit"];
+const DATA = arg("data"), REP = arg("repeat"), FP = arg("fingerprint"), SIM = arg("sim", "moba-sim.v26"), ENGINES = ["chrome", "firefox", "webkit"];
 const load = (base, dir, id) => { const f = path.join(base, dir, `${id}.json`); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null; };
 const firstDiff = (a, b) => { const n = Math.max(a.length, b.length); for (let k = 0; k < n; k++) if (a[k] !== b[k]) return k; return -1; };
 const J = (o) => JSON.stringify(o);
 
 const node = Object.fromEntries(plan.items.map((it) => [it.id, load(DATA, "node", it.id)]));
-const out = { planId: plan.planId, fingerprint: FP, engines: {}, repeat: {}, env: {} };
+const out = { planId: plan.planId, fingerprint: FP, ...(SIM !== "moba-sim.v26" ? { sim: SIM } : {}), engines: {}, repeat: {}, env: {} };
 const envs = [];
 for (const e of ENGINES) {
   const rows = plan.items.map((it) => {
@@ -54,7 +56,7 @@ for (const it of plan.items) if (node[it.id]) envs.push(node[it.id].env);
 for (const who of ["node", ...ENGINES]) for (const it of rplan.items) { const r = load(REP, who, it.id); if (r) envs.push(r.env); }
 const heads = [...new Set(envs.map((x) => x?.head))], fps = [...new Set(envs.map((x) => x?.fingerprint))], sims = [...new Set(envs.map((x) => x?.sim))];
 out.env = { records: envs.length, heads, fingerprints: fps, sims, anyDirty: envs.some((x) => x?.srcDirty !== false),
-  ok: heads.length === 1 && J(fps) === J([FP]) && J(sims) === J(["moba-sim.v26"]) && !envs.some((x) => x?.srcDirty !== false) };
+  ok: heads.length === 1 && J(fps) === J([FP]) && J(sims) === J([SIM]) && !envs.some((x) => x?.srcDirty !== false) };
 //  Summary of explicitly compared fields
 out.winners = { blue: Object.values(node).filter((n) => n?.winner === "blue").length, red: Object.values(node).filter((n) => n?.winner === "red").length,
   none: Object.values(node).filter((n) => n && !n.winner).length };

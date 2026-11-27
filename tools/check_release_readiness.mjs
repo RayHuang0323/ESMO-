@@ -87,6 +87,10 @@ const collect = (o = {}) => RR.collect({ repo: R, target: B, gates: ["logic", "p
 { git(R, "checkout", "-q", "-B", "flagon", B); fs.writeFileSync(path.join(R, "src", "featureFlags.js"), fs.readFileSync(path.join(R, "src", "featureFlags.js"), "utf8").replace("mobaDetMathV26: false", "mobaDetMathV26: true")); git(R, "commit", "-qam", "flag on"); const F = git(R, "rev-parse", "HEAD").stdout.trim();
   const r = await RR.collect({ repo: R, target: F, gates: ["logic"], receiptsDir: RD, remoteMain: B });
   ck("正式旗標被打開 ⇒ NO-GO（列出 mobaDetMathV26 是 true）", r.decision === "NO-GO" && r.blockers.some((b) => /mobaDetMathV26 是 true/.test(b)), JSON.stringify(r.blockers)); }
+//  Sprint 2A Recovery（2026-11-27）：v27 後繼候選的正式旗標 mobaTacticExecV27 也在清單裡（比照 v26 那一條）。
+{ git(R, "checkout", "-q", "-B", "flagon27", B); fs.writeFileSync(path.join(R, "src", "featureFlags.js"), fs.readFileSync(path.join(R, "src", "featureFlags.js"), "utf8").replace("mobaTacticExecV27: false", "mobaTacticExecV27: true")); git(R, "commit", "-qam", "flag v27 on"); const F = git(R, "rev-parse", "HEAD").stdout.trim();
+  const r = await RR.collect({ repo: R, target: F, gates: ["logic"], receiptsDir: RD, remoteMain: B });
+  ck("v27 正式旗標 mobaTacticExecV27 被打開 ⇒ NO-GO（列出 mobaTacticExecV27 是 true）", FLAGS.includes("mobaTacticExecV27") && r.decision === "NO-GO" && r.blockers.some((b) => /mobaTacticExecV27 是 true/.test(b)), JSON.stringify(r.blockers)); }
 { git(R, "checkout", "-q", "-B", "docs", B); write(path.join(R, "docs", "a.md"), "doc change\n"); git(R, "commit", "-qam", "docs"); const D = git(R, "rev-parse", "HEAD").stdout.trim();
   const c = spawnSync(process.execPath, [CLI, "carry", "--repo", R, "--base-sha", B, "--target-sha", D, "--receipts-dir", RD, "--require-gate", "logic", "--require-gate", "prod", "--json"], { encoding: "utf8" });
   const r = await RR.collect({ repo: R, target: D, gates: ["logic", "prod"], receiptsDir: RD, remoteMain: B });

@@ -139,6 +139,13 @@ export const FEATURE_FLAGS = Object.freeze({
    * 只有 Owner 能決定打開。
    */
   mobaDetMathV26: false,
+  /**
+   * moba-sim.v27 後繼候選（Sprint 2A Recovery 事前契約 §2.1，2026-11-27）：**未核准發布，預設關閉。**
+   * 骨架階段的行為與 career.v26 逐 tick 相同，只有版本身分不同；之後的效能與戰術候選只能經由 v27 進入。
+   * **正式站預設 OFF，只在 mobaTacticalDirectorV21、mobaJungleV22、mobaSafeRouteV23、mobaTacticExecV24、mobaDetMathV26 都開時生效**（career.v27）。
+   * 只有 Owner 能決定打開。
+   */
+  mobaTacticExecV27: false,
 });
 
 /** 單一查詢出口（呼叫端不直接讀物件，日後要改成遠端旗標也只動這裡）。 */

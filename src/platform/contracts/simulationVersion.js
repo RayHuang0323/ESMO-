@@ -66,11 +66,14 @@ export const SIMULATION_VERSION_SCHEMA = "SimulationVersion.v1";
 //   （只在 career.v26／balanceTool.v26）＝DetMath.v1 三角／次方＋DetHypot.v1（battle/moba/sim/detHypot.js）；引擎在建構時選定核心，
 //   gameData 的 dist／posOnLane／laneLength、塔位、導航、戰術執行、道具的距離在 det.v2 引擎執行期間走 DetHypot（battle/moba/sim/simMathContext.js），
 //   塔位與導航快取依核心分開。沒有這個層 ⇒ 與之前同一條原生路徑，v20～v25 逐位元不變。v25 的登記值釘死（15a8c67f3bcea44a，不得覆寫）。
-export const MOBA_SIMULATION_VERSION = "moba-sim.v26";
+//   moba-sim.v27（後繼候選，2026-11-27，Sprint 2A Recovery 事前契約 §2.1；未發布、正式旗標 mobaTacticExecV27 預設關）：骨架＝career.v26／balanceTool.v26
+//   的層原樣（det.v2、tacticExec "adaptive.v1.3"），逐 tick 與 v26 相同，只有版本身分不同（只在 career.v27／balanceTool.v27）。之後的效能與戰術候選
+//   只能經由 v27 進入。TD-TAC-68 選項 A：detMath.js、detHypot.js、simMathContext.js 從這一版起進語意清單（v26 的值不動，凍結於 dcb54cd7）。
+export const MOBA_SIMULATION_VERSION = "moba-sim.v27";
 
 /** 已知版本。歷史 Challenge 帶的版本若不在其中 ⇒ 不明版本，一律不可重播。 */
 //  ⚠ 舊版本**留著不刪**：它是歷史挑戰「當初用哪一版跑的」的憑據。
-export const KNOWN_SIMULATION_VERSIONS = Object.freeze(["moba-sim.v1", "moba-sim.v2", "moba-sim.v3", "moba-sim.v4", "moba-sim.v5", "moba-sim.v6", "moba-sim.v7", "moba-sim.v8", "moba-sim.v9", "moba-sim.v10", "moba-sim.v11", "moba-sim.v12", "moba-sim.v13", "moba-sim.v14", "moba-sim.v15", "moba-sim.v16", "moba-sim.v17", "moba-sim.v18", "moba-sim.v19", "moba-sim.v20", "moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", MOBA_SIMULATION_VERSION]);
+export const KNOWN_SIMULATION_VERSIONS = Object.freeze(["moba-sim.v1", "moba-sim.v2", "moba-sim.v3", "moba-sim.v4", "moba-sim.v5", "moba-sim.v6", "moba-sim.v7", "moba-sim.v8", "moba-sim.v9", "moba-sim.v10", "moba-sim.v11", "moba-sim.v12", "moba-sim.v13", "moba-sim.v14", "moba-sim.v15", "moba-sim.v16", "moba-sim.v17", "moba-sim.v18", "moba-sim.v19", "moba-sim.v20", "moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", "moba-sim.v26", MOBA_SIMULATION_VERSION]);
 
 /**
  * **決定模擬語意的檔案清單**（Slice 2 的版本閘門）。
@@ -280,6 +283,11 @@ export const SIMULATION_SEMANTICS_FILES = Object.freeze([
   //  · v24 Sprint 1（2026-11-17）：自適應戰術執行 TacticalExecution.v1（入侵評估、目標選擇、冷卻與仲裁、編隊、回防）。
   "src/battle/moba/tactics/tacticExecV24.js",
   //  ⚠ src/platform/contracts/tacticalDirective.js 仍然不收：引擎沒有呼叫 directive()（G-AC2 S6 的守門照舊）。
+  //  · moba-sim.v27（2026-11-27，TD-TAC-68 選項 A）：決定性數學核心三支檔。v25／v26 時它們只在 KNOWN_TRANSITIVE_GAPS（不進指紋）；
+  //    從 v27 起進清單（只改變 v27 自己的指紋）。v25／v26 的語意另由 tools/lib/mobaVersionedScope.mjs 的凍結檔案釘點（B7）守住。
+  "src/battle/moba/sim/detMath.js",
+  "src/battle/moba/sim/detHypot.js",
+  "src/battle/moba/sim/simMathContext.js",
 ]);
 
 /**
@@ -313,11 +321,8 @@ export const KNOWN_TRANSITIVE_GAPS = Object.freeze([
   //    改 `stats` / `skills.desc` / `title` / `color` 則**不會**——
   //    Challenge 的組裝路徑一個字都沒讀它們。
   "src/data/heroDatabase.js",
-  //  2026-11-23（moba-sim.v25 候選，C1）：決定性數學核心。mathKernel "det.v1" 時引擎的三角函數與整數次方全部走這支。
-  "src/battle/moba/sim/detMath.js",
-  //  2026-11-23（moba-sim.v26 候選，C2）：決定性 hypot 與模擬數學情境（det.v2）。
-  "src/battle/moba/sim/detHypot.js",
-  "src/battle/moba/sim/simMathContext.js",
+  //  2026-11-27（moba-sim.v27，TD-TAC-68 選項 A）：detMath.js、detHypot.js、simMathContext.js 原本列在這裡（v25／v26 期間不進指紋），
+  //  已移進 SIMULATION_SEMANTICS_FILES。v25／v26 的指紋仍是在各自凍結 commit 上、用當時的清單算出的值。
 ]);
 
 /**
@@ -727,11 +732,19 @@ export const SIMULATION_SEMANTICS_FINGERPRINTS = Object.freeze({
   //  目前值＝v24 Sprint 1.3（Owner 2026-11-19 核准）：v24 規則集改用 "adaptive.v1.3"（終局護線：主堡暴露後連續 240 秒沒有己方兵線抵達 ⇒ 要去主堡的英雄改去護送兵線）。
   //  主堡的兵線硬閘門不變；"adaptive.v1"、"adaptive.v1.1"、"adaptive.v1.2" 原樣保留（check_tactic_exec_v24 T7 釘住三者的整場雜湊）。證據 review/tactic-book-3a/v24_sprint1/S13_*。
   "moba-sim.v24": "9727c0b4ae8beb3d",
-  //  v25 候選（2026-11-23，Owner 核准 C1）：mathKernel "det.v1"（DetMath.v1）＋語意清單加入 detMath.js。v24 那一行凍結於上面的值，不得覆寫。
+  //  v25 候選（2026-11-23，Owner 核准 C1）：mathKernel "det.v1"（DetMath.v1）。v24 那一行凍結於上面的值，不得覆寫。
+  //  ⚠ 更正（2026-11-27，TD-TAC-68）：原註解寫「語意清單加入 detMath.js」，實際上 detMath.js 當時只列在 KNOWN_TRANSITIVE_GAPS，這個值沒有涵蓋它。
+  //    v25 凍結於 eb28fbb9；detMath.js 的語意由 tools/lib/mobaVersionedScope.mjs 的凍結檔案釘點（B7）守住。
   "moba-sim.v25": "15a8c67f3bcea44a",
-  //  v26 候選（2026-11-23，Owner 核准 C2）：mathKernel "det.v2"（DetMath.v1＋DetHypot.v1）＋語意清單加入 detHypot.js、simMathContext.js。v25 那一行凍結於上面的值，不得覆寫。
+  //  v26 候選（2026-11-23，Owner 核准 C2）：mathKernel "det.v2"（DetMath.v1＋DetHypot.v1）。v25 那一行凍結於上面的值，不得覆寫。
+  //  ⚠ 更正（2026-11-27，TD-TAC-68）：原註解寫「語意清單加入 detHypot.js、simMathContext.js」，實際上這兩支（與 detMath.js）當時只列在
+  //    KNOWN_TRANSITIVE_GAPS，這個值沒有涵蓋三支數學檔；它們的語意由凍結檔案釘點（B7）守住。
   //  上一個值 da35b3af6c8fea67＝第一次凍結 e3a7c87e（核心守衛對沒有 _simKernel 的引擎視圖會丟錯；結果見 deterministic-math-c2/C2_結果.md）。
+  //  ★ v26 凍結於 dcb54cd7（在那個 commit 用當時的清單由 git 物件重算＝本值；mobaVersionedScope B5）。這一行的值不得再改。
   "moba-sim.v26": "360474218ca774b9",
+  //  v27 後繼候選（2026-11-27，Sprint 2A Recovery 事前契約 §2.1）：骨架＝v26 的層原樣，逐 tick 與 v26 相同；語意清單多了三支數學檔（TD-TAC-68 選項 A）。
+  //  v27 未凍結：之後的效能／戰術候選改了語意檔就同版號重新登記，舊值寫在這裡。
+  "moba-sim.v27": "59a63dd395b7ed68",
 });
 
 export const isKnownSimulationVersion = (v) =>

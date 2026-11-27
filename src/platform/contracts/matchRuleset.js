@@ -120,7 +120,11 @@ export const DEFAULT_MATH_KERNEL = "native";
 export const mathKernelOf = (r) => r?.layers?.mathKernel ?? DEFAULT_MATH_KERNEL;
 export const MATH_KERNEL_RELEASE_FLAG = Object.freeze({ "det.v1": "mobaDetMathV25", "det.v2": "mobaDetMathV26" });
 export const TASK_COMMIT_RELEASE_FLAG = Object.freeze({ v19push: "mobaTacticExecV24" });
-export const RELEASE_FLAGS = Object.freeze([...new Set([...Object.values(LAYER_RELEASE_FLAG), ...Object.values(MATH_KERNEL_RELEASE_FLAG), ...Object.values(TACTICAL_DIRECTOR_RELEASE_FLAG), ...Object.values(JUNGLE_CAMP_RELEASE_FLAG), ...Object.values(SAFE_ROUTE_RELEASE_FLAG), ...Object.values(TASK_ARBITRATION_RELEASE_FLAG)])]);
+//  moba-sim.v27 後繼候選（Sprint 2A Recovery 事前契約 §2.1）：v27 骨架的層與 v26 完全相同，沒有新的層值可以掛旗標 ⇒ 正式旗標綁在模擬版本上。
+//   · 正式旗標 mobaTacticExecV27（預設 OFF）：只在 V21～V24＋mobaDetMathV26 都開時有意義（career.v27＝career.v26 的層原樣、simVersion moba-sim.v27）。
+//   · RS-1：simVersion 是 v27 的正式規則集必須列這個旗標。v20～v26 沒有這張表的項目 ⇒ 驗證結果逐字不變。
+export const SIM_VERSION_RELEASE_FLAG = Object.freeze({ "moba-sim.v27": "mobaTacticExecV27" });
+export const RELEASE_FLAGS = Object.freeze([...new Set([...Object.values(LAYER_RELEASE_FLAG), ...Object.values(MATH_KERNEL_RELEASE_FLAG), ...Object.values(TACTICAL_DIRECTOR_RELEASE_FLAG), ...Object.values(JUNGLE_CAMP_RELEASE_FLAG), ...Object.values(SAFE_ROUTE_RELEASE_FLAG), ...Object.values(TASK_ARBITRATION_RELEASE_FLAG), ...Object.values(SIM_VERSION_RELEASE_FLAG)])]);
 const R = (o) => Object.freeze({ version: MATCH_RULESET_VERSION, ...o, layers: Object.freeze({ ...o.layers }), releaseRequirements: Object.freeze([...(o.releaseRequirements ?? [])]) });
 const BASE_RULESETS = Object.freeze({
   "career.v20": R({ rulesetId: "career.v20", kind: "production", simVersion: "moba-sim.v20",
@@ -201,7 +205,7 @@ const v26Of = (base, extraRequirements = []) => R({
   layers: { ...base.layers, mathKernel: "det.v2" },
   releaseRequirements: [...base.releaseRequirements, ...extraRequirements],
 });
-export const MATCH_RULESETS = Object.freeze({
+const RULESETS_TO_V26 = Object.freeze({
   ...BASE_RULESETS,
   ...V22_RULESETS,
   ...V23_RULESETS,
@@ -210,6 +214,19 @@ export const MATCH_RULESETS = Object.freeze({
   "balanceTool.v25": v25Of(V24_RULESETS["balanceTool.v24"]),
   "career.v26": v26Of(V24_RULESETS["career.v24"], [MATH_KERNEL_RELEASE_FLAG["det.v2"]]),
   "balanceTool.v26": v26Of(V24_RULESETS["balanceTool.v24"]),
+});
+//  moba-sim.v27 後繼候選（Sprint 2A Recovery，2026-11-27）：從 v26 逐欄衍生，layers 完全相同（mathKernel "det.v2"、tacticExec "adaptive.v1.3"），
+//  只有 rulesetId／simVersion 不同，career.v27 多列 mobaTacticExecV27。v20～v26 物件一個欄位都沒動（setup 雜湊不變）。
+//  之後的戰術候選只能以 v27 規則集的新層值進入（例如 tacticExec "adaptive.v2.0"），v20～v26 走不到（契約 §2.4）。
+const v27Of = (base, extraRequirements = []) => R({
+  ...base, rulesetId: base.rulesetId.replace(".v26", ".v27"), simVersion: "moba-sim.v27",
+  layers: { ...base.layers },
+  releaseRequirements: [...base.releaseRequirements, ...extraRequirements],
+});
+export const MATCH_RULESETS = Object.freeze({
+  ...RULESETS_TO_V26,
+  "career.v27": v27Of(RULESETS_TO_V26["career.v26"], [SIM_VERSION_RELEASE_FLAG["moba-sim.v27"]]),
+  "balanceTool.v27": v27Of(RULESETS_TO_V26["balanceTool.v26"]),
 });
 export const rulesetById = (id) => MATCH_RULESETS[id] ?? null;
 //  戰術輸入的種類（Phase 3a T9）：每個 ruleset 接受哪幾種 `setup.tactic.<side>.kind`。
@@ -233,6 +250,8 @@ export const TACTIC_KINDS_BY_RULESET = Object.freeze({
   "balanceTool.v25": Object.freeze(["legacy", "std", "binding"]),
   "career.v26": Object.freeze(["legacy", "std", "binding"]),
   "balanceTool.v26": Object.freeze(["legacy", "std", "binding"]),
+  "career.v27": Object.freeze(["legacy", "std", "binding"]),
+  "balanceTool.v27": Object.freeze(["legacy", "std", "binding"]),
   //  T16：Challenge 雙方仍是快照裡選定的靜態模板（legacy）；不收 binding（自訂每時期戰術屬 3c）。
   "challenge.v21": Object.freeze(["legacy", "std"]),
 });
@@ -256,8 +275,10 @@ export function resolveRulesetForMode({ mode, flags }) {
   const route = jungle && on("mobaSafeRouteV23");
   //  moba-sim.v25 候選（C1）：mobaDetMathV25 只在 v24 的四個旗標都開時才有意義（career.v25＝career.v24＋mathKernel "det.v1"）。五個旗標預設都關 ⇒ 與之前逐字相同。
   //  moba-sim.v26 候選（C2）：mobaDetMathV26 同樣只在 v24 的四個旗標都開時有意義（career.v26＝career.v24＋mathKernel "det.v2"）；與 V25 同時開時取 v26。
+  //  moba-sim.v27 後繼候選：mobaTacticExecV27 只在 V21～V24＋mobaDetMathV26 都開時有意義（career.v27）；其他任何組合與之前逐字相同
+  //  （例如只開 V27 ⇒ career.v20；V21～V24＋V25＋V27、沒有 V26 ⇒ career.v25）。
   const tacticExec = route && on("mobaTacticExecV24");
-  const base = MATCH_RULESETS[director ? (jungle ? (route ? (tacticExec ? (on("mobaDetMathV26") ? "career.v26" : on("mobaDetMathV25") ? "career.v25" : "career.v24") : "career.v23") : "career.v22") : "career.v21") : "career.v20"];
+  const base = MATCH_RULESETS[director ? (jungle ? (route ? (tacticExec ? (on("mobaDetMathV26") ? (on("mobaTacticExecV27") ? "career.v27" : "career.v26") : on("mobaDetMathV25") ? "career.v25" : "career.v24") : "career.v23") : "career.v22") : "career.v21") : "career.v20"];
   const skills = on("heroSkillsV1");
   const newLayers = { ...base.layers, heroSkills: skills, heroPassives: skills, heroPowerCurve: skills,
     battleTalents: skills && on("heroBattleTalentsV1"), items: on("itemsV1") };
@@ -273,6 +294,8 @@ export function resolveRulesetForMode({ mode, flags }) {
   if (director && newLayers.safeRoute) newReqs.push(SAFE_ROUTE_RELEASE_FLAG[newLayers.safeRoute]);
   if (director && newLayers.taskArbitration && TASK_ARBITRATION_RELEASE_FLAG[newLayers.taskArbitration]) newReqs.push(TASK_ARBITRATION_RELEASE_FLAG[newLayers.taskArbitration]);
   if (director && newLayers.mathKernel && MATH_KERNEL_RELEASE_FLAG[newLayers.mathKernel]) newReqs.push(MATH_KERNEL_RELEASE_FLAG[newLayers.mathKernel]);
+  //  v27：正式旗標綁在模擬版本上（SIM_VERSION_RELEASE_FLAG）；只有 career.v27 有這一項 ⇒ v20～v26 的輸出逐字不變。
+  if (director && SIM_VERSION_RELEASE_FLAG[base.simVersion]) newReqs.push(SIM_VERSION_RELEASE_FLAG[base.simVersion]);
 
   return R({ ...base, layers: newLayers, releaseRequirements: newReqs });
 }
@@ -357,6 +380,9 @@ export function validateRuleset(r) {
       const flag = MATH_KERNEL_RELEASE_FLAG[mk];
       if (!flag || !r.releaseRequirements?.includes(flag)) errors.push(`mathKernel ${mk} requires ${flag ?? "a release flag"}`);
     }
+    //  v27：simVersion 綁了正式旗標的正式規則集必須列它（v20～v26 沒有項目 ⇒ 不影響）。
+    const svf = Object.prototype.hasOwnProperty.call(SIM_VERSION_RELEASE_FLAG, String(r?.simVersion)) ? SIM_VERSION_RELEASE_FLAG[r.simVersion] : null;
+    if (svf && !r.releaseRequirements?.includes(svf)) errors.push(`simVersion ${r.simVersion} requires ${svf}`);
     for (const f of Array.isArray(r.releaseRequirements) ? r.releaseRequirements : []) {
       if (!RELEASE_FLAGS.includes(f)) errors.push(`releaseRequirements: ${String(f)} is not a release flag`);
     }

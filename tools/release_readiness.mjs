@@ -22,7 +22,8 @@ import { receiptStatus, categoryOf, CATEGORIES } from "./release_gate_plan.mjs";
 import { openCheckpoint } from "./lib/checkpoint.mjs";
 import { osProbe } from "./lib/safeProcess.mjs";
 
-export const DEFAULT_FORMAL_FLAGS = ["mobaTacticalDirectorV21", "mobaChallengeV21", "mobaJungleV22", "mobaSafeRouteV23", "mobaTacticExecV24", "mobaDetMathV25", "mobaDetMathV26"];
+//  Sprint 2A Recovery（2026-11-27）：加 v27 後繼候選的正式旗標 mobaTacticExecV27（預設 false；被打開 ⇒ NO-GO）。
+export const DEFAULT_FORMAL_FLAGS = ["mobaTacticalDirectorV21", "mobaChallengeV21", "mobaJungleV22", "mobaSafeRouteV23", "mobaTacticExecV24", "mobaDetMathV25", "mobaDetMathV26", "mobaTacticExecV27"];
 
 export async function collect(o) {
   const repo = path.resolve(o.repo); const now = o.now ?? Date.now();

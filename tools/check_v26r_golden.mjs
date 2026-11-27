@@ -6,7 +6,8 @@
 //  fixture 裡的每一項，比對 EVERY tick 的整場引擎 digest（tools/c1/c1_state_digest.js，不排除任何欄位）＋ticks／winner／endT／final／setupHash。
 //
 //   F1 fixture 存在、schema 正確、內部一致（perTick 長度＝ticks+1、final＝最後一格、perTickSha256 相符）          — 不成立 ⇒ BLOCKED
-//   F2 fixture 的 v26 語意指紋＝目前程式實算＝simulationVersion.js 登記值                                            — 不成立 ⇒ BLOCKED（v26 semantics changed: re-register）
+//   F2 fixture 的 v26 語意指紋＝登記的 v26 值＝在 v26 凍結點（dcb54cd7）由 git 物件重算的值（與目前版本無關；Sprint 2A Recovery 契約 §2.1）
+//      — 不成立 ⇒ BLOCKED（v26 semantics changed: re-register）。v26 目前程式是否仍是 v26 的行為，由下面的逐 tick 重跑與 mobaVersionedScope B7 判定。
 //   I<id> 每一項：計畫規則（rulesetId／mathKernel／simVersion）在錄製與重跑都成立，且每個 tick 與錄製相同
 //   NEG 負向自我檢查：在記憶體裡把一格錄製 digest 改掉（另外改 winner、少一格），比對器必須報 FAIL 且指出那一格 ⇒ gate 不會空轉變綠
 //   F3（只在 fixture 位於 tools/fixtures/ 時計入）正式 fixture：src 乾淨、沒用 --allow-dirty、不是 --only 的部分錄製
@@ -17,7 +18,7 @@
 // ============================================================================
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, V26R_SCHEMA, loadHarness, runItem, compareRun, expectationProblems, fixtureIntegrityProblems, currentFingerprint, harnessHashes } from "./v26r/v26r_golden.mjs";
+import { ROOT, V26R_SCHEMA, V26R_SIM_VERSION, loadHarness, runItem, compareRun, expectationProblems, fixtureIntegrityProblems, frozenV26Fingerprint, harnessHashes } from "./v26r/v26r_golden.mjs";
 
 const args = process.argv.slice(2);
 const val = (k) => { const a = args.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : null; };
@@ -30,10 +31,13 @@ function finish(status) {
   const passN = rows.filter((r) => r[1]).length;
   result.status = status; result.ok = status === "PASS";
   result.checks = rows.map(([name, pass, info]) => ({ name, pass, info }));
+  //  mobaVersionedScope B6（祖先 Golden）讀的形狀：rows[{id, identical, firstDifferentTick}]。
+  result.rows = result.items.map((x) => ({ id: x.id, identical: x.identical, firstDifferentTick: x.firstDifferentTick }));
   const jsonOut = val("json");
   if (jsonOut) fs.writeFileSync(path.resolve(jsonOut), JSON.stringify(result, null, 1));
-  else if (args.includes("--json")) console.log(JSON.stringify(result));
   console.log(`\nv26r golden：${passN}/${rows.length}　RESULT=${status}（${Math.round((Date.now() - t0) / 1000)} 秒）`);
+  //  裸 --json：結果 JSON 印在**最後一行**（mobaVersionedScope 的祖先 Golden 只解析最後一行）。
+  if (!jsonOut && args.includes("--json")) console.log(JSON.stringify(result));
   process.exit(status === "PASS" ? 0 : status === "FAIL" ? 1 : 2);
 }
 
@@ -58,10 +62,10 @@ note(`fixture：計畫 ${fx.planId}（sha256 ${String(fx.planSha256).slice(0, 16
   + `${fx.allowDirty ? "　--allow-dirty（開發用）" : ""}${fx.partial ? `　部分錄製 --only=${fx.only.join(",")}` : ""}　Node ${fx.provenance?.node}（現在 ${process.version}）`);
 
 // ── F2 語意指紋 ──────────────────────────────────────────────────────────────
-const fp = await currentFingerprint();
-const fpOk = fp.simVersion === fx.simVersion && fx.fingerprint === fp.computed && fp.computed === fp.registered;
-if (!ck("F2 fixture 的 v26 語意指紋＝目前實算＝登記值", fpOk, fpOk ? `${fp.simVersion} ${fp.computed}`
-  : `v26 semantics changed: re-register（fixture ${fx.simVersion}/${fx.fingerprint}、實算 ${fp.simVersion}/${fp.computed}、登記 ${fp.registered}）`)) finish("BLOCKED");
+const fp = await frozenV26Fingerprint();
+const fpOk = fx.simVersion === V26R_SIM_VERSION && fp.ok && fx.fingerprint === fp.registered;
+if (!ck(`F2 fixture 的 v26 語意指紋＝登記的 v26 值＝在 v26 凍結點 ${fp.frozenAt} 由 git 物件重算（與目前版本 ${fp.currentSimVersion} 無關）`, fpOk, fpOk ? `${fp.simVersion} ${fp.recomputed}`
+  : `v26 semantics changed: re-register（fixture ${fx.simVersion}/${fx.fingerprint}、${fp.frozenAt} 重算 ${fp.recomputedVersion}/${fp.recomputed}、登記 ${fp.registered}、凍結表 ${fp.frozen}${fp.error ? "、" + fp.error : ""}）`)) finish("BLOCKED");
 const hh = harnessHashes(), hDiff = Object.keys(hh).filter((f) => fx.provenance?.harness?.[f] !== hh[f]);
 if (hDiff.length) note(`harness 檔與錄製時不同（只做紀錄；行為以逐 tick 比對為準）：${hDiff.join(", ")}`);
 

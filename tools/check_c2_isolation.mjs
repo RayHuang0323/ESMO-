@@ -7,6 +7,9 @@
 //     RS-1 requires mobaDetMathV26 on career.v26; v20–v25 ruleset objects unchanged (v25 still mathKernel "det.v1").
 //  I2 flags: mobaDetMathV26 defaults to false; four v24 flags + V26 ⇒ career.v26 (also with V25 on); four + V25 ⇒ career.v25; only V26 ⇒ career.v20;
 //     Challenge unaffected.
+//  Sprint 2A Recovery (2026-11-27): I1 also accepts the registered v27 successors (career.v27 / balanceTool.v27 = v26 layer for layer, det.v2) as the
+//     only other rulesets with mathKernel; I2 adds the v27 combinations (mobaTacticExecV27 defaults to false; four + V26 + V27 ⇒ career.v27 with
+//     mobaTacticExecV27 in releaseRequirements; four + V27 without V26 ⇒ career.v24; four + V25 + V27 ⇒ career.v25; only V27 ⇒ career.v20).
 //  I3 engine wiring (+ 2026-11-24: an engine VIEW without _simKernel, as diagnostics build with Object.create(LogicEngine.prototype), may call
 //     prototype methods without throwing and gets the real engine's result): v20–v25 engines are constructed on the native context (engine._simKernel.id "native", not enumerable ⇒ not in
 //     any state digest); v26 engines on "det.v2", _detMath true, configureMathKernel first; the kernel/constructor mismatch throws both ways.
@@ -59,22 +62,32 @@ const geoBefore = nativeGeo();
   const valid = ["career.v26", "balanceTool.v26"].map((id) => RS.validateRuleset(RS.MATCH_RULESETS[id]));
   const rs1 = RS.validateRuleset({ ...RS.MATCH_RULESETS["career.v26"], releaseRequirements: RS.MATCH_RULESETS["career.v26"].releaseRequirements.filter((f) => f !== "mobaDetMathV26") });
   const v25 = ["career.v25", "balanceTool.v25"].map((id) => [RS.MATCH_RULESETS[id].layers.mathKernel, RS.MATCH_RULESETS[id].simVersion]);
-  ck("I1 v26＝v24 逐欄＋恰好一個新鍵 mathKernel \"det.v2\"；v26 驗證通過；career.v26 少列 mobaDetMathV26 ⇒ RS-1 拒絕；v25 仍是 det.v1",
-    J(withMK) === J(["career.v25", "balanceTool.v25", "career.v26", "balanceTool.v26"]) && [c, t].every((p) => J(p.extra) === J(["mathKernel"]) && p.same && p.top && p.mk === "det.v2" && p.sim === "moba-sim.v26")
+  //  v27（Sprint 2A Recovery）：career.v27／balanceTool.v27 的 layers 與 v26 逐鍵相同（det.v2），逐欄檢查另見 tools/s2ar/check_v27_skeleton.mjs。
+  const v27Same = [["career.v26", "career.v27"], ["balanceTool.v26", "balanceTool.v27"]].every(([a, b]) => J(RS.MATCH_RULESETS[a].layers) === J(RS.MATCH_RULESETS[b].layers));
+  ck("I1 v26＝v24 逐欄＋恰好一個新鍵 mathKernel \"det.v2\"；v26 驗證通過；career.v26 少列 mobaDetMathV26 ⇒ RS-1 拒絕；v25 仍是 det.v1；除 v25／v26 外只有登記的 v27（layers＝v26）帶 mathKernel",
+    J(withMK) === J(["career.v25", "balanceTool.v25", "career.v26", "balanceTool.v26", "career.v27", "balanceTool.v27"]) && v27Same && [c, t].every((p) => J(p.extra) === J(["mathKernel"]) && p.same && p.top && p.mk === "det.v2" && p.sim === "moba-sim.v26")
     && J(c.reqExtra) === J(["mobaDetMathV26"]) && J(t.reqExtra) === J([]) && valid.every((v) => v.ok) && !rs1.ok && rs1.errors.some((e) => /mathKernel det\.v2 requires mobaDetMathV26/.test(e))
     && J(v25) === J([["det.v1", "moba-sim.v25"], ["det.v1", "moba-sim.v25"]]),
-    J({ withMathKernel: withMK, career: c, tool: t, rs1: rs1.errors, v25 }));
+    J({ withMathKernel: withMK, career: c, tool: t, rs1: rs1.errors, v25, v27Same }));
 }
 // ── I2 ──
 {
   const base = { ...FF.FEATURE_FLAGS }, four = { ...base, mobaTacticalDirectorV21: true, mobaJungleV22: true, mobaSafeRouteV23: true, mobaTacticExecV24: true };
   const r = (flags) => RS.resolveRulesetForMode({ mode: "career", flags }).rulesetId;
   const got = { off: r(base), four: r(four), v25: r({ ...four, mobaDetMathV25: true }), v26: r({ ...four, mobaDetMathV26: true }), both: r({ ...four, mobaDetMathV25: true, mobaDetMathV26: true }),
-    onlyV26: r({ ...base, mobaDetMathV26: true }), challenge: RS.resolveRulesetForMode({ mode: "challenge", flags: { ...four, mobaDetMathV26: true } }).rulesetId };
+    onlyV26: r({ ...base, mobaDetMathV26: true }), challenge: RS.resolveRulesetForMode({ mode: "challenge", flags: { ...four, mobaDetMathV26: true } }).rulesetId,
+    //  v27（Sprint 2A Recovery）：V21～V24＋V26＋V27 全開 ⇒ career.v27；其他組合與之前逐字相同。
+    v27: r({ ...four, mobaDetMathV26: true, mobaTacticExecV27: true }), v27all: r({ ...four, mobaDetMathV25: true, mobaDetMathV26: true, mobaTacticExecV27: true }),
+    v27noV26: r({ ...four, mobaTacticExecV27: true }), v27withV25: r({ ...four, mobaDetMathV25: true, mobaTacticExecV27: true }), onlyV27: r({ ...base, mobaTacticExecV27: true }),
+    challengeV27: RS.resolveRulesetForMode({ mode: "challenge", flags: { ...four, mobaDetMathV26: true, mobaTacticExecV27: true } }).rulesetId };
   const req = RS.resolveRulesetForMode({ mode: "career", flags: { ...four, mobaDetMathV26: true } }).releaseRequirements;
+  const req27 = RS.resolveRulesetForMode({ mode: "career", flags: { ...four, mobaDetMathV26: true, mobaTacticExecV27: true } }).releaseRequirements;
   ck("I2 旗標 mobaDetMathV26 預設關；四個 v24 旗標＋V26 ⇒ career.v26（V25 同開也是）；四個＋V25 ⇒ career.v25；只開 V26 ⇒ career.v20；Challenge 不受影響",
     FF.FEATURE_FLAGS.mobaDetMathV26 === false && FF.FEATURE_FLAGS.mobaDetMathV25 === false && got.off === "career.v20" && got.four === "career.v24" && got.v25 === "career.v25"
-    && got.v26 === "career.v26" && got.both === "career.v26" && got.onlyV26 === "career.v20" && !/v26/.test(got.challenge) && req.includes("mobaDetMathV26"), J(got));
+    && got.v26 === "career.v26" && got.both === "career.v26" && got.onlyV26 === "career.v20" && !/v26/.test(got.challenge) && req.includes("mobaDetMathV26") && !req.includes("mobaTacticExecV27")
+    //  v27 的組合（同一條斷言，分母不變）
+    && FF.FEATURE_FLAGS.mobaTacticExecV27 === false && got.v27 === "career.v27" && got.v27all === "career.v27" && got.v27noV26 === "career.v24" && got.v27withV25 === "career.v25"
+    && got.onlyV27 === "career.v20" && !/v2[67]/.test(got.challengeV27) && req27.includes("mobaDetMathV26") && req27.includes("mobaTacticExecV27"), J(got));
 }
 // ── I3 ──
 {
