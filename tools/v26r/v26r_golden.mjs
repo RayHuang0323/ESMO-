@@ -23,7 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { stateDigest, runDigest, C1_DIGEST_VERSION } from "../c1/c1_state_digest.js";
 
@@ -45,7 +45,9 @@ export const HARNESS_FILES = Object.freeze(["tools/v26r/v26r_golden.mjs", "tools
 
 export const sha256 = (s) => createHash("sha256").update(s).digest("hex");
 export const perTickSha = (perTick) => sha256(perTick.join("\n"));
-const git = (c) => { try { return execSync(c, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; } };
+//  TD-74（Sprint 2A Recovery）：不經過 shell。原本 execSync 字串走 cmd.exe，`HEAD^{tree}` 的 `^` 被吃掉、錯誤又被吞掉 ⇒ fixture 的 gitTree 是 null。
+//  指令都是空白分隔、沒有引號的簡單 git 指令，所以直接拆成參數陣列。
+const git = (c) => { const [cmd, ...a] = c.split(" "); try { return execFileSync(cmd, a, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; } };
 
 /** 目前程式的 v26 語意指紋（與 tools/check_simulation_version_gate.mjs 同一算法，透過 tools/lib/mobaVersionedScope.mjs fingerprintOfSources）＋登記值。 */
 export async function currentFingerprint() {

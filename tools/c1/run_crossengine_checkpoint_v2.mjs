@@ -15,7 +15,7 @@
 // ============================================================================
 import fs from "node:fs";
 import path from "node:path";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { openRun, runAll, exportFormal, CROSSENGINE_CP_VERSION } from "../lib/crossengineCheckpoint.mjs";
 import { openCheckpoint } from "../lib/checkpoint.mjs";
@@ -27,9 +27,11 @@ const die = (code, msg) => { console.log(msg); console.log(`CROSSENGINE_CP RESUL
 // Windows 路徑不分大小寫：比對前一律轉小寫（審查修正）
 const inside = (p) => { const a = path.resolve(p).toLowerCase(), r = ROOT.toLowerCase(); return a === r || a.startsWith(r + path.sep); };
 const DIR = arg("dir"); if (!DIR || inside(DIR)) die(2, "--dir 必須是 repo 外的資料夾");
-const head = execSync("git rev-parse HEAD", { cwd: ROOT, encoding: "utf8" }).trim();
-const tree = execSync("git rev-parse HEAD^{tree}", { cwd: ROOT, encoding: "utf8" }).trim();
-const srcDirty = execSync("git status --porcelain -- src", { cwd: ROOT, encoding: "utf8" }).trim().length > 0;
+//  TD-74（Sprint 2A Recovery）：git 一律不經過 shell。原本 execSync 字串走 cmd.exe，`HEAD^{tree}` 的 `^` 會被當成跳脫字元吃掉 ⇒ 一啟動就 exit 1。
+const gitOut = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" }).trim();
+const head = gitOut("rev-parse", "HEAD");
+const tree = gitOut("rev-parse", "HEAD^{tree}");
+const srcDirty = gitOut("status", "--porcelain", "--", "src").length > 0;
 
 if (arg("export")) {
   const out = path.resolve(arg("export")); if (inside(out)) die(2, "--export 必須在 repo 外");
