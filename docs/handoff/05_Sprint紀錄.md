@@ -27448,3 +27448,33 @@ S2 T13b／Preflight P5／Career-Parity C3原始54/55、4/5、5/6 FAIL均保存�
 **下一步（Owner 決定）**：建議 ① Sprint 2A Recovery（在 career.v26 上做，含每 tick 效能預算）→ ② v21 重啟 → ③ Sprint 2B。
 
 **證據**：`C:\Users\ifikn\esmo-measure\v26-readiness\formal\`（A～H、diag），報告 `review/moba-v26-readiness/`。
+
+## 2026-11-27　Sprint 2A Recovery：根因分析與事前契約（本機，待 Owner Review）
+
+**範圍**：
+- Owner 核准開始 Sprint 2A Recovery：允許第三輪戰術改善，但不是單純重複調參。
+- 本階段只做根因分析與事前契約，**不改 src、不做正式量測**。
+- 分支 `feature/moba-sprint2a-recovery`，從 v26 Readiness `e7adcef7` 開出；origin/main 仍是 `9b3a9ff0`。
+
+**完成**
+- `review/sprint2a-recovery/01_根因分析.md`：
+  - 戰術根因 T1～T7：出發時目標已死是主體；存活信念和出發量綁在同一個旋鈕；集合點在視野內；G1 是執行計數器；自然生涯雙人出發 120 場只有 3 次。
+  - 效能根因 P1、P2：v23 安全路線的帶禁區 A* 每次 2～3.7 ms；det.v2 冷建幾何 1,067 ms。
+- `02_事前契約.md` r2：
+  - v27 後繼候選，原樣使用 det.v2；
+  - TD-TAC-68 採 A＋B；
+  - 主要指標改成結果指標 PM-1；
+  - 最多 2 個結構候選，修正禁止改常數；
+  - 三個凍結點 R0／J0／F′；
+  - 新 seeds 已掃描；
+  - 效能門檻：F1 維持，加上分層預算；
+  - 停止條件與 10 個 Owner 決策。
+  - r1 經獨立審查判「需修正」（5 🔴／15 🟡），r2 逐條處理，再經第二次驗收。
+- 根因分析用到的量測都登記為「已消耗」：profile seeds 280999／281001～281005，探索 282001～282239。
+
+**發現與更正**
+- v26 `04_啟用評估.md` §7「det.v2 拿掉了 2A 失敗的根因」**不正確**：2A 的統計本來就在 Node 上跑、是決定性的。
+- `check_career_golden_v21` 在 main 上就是 3/5 FAIL（屬 TD-61，非回歸）。
+- v26r Golden fixture 的 `provenance.gitTree` 是 null（`v26r_golden.mjs:63` 同樣受 TD-74 影響）；gitHead 正確，判定不受影響。
+
+**未完成**：全部實作與正式量測，等 Owner Review。
