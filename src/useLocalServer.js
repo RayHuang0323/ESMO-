@@ -24,6 +24,8 @@ import { sharedMatchAssemblerDeps } from "./battle/moba/matchAssemblerDeps.js";
 import { buildLiveMatchSetup, resolveLiveRuleset, persistedLiveConfigOf } from "./battle/moba/liveMatchSetup.js";
 //  Sprint 2A Recovery §2.6：落盤規則集無法沿用時不恢復（不靜默換規則）。
 import { resumeRulesetVerdict } from "./battle/moba/resumeRulesetGuard.js";
+//  Sprint 2A Recovery §2.4-4：配對頁啟動的 det.v2 幾何預熱若還沒做完，開戰組裝前同步完成剩下的段（沒啟動過 ⇒ 什麼都不做）。
+import { finishDetGeometryPrewarm } from "./battle/moba/sim/prewarmDetGeometry.js";
 //  Phase 3a-B（Owner 2026-10-25 Review 決策 4）：恢復時沿用的 binding 若含目前不提供的選擇 ⇒ 只提示，不改寫。
 import { keptUnofferedChoices } from "./screens/moba/tacticBook/tacticBookOptions.js";
 import { tacticalDirectorModeOf, templateBalanceOf } from "./platform/contracts/matchRuleset.js";
@@ -235,6 +237,7 @@ export function useLocalServer() {
       heroProgress: { loadout: useHeroProgressStore.getState().getLoadout() },
       opponentTeam: opts.opponentId ? aiTeamById(opts.opponentId) : null,
     };
+    finishDetGeometryPrewarm();
     const prepared = prepareLiveMatch(liveInputs);
     if (!prepared.ok) {
       //  不開打、不重試、不換規則：把原因交給畫面（GameView 的 battle-assembly-error），錯誤碼記一次。

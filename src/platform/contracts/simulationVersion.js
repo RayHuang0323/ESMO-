@@ -744,7 +744,10 @@ export const SIMULATION_SEMANTICS_FINGERPRINTS = Object.freeze({
   "moba-sim.v26": "360474218ca774b9",
   //  v27 後繼候選（2026-11-27，Sprint 2A Recovery 事前契約 §2.1）：骨架＝v26 的層原樣，逐 tick 與 v26 相同；語意清單多了三支數學檔（TD-TAC-68 選項 A）。
   //  v27 未凍結：之後的效能／戰術候選改了語意檔就同版號重新登記，舊值寫在這裡。
-  "moba-sim.v27": "59a63dd395b7ed68",
+  //  2026-12-01 第 2 階段（效能，逐位元等價，同版號重新登記）：LogicEngine.js（_safeWaypointV27／每 tick 小兵計數）、mobaNavigation.js（findPathV27、
+  //  det.v2 分段預熱）、matchAssembler.js（simVersion ≥ v27 設不可列舉的 _perfV27）。不改任何結果：tools/s2ar/check_perf_equiv.mjs 66/66
+  //  （v26r 18 場＝v26 fixture、40 場開發 seeds 最佳化＝強制舊函式、預熱／冷建逐 tick 與快取逐值相同）。上一個值 59a63dd395b7ed68＝骨架。
+  "moba-sim.v27": "fbf11b32bf9169d1",
 });
 
 export const isKnownSimulationVersion = (v) =>

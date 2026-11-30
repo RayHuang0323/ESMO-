@@ -99,6 +99,8 @@ const SEAT_RX = Object.freeze({ blue: /^b[1-5]$/, red: /^r[1-5]$/ });
 const sideOfSeat = (seat) => (String(seat)[0] === "r" ? "red" : "blue");
 const clone = (v) => (v === null || v === undefined ? v : structuredClone(v));
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+/** "moba-sim.v27" ⇒ 27；其他形狀 ⇒ NaN（比較一律為 false）。 */
+const simVersionNumberOf = (sv) => { const m = /^moba-sim\.v(\d+)$/.exec(String(sv ?? "")); return m ? Number(m[1]) : NaN; };
 
 /**
  * @param {object} setup  MatchSetup.v1（createMatchSetup 的輸出）
@@ -340,6 +342,11 @@ export function assembleMatch(setup, deps = {}) {
   const engine = hasMathKernel && L.mathKernel === "det.v2"
     ? new LogicEngine(setup.seed, clone(setup.loadout ?? null), { mathKernel: "det.v2" })
     : new LogicEngine(setup.seed, clone(setup.loadout ?? null));
+  //  moba-sim.v27 效能（Sprint 2A Recovery 第 2 階段）：simVersion ≥ v27 ⇒ 引擎改用逐位元等價的快速實作（_safeWaypointV27）。
+  //  不可列舉（不進狀態 digest／snapshot），不是 configure 呼叫（configured 清單不變）；v20～v26 不設 ⇒ 引擎走原本的函式。
+  //  研究工具可以把它改成 false，強制同一個 v27 引擎走原本的函式（等價證明：tools/s2ar/check_perf_equiv.mjs）。
+  if (simVersionNumberOf(setup.ruleset?.simVersion) >= 27)
+    Object.defineProperty(engine, "_perfV27", { value: true, writable: true, configurable: true, enumerable: false });
   if (isTool && tool.ruleOverrides) engine.rules = { ...engine.rules, ...clone(tool.ruleOverrides) }; // runner:119
   const configured = [];
   //  只有 tool 規則集、且只有 TOOL_TOLERATED_ENGINE_METHODS 這三個方法容忍引擎缺席（略過、不記入 configured）；

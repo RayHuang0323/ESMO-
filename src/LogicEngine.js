@@ -29,6 +29,7 @@ import {
 //    `gameData.WALLS` 只剩 legacy 畫面在用，不再是碰撞來源。
 import {
   HERO_RADIUS, moveTowards, projectToWalkable, findPath, recenterToCorridor, lineWalkable, structureList, isWalkable,
+  findPathV27,
 } from "./battle/moba/nav/mobaNavigation.js";
 //  H.2：塔位的單一真實來源（由地圖呈現座標推回 lane t），取代 posOnLane(lane, TOWER_T)。
 import {
@@ -1561,6 +1562,85 @@ export class LogicEngine {
       if (!crosses(p.pos, q) && lineWalkable(p.pos, q, HERO_RADIUS, alive)) { w = q; break; }
     }
     return w;
+  }
+
+  /**
+   * moba-sim.v27 效能（Sprint 2A Recovery 第 2 階段）：_safeWaypointV23 的逐位元等價版本，只有 this._perfV27 為真時呼叫。
+   * 與 _safeWaypointV23 逐行相同，只換兩個呼叫：
+   *  · this._towerMinionsInRange(tw) → this._towerMinionsInRangeTickV27(tw)：同一個 tick 內每座塔只數一次（見該函式的不變量）；
+   *  · findPath → findPathV27（mobaNavigation：同一個 A*、同一個結果，見該檔說明）。
+   * 塔邊／撤退的輔助函式（_safeRouteBlockedV23、_exitLeadsHomeV23 …）照舊呼叫原本的 findPath，沒有改。
+   */
+  _safeWaypointV27(p, tgt) {
+    if (!tgt) return tgt;
+    const R = this.rules, pad = R.towerSafePad ?? 2.5, O = this.routeObs?.[p.side];
+    const alive = this._aliveStructs;
+    const disks = [];
+    let inside = null;
+    for (const tw of Object.values(this.towers)) {
+      if (tw.hp <= 0 || tw.side === p.side) continue;
+      const rad = this.towerRange(tw) + pad;
+      if (dist(tgt, tw.pos) <= rad) continue;
+      if (!p.retreating && this._towerMinionsInRangeTickV27(tw) > 0 && !((p.towerThreatUntil ?? 0) > this.t)) continue;
+      const dIn = dist(p.pos, tw.pos);
+      if (dIn < rad) {
+        if ((tgt.x - p.pos.x) * (p.pos.x - tw.pos.x) + (tgt.y - p.pos.y) * (p.pos.y - tw.pos.y) < 0 && (!inside || dIn < inside.d)) inside = { tw, rad, d: dIn };
+        continue;
+      }
+      disks.push({ x: tw.pos.x, y: tw.pos.y, r: rad });
+    }
+    const crosses = (a, b) => disks.some((c) => segHitsDisk(a, b, c));
+    if (inside) {
+      const { tw, rad, d } = inside;
+      const k = (rad + SAFE_ROUTE_V1.detourExtra) / (d || 1);
+      const out = { x: clampMapX(tw.pos.x + (p.pos.x - tw.pos.x) * k), y: clampMapY(tw.pos.y + (p.pos.y - tw.pos.y) * k) };
+      let skip = this._navSafetyV23 && p.retreating && (this._crossActiveV23(p, tgt) || !this._exitLeadsHomeV23(p, tw, out, tgt, disks, rad, alive));
+      if (skip && this._quietPocketV23 && !this._crossActiveV23(p, tgt) && !this._pocketThreatV23(p, out)) { skip = false; if (O) O.pocketExit++; }
+      if (skip) { if (O) O.radialSkipped++; }
+      else if (isWalkable(out.x, out.y, HERO_RADIUS, alive) && !disks.some((c) => kHypot(out.x - c.x, out.y - c.y) < c.r)) { if (O) O.radialExits++; return out; }
+    }
+    if (!disks.length || !crosses(p.pos, tgt)) { p._srPath = null; return tgt; }
+    let S = p._srPath;
+    if (!S || kHypot(S.gx - tgt.x, S.gy - tgt.y) > 6 || this.t >= S.until || (S.hold && this._pocketThreatV23(p, p.pos))) {
+      const path = findPathV27(p.pos, tgt, HERO_RADIUS, alive, disks);
+      if (O) O.pathPlans++;
+      if ((!path || !path.length) && this._towerEdgeV23) return this._safeRouteBlockedV23(p, tgt, disks, alive);
+      if (!path || !path.length) { p._srPath = null; if (O) O.blockedFallback++; return tgt; }
+      S = p._srPath = { gx: tgt.x, gy: tgt.y, path, until: this.t + 2 };
+    }
+    if (S.stop) return this._stopShortV23(p, tgt, disks);
+    if (S.hold) return { x: p.pos.x, y: p.pos.y };
+    while (S.path.length > 1 && dist(p.pos, S.path[0]) < 1.5) S.path.shift();
+    let w = S.path[0];
+    for (let i = Math.min(S.path.length - 1, 12); i > 0; i--) {
+      const q = S.path[i];
+      if (!crosses(p.pos, q) && lineWalkable(p.pos, q, HERO_RADIUS, alive)) { w = q; break; }
+    }
+    return w;
+  }
+
+  /**
+   * moba-sim.v27 效能：_towerMinionsInRange 的每 tick 快取（只給 _safeWaypointV27 用；其他呼叫點照舊現算）。
+   * 不變量（讀 tick() 確認）：小兵的成員與位置只在 tick() 的兵線段改變——出兵（push）、m.t 前進、陣亡過濾
+   * （this.lanes[ln][key] = ….filter(…)，每個 tick 每路每側都重新指派陣列）——而兵線段整段在英雄迴圈（_safeWaypointV27 的唯一呼叫點）之前。
+   * 計數本身不看 hp（陣亡的兵要到下一個 tick 的過濾才離開陣列），所以英雄在迴圈中打兵不改變計數。
+   * ⇒ 同一個 tick 的英雄迴圈內，同一座塔的計數恆定。快取鍵＝this.t＋六個兵線陣列的參照與長度，任何一項改變就整張重算。
+   * 快取掛在不可列舉的屬性上（不進狀態 digest／snapshot）。
+   */
+  _towerMinionsInRangeTickV27(tw) {
+    const L = this.lanes;
+    let C = this._tmirV27;
+    const fresh = C && C.t === this.t && C.lanes === L
+      && C.a0 === L.top.bm && C.a1 === L.top.rm && C.a2 === L.mid.bm && C.a3 === L.mid.rm && C.a4 === L.bot.bm && C.a5 === L.bot.rm
+      && C.n0 === L.top.bm.length && C.n1 === L.top.rm.length && C.n2 === L.mid.bm.length && C.n3 === L.mid.rm.length && C.n4 === L.bot.bm.length && C.n5 === L.bot.rm.length;
+    if (!fresh) {
+      C = { t: this.t, lanes: L, a0: L.top.bm, a1: L.top.rm, a2: L.mid.bm, a3: L.mid.rm, a4: L.bot.bm, a5: L.bot.rm,
+        n0: L.top.bm.length, n1: L.top.rm.length, n2: L.mid.bm.length, n3: L.mid.rm.length, n4: L.bot.bm.length, n5: L.bot.rm.length, counts: new Map() };
+      Object.defineProperty(this, "_tmirV27", { value: C, writable: true, configurable: true, enumerable: false });
+    }
+    let n = C.counts.get(tw);
+    if (n === undefined) { n = this._towerMinionsInRange(tw); C.counts.set(tw, n); }
+    return n;
   }
 
   /**
@@ -7734,7 +7814,8 @@ export class LogicEngine {
         const t0 = tgt; tgt = this._towerEdgeHoldV23(p, st, effLane, tgt, alive);
         if (AT && arbMovedV24(t0, tgt)) AT.rw.push("rewrite:edge_hold");
       }
-      if (this._safeRouteV23) { const t0 = tgt; tgt = this._safeWaypointV23(p, tgt); if (AT && arbMovedV24(t0, tgt)) AT.rw.push("rewrite:safe_route"); }
+      //  moba-sim.v27 效能：_perfV27（組裝器只在 simVersion ≥ v27 時設，不可列舉）⇒ 逐位元等價的快速實作；v20～v26 照舊呼叫 _safeWaypointV23。
+      if (this._safeRouteV23) { const t0 = tgt; tgt = this._perfV27 ? this._safeWaypointV27(p, tgt) : this._safeWaypointV23(p, tgt); if (AT && arbMovedV24(t0, tgt)) AT.rw.push("rewrite:safe_route"); }
       { const t0 = tgt; tgt = this._heroTauntTarget(p, tgt); if (AT && arbMovedV24(t0, tgt)) AT.rw.push("rewrite:taunt"); }
       if (AT) ARB.close(AT, this.t);
       const d = dist(p.pos, tgt),

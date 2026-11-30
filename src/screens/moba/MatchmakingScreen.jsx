@@ -13,6 +13,17 @@ export default function MatchmakingScreen({ onDone, onBack }) {
   const oppName = useProfileStore(selectOpponentName);
   const teamName = useProfileStore(selectTeamName);
   useEffect(() => { const t = setTimeout(() => setFound(true), 1400); return () => clearTimeout(t); }, []);
+  //  Sprint 2A Recovery §2.4-4：det.v2 地圖幾何預熱。只在「依目前旗標，本機開打會解析成 det 規則集」時啟動（正式版旗標全關 ⇒ career.v20 ⇒ 永遠不預熱）；
+  //  首頁不做。分段執行、段與段之間讓出主執行緒；離開本頁也會繼續（配對 → Ban/Pick → 戰術）。開戰時 useLocalServer 會同步完成剩下的段。
+  //  模組用動態 import，本頁的載入內容不變；預熱只把同一份純函式結果提早算好，不改任何模擬輸出。
+  useEffect(() => {
+    Promise.all([import("../../featureFlags.js"), import("../../platform/contracts/matchRuleset.js"), import("../../battle/moba/liveMatchSetup.js"), import("../../battle/moba/sim/prewarmDetGeometry.js")])
+      .then(([FF, RS, LMS, PW]) => {
+        const ruleset = RS.resolveRulesetForMode({ mode: LMS.LIVE_RULESET_MODE, flags: FF.FEATURE_FLAGS });
+        if (PW.rulesetNeedsDetPrewarm(ruleset)) PW.startDetGeometryPrewarm();
+      })
+      .catch((err) => console.warn("[MatchmakingScreen] det geometry prewarm skipped:", err));
+  }, []);
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 16 }}>
       <div style={{ fontSize: 13, letterSpacing: "0.2em", color: "rgba(255,255,255,0.5)" }}>{found ? "對手已確認" : "配對中…"}</div>

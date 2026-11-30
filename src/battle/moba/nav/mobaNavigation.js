@@ -800,6 +800,267 @@ function findPathCanonical(from, to, radius, alive, avoid = null) {
   return [start, ...pts, goal];
 }
 
+// ============================================================================
+//  moba-sim.v27 效能（Sprint 2A Recovery 第 2 階段）：findPath 的逐位元等價實作。只由 LogicEngine 的 v27 安全路線呼叫；
+//  findPath／findPathOneDirection／findPathCanonical（v20～v26 的路徑）一個字都沒改。
+//  與 findPathCanonical 的差別只有「怎麼算」，搜尋本身完全相同：
+//   ① cellOk 改查一張預先算好的可走表（格 id → 0／1）。表的每一格用與 cellOk 相同的運算求值
+//      （F.dist[id] * F.cellToSim >= need && !blockedCells[id]，再對每個危險圓 dx*dx + dy*dy < r*r），依
+//      「核心｜半徑｜存活結構 bits｜危險圓」快取。危險圓只在它的外接方框（外加 2 格）內逐格判定；方框外的格離圓心至少 r＋2 格，
+//      判定恆為 false，不必算。
+//   ② 鄰格方向用常數表（順序與原本的字面陣列相同），不再每展開一格配置 8 個陣列。
+//   ③ 開放串列用平行的 Int32Array／Float64Array 實作同一個二元堆：push／pop 的比較（<=、<）與交換順序和 Heap 類別逐行相同，
+//      f 值是同一個 double ⇒ 彈出順序相同。
+//   ④ 啟發值 h(ix, iy) 每次搜尋每格只算一次（同一個 hypot 呼叫、同一個值）。
+//  g 仍存在同一張 Float32Array（暫存表與世代戳記沿用 scratch()），回傳的折線用與 findPathCanonical 相同的程式建立。
+//  ⇒ 展開順序、tie-break、NODE_BUDGET、回傳值逐位元相同（tools/s2ar/check_perf_equiv.mjs 證明）。
+// ============================================================================
+const NB_DX = Object.freeze([1, -1, 0, 0, 1, 1, -1, -1]);
+const NB_DY = Object.freeze([0, 0, 1, -1, 1, -1, 1, -1]);
+const OK_BASE_CACHE = new Map();      // `${kernel}|${radius}|${bits}` → Uint8Array（只含距離場＋結構）
+const OK_CACHE = new Map();           // 上面的鍵 + `|${danger disks}` → Uint8Array
+const OK_CACHE_MAX = 24;
+const V27_STATS = { searches: 0, okBuilds: 0, okHits: 0 };
+/** 研究工具用：v27 尋路被呼叫的次數（只讀；證明最佳化路徑確實被走到）。 */
+export function navPerfV27Stats() { return { ...V27_STATS }; }
+
+function okTableV27(F, radius, alive, avoid, blockedCells) {
+  const baseKey = `${simKernelId()}|${radius}|${aliveBits(alive)}`;
+  let key = baseKey;
+  if (avoid && avoid.length) for (const c of avoid) key += `|${c.x},${c.y},${c.r}`;
+  const hit = OK_CACHE.get(key);
+  if (hit) { V27_STATS.okHits++; return hit; }
+  V27_STATS.okBuilds++;
+  const need = radius, n = F.nx * F.ny;
+  let base = OK_BASE_CACHE.get(baseKey);
+  if (!base) {
+    base = new Uint8Array(n);
+    for (let id = 0; id < n; id++) base[id] = (F.dist[id] * F.cellToSim >= need && !blockedCells[id]) ? 1 : 0;
+    if (OK_BASE_CACHE.size >= OK_CACHE_MAX) OK_BASE_CACHE.delete(OK_BASE_CACHE.keys().next().value);
+    OK_BASE_CACHE.set(baseKey, base);
+  }
+  let ok = base;
+  if (avoid && avoid.length) {
+    ok = new Uint8Array(base);
+    for (const c of avoid) {
+      const i0 = Math.max(0, Math.floor((c.x - c.r - F.B.minX) / F.cellToSim) - 2), i1 = Math.min(F.nx - 1, Math.ceil((c.x + c.r - F.B.minX) / F.cellToSim) + 2);
+      const j0 = Math.max(0, Math.floor((c.y - c.r - F.B.minY) / F.cellToSim) - 2), j1 = Math.min(F.ny - 1, Math.ceil((c.y + c.r - F.B.minY) / F.cellToSim) + 2);
+      for (let iy = j0; iy <= j1; iy++) {
+        for (let ix = i0; ix <= i1; ix++) {
+          const wx = F.B.minX + ix * F.cellToSim, wy = F.B.minY + iy * F.cellToSim;
+          const dx = wx - c.x, dy = wy - c.y;
+          if (dx * dx + dy * dy < c.r * c.r) ok[F.idx(ix, iy)] = 0;
+        }
+      }
+    }
+  }
+  if (OK_CACHE.size >= OK_CACHE_MAX) OK_CACHE.delete(OK_CACHE.keys().next().value);
+  OK_CACHE.set(key, ok);
+  return ok;
+}
+
+let _scratchV27 = null;
+function scratchV27(n) {
+  if (!_scratchV27 || _scratchV27.hStamp.length !== n) {
+    _scratchV27 = { hStamp: new Int32Array(n), hVal: new Float64Array(n), hn: new Int32Array(1024), hf: new Float64Array(1024) };
+  }
+  return _scratchV27;
+}
+
+/** v27：與 findPath 逐位元相同的結果（見上方說明）。 */
+export function findPathV27(from, to, radius = HERO_RADIUS, alive = null, avoid = null) {
+  V27_STATS.searches++;
+  const path = findPathOneDirectionV27(from, to, radius, alive, avoid);
+  return path ? path.slice(1) : null;
+}
+
+function findPathOneDirectionV27(from, to, radius, alive, avoid = null) {
+  const { F } = nav();
+  const cxx = F.B.centerX, cyy = F.B.centerY;
+  const mir = (p) => ({ x: 2 * cxx - p.x, y: 2 * cyy - p.y });
+  const key = (from.x - cxx) + (from.y - cyy);
+  if (key > 0 || (key === 0 && (to.x - cxx) + (to.y - cyy) > 0)) {
+    const path = findPathCanonicalV27(mir(from), mir(to), radius, mirrorAlive(alive), avoid ? avoid.map((c) => ({ ...mir(c), r: c.r })) : null);
+    return path ? path.map(mir) : null;
+  }
+  return findPathCanonicalV27(from, to, radius, alive, avoid);
+}
+
+function findPathCanonicalV27(from, to, radius, alive, avoid = null) {
+  const { F } = nav();
+  const need = radius;
+  const start = projectToWalkable(from.x, from.y, radius, alive);
+  const goal = projectToWalkable(to.x, to.y, radius, alive);
+  let sx = F.gx(start.x), sy = F.gy(start.y), tx = F.gx(goal.x), ty = F.gy(goal.y);
+  if (sx < 0 || sy < 0 || sx >= F.nx || sy >= F.ny) return null;
+  if (tx < 0 || ty < 0 || tx >= F.nx || ty >= F.ny) return null;
+  const blockedCells = maskFor(radius, alive);
+  const aliveSet = alive == null ? null : (alive instanceof Set ? alive : new Set(alive));
+  //  nudge：與 findPathCanonical 逐字相同。
+  const nudge = (ix, iy) => {
+    if (!blockedCells[F.idx(ix, iy)]) return [ix, iy];
+    const wx = F.B.minX + ix * F.cellToSim, wy = F.B.minY + iy * F.cellToSim;
+    let best = null;
+    for (const s of nav().structures.values()) {
+      if (s.blocks === false) continue;
+      if (aliveSet && !aliveSet.has(s.id)) continue;
+      const d = hypot(wx - s.x, wy - s.y);
+      if (d >= s.r + radius) continue;
+      if (!best || d < best.d - 1e-9 || (Math.abs(d - best.d) <= 1e-9 && s.id < best.s.id)) best = { s, d };
+    }
+    if (!best) return [ix, iy];
+    const { s } = best;
+    const len = hypot(wx - s.x, wy - s.y) || 1;
+    const ux = (wx - s.x) / len, uy = (wy - s.y) / len;
+    for (let k = 1; k <= 12; k++) {
+      const px = s.x + ux * (s.r + radius + k * F.cellToSim);
+      const py = s.y + uy * (s.r + radius + k * F.cellToSim);
+      const jx = F.gx(px), jy = F.gy(py);
+      if (jx < 0 || jy < 0 || jx >= F.nx || jy >= F.ny) break;
+      const jid = F.idx(jx, jy);
+      if (!blockedCells[jid] && F.dist[jid] * F.cellToSim >= need) return [jx, jy];
+    }
+    return [ix, iy];
+  };
+  [sx, sy] = nudge(sx, sy);
+  [tx, ty] = nudge(tx, ty);
+
+  const sId = F.idx(sx, sy), tId = F.idx(tx, ty);
+  if (sId === tId) return [{ x: start.x, y: start.y }, { x: goal.x, y: goal.y }];
+
+  const ok = okTableV27(F, radius, alive, avoid, blockedCells);
+  const nx = F.nx, ny = F.ny;
+  const S = scratch(nx * ny);
+  const gen = ++S.gen;
+  const { g, prev, closed, stamp } = S;
+  const X = scratchV27(nx * ny);
+  const { hStamp, hVal } = X;
+  const h = (ix, iy) => {
+    const id = iy * nx + ix;
+    if (hStamp[id] === gen) return hVal[id];
+    const v = HEURISTIC_WEIGHT * hypot(ix - tx, iy - ty);
+    hStamp[id] = gen; hVal[id] = v;
+    return v;
+  };
+  //  二元堆（與 Heap 類別逐行相同的比較與交換）。
+  let hn = X.hn, hf = X.hf, size = 0;
+  const push = (node, f) => {
+    if (size === hn.length) {
+      const n2 = new Int32Array(hn.length * 2); n2.set(hn); const f2 = new Float64Array(hf.length * 2); f2.set(hf);
+      hn = X.hn = n2; hf = X.hf = f2;
+    }
+    hn[size] = node; hf[size] = f;
+    let i = size++;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (hf[p] <= hf[i]) break;
+      const tn = hn[p]; hn[p] = hn[i]; hn[i] = tn;
+      const tf = hf[p]; hf[p] = hf[i]; hf[i] = tf;
+      i = p;
+    }
+  };
+  const pop = () => {
+    const top = hn[0];
+    size--;
+    if (size) {
+      hn[0] = hn[size]; hf[0] = hf[size];
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < size && hf[l] < hf[m]) m = l;
+        if (r < size && hf[r] < hf[m]) m = r;
+        if (m === i) break;
+        const tn = hn[m]; hn[m] = hn[i]; hn[i] = tn;
+        const tf = hf[m]; hf[m] = hf[i]; hf[i] = tf;
+        i = m;
+      }
+    }
+    return top;
+  };
+  g[sId] = 0; stamp[sId] = gen; prev[sId] = -1; closed[sId] = 0;
+  push(sId, h(sx, sy));
+
+  let expanded = 0, found = false;
+  while (size) {
+    const id = pop();
+    if (stamp[id] === gen && closed[id]) continue;
+    closed[id] = 1;
+    if (id === tId) { found = true; break; }
+    if (++expanded > NODE_BUDGET) break;
+    const ix = id % nx, iy = (id / nx) | 0;
+    for (let k = 0; k < 8; k++) {
+      const dx = NB_DX[k], dy = NB_DY[k];
+      const jx = ix + dx, jy = iy + dy;
+      if (jx < 0 || jy < 0 || jx >= nx || jy >= ny) continue;
+      const jid = F.idx(jx, jy);
+      const fresh = stamp[jid] !== gen;
+      if (!fresh && closed[jid]) continue;
+      if (!ok[jid]) continue;
+      const cost = (dx && dy) ? Math.SQRT2 : 1;
+      const ng = g[id] + cost;
+      if (fresh || ng < g[jid]) {
+        if (fresh) { stamp[jid] = gen; closed[jid] = 0; }
+        g[jid] = ng; prev[jid] = id; push(jid, ng + h(jx, jy));
+      }
+    }
+  }
+  if (!found) return null;
+  const cells = [];
+  for (let cur = tId; cur !== -1; cur = prev[cur]) cells.push(cur);
+  cells.reverse();
+  const pts = cells.map((id) => ({
+    x: F.B.minX + (id % F.nx) * F.cellToSim,
+    y: F.B.minY + (((id / F.nx) | 0)) * F.cellToSim,
+  }));
+  return [start, ...pts, goal];
+}
+
+// ============================================================================
+//  det.v2 幾何預熱（Sprint 2A Recovery §2.4 第 4 條）：把 nav() 在 det.v2 核心下的建圖拆成幾段，讓 prewarmDetGeometry.js
+//  在段與段之間讓出主執行緒。每一段做的事與 nav() 完全相同、順序相同（buildMobaLayout → buildTerrainShapes → buildField →
+//  結構碰撞圓 → 設快取 → classifyStructureBlocking），最後放進同一個 _caches 欄位；之後 nav() 直接命中快取。
+//  只接受 det 核心（原生核心那一份在模組載入時已經建好，正式版 v20 永遠不走這裡）。nav() 本身一個字都沒改。
+// ============================================================================
+let _navStagedDet = null;
+export const NAV_PREWARM_STAGES = Object.freeze(["navShapes", "navField", "navStructures", "navCells"]);
+/** 在目前（det）核心下執行一段預熱；回傳 true＝nav 快取已完成。 */
+export function navPrewarmStage(stage) {
+  if (!isDetSimKernel()) throw new Error("navPrewarmStage: det kernel only");
+  if (stage === "navCells") { nav(); structureCells(HERO_RADIUS); _navStagedDet = null; return true; }
+  if (_caches.get(simKernelId())) { _navStagedDet = null; return true; }
+  const s = _navStagedDet ?? (_navStagedDet = { kernel: simKernelId() });
+  if (stage === "navShapes") {
+    if (!s.T) { s.L = buildMobaLayout(); s.T = buildTerrainShapes(s.L); }
+    return false;
+  }
+  if (stage === "navField") {
+    if (!s.T) navPrewarmStage("navShapes");
+    if (!s.F) s.F = buildField(s.T, { mirrorSymmetric: true });
+    return false;
+  }
+  if (stage === "navStructures") {
+    if (!s.F) navPrewarmStage("navField");
+    const { L, T, F } = s;
+    const structures = new Map();
+    for (const t of T.towers) structures.set(t.id, { id: t.id, x: t.x, y: t.y, r: t.tiers?.[0]?.r ?? 2.5, kind: "tower" });
+    for (const t of T.nexusTurrets ?? []) structures.set(t.id, { id: t.id, x: t.x, y: t.y, r: t.tiers?.[0]?.r ?? 2.5, kind: "nexus_guard" });
+    for (const n of T.meta.nexus ?? []) {
+      if (!n.side) continue;
+      structures.set(`${n.side}_nexus`, { id: `${n.side}_nexus`, x: n.x, y: n.y, r: NEXUS_CORE_R, kind: "nexus" });
+    }
+    const built = { L, T, F, structures };
+    _caches.set(simKernelId(), built);
+    _navStagedDet = null;
+    classifyStructureBlocking(F, structures);
+    return true;
+  }
+  throw new Error(`navPrewarmStage: unknown stage ${stage}`);
+}
+/** 研究工具用：目前核心的 nav 快取是否已建（不觸發建圖）。 */
+export function navCacheReady() { return _caches.has(simKernelId()); }
+/** 研究工具用：目前核心的導航幾何（L／T／F／structures）與結構格；沒有就建（＝nav()）。 */
+export function navGeometryForTest() { return { nav: nav(), cells: structureCells(HERO_RADIUS) }; }
+
 /** a→b 這條直線整段都站得下英雄嗎（等距取樣）。 */
 export function lineWalkable(a, b, radius = HERO_RADIUS, alive = null) {
   const d = hypot(b.x - a.x, b.y - a.y);

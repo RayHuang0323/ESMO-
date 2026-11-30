@@ -74,12 +74,16 @@ export const REGISTERED_SUCCESSORS = Object.freeze({
     frozenAt: "dcb54cd7", golden: "tools/check_v26r_golden.mjs",
   }),
   "moba-sim.v27": Object.freeze({
-    fingerprint: "59a63dd395b7ed68", registeredAt: "after 3e8d7ad0", base: LEGACY_GOLDEN_SOURCE, parent: "moba-sim.v26", approval: "Owner 2026-11-27（Sprint 2A Recovery 事前契約 r3 §2.1，有條件通過）",
+    fingerprint: "fbf11b32bf9169d1", registeredAt: "after 83ae9b02", base: LEGACY_GOLDEN_SOURCE, parent: "moba-sim.v26", approval: "Owner 2026-11-27（Sprint 2A Recovery 事前契約 r3 §2.1，有條件通過）",
     //  相對 parent 凍結點 dcb54cd7 新增或修改的每一個 src 檔案（步進檢查只認這張表）：v27 開版的三支，加上 Sprint 2A Recovery 第 0 階段
     //  （3e8d7ad0：戰績的玩法版本標記、落盤規則集無法沿用時不恢復）的 6 支——那 6 支都不是語意檔（不在 SIMULATION_SEMANTICS_FILES）。
     changedSrc: Object.freeze(["src/featureFlags.js", "src/platform/contracts/matchRuleset.js", "src/platform/contracts/simulationVersion.js",
       "src/AppShell.jsx", "src/battle/moba/resumeRulesetGuard.js", "src/platform/persistence/saveSlim.js", "src/platform/progress/rulesetTag.js",
-      "src/platform/progress/settleMatchResult.js", "src/useLocalServer.js"]),
+      "src/platform/progress/settleMatchResult.js", "src/useLocalServer.js",
+      //  第 2 階段（效能，逐位元等價；tools/s2ar/check_perf_equiv.mjs）：v27 專屬的安全路線／A*／每 tick 小兵計數（前三支是語意檔），
+      //  det.v2 幾何預熱模組與它的觸發點（非語意檔；useLocalServer.js 已在上面）。
+      "src/LogicEngine.js", "src/battle/moba/matchAssembler.js", "src/battle/moba/nav/mobaNavigation.js",
+      "src/battle/moba/sim/prewarmDetGeometry.js", "src/screens/moba/MatchmakingScreen.jsx"]),
   }),
 });
 /** The registered chain of a version, current first (stops at an unknown parent). */
