@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOBA Foundation Recovery 結案報告</title>
+<style>
+  :root { --bg:#0f1420; --panel:#171e2e; --line:#2a3550; --text:#e6ebf5; --dim:#97a3bd; --ok:#3ecf8e; --bad:#ff6b6b; --warn:#ffb84d; --acc:#6aa8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.65 "Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif; }
+  main { max-width:1080px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:36px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  h3 { font-size:16px; margin:22px 0 8px; color:var(--acc); }
+  .sub { color:var(--dim); font-size:13px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin-top:20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .k { color:var(--dim); font-size:12px; }
+  .card .v { font-size:20px; font-weight:700; margin-top:2px; }
+  .card p { margin:6px 0 0; font-size:13px; color:var(--dim); }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  table { width:100%; border-collapse:collapse; margin:8px 0 4px; font-size:14px; background:var(--panel); border-radius:8px; overflow:hidden; }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { background:#1d2539; color:var(--dim); font-weight:600; font-size:13px; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  code { background:#222b40; padding:1px 5px; border-radius:4px; font-size:12.5px; word-break:break-all; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:700; }
+  .pill.ok { background:rgba(62,207,142,.15); } .pill.bad { background:rgba(255,107,107,.15); } .pill.warn { background:rgba(255,184,77,.15); }
+  ul { padding-left:20px; } li { margin:3px 0; }
+  .box { background:var(--panel); border-left:4px solid var(--acc); padding:10px 14px; border-radius:6px; margin:10px 0; }
+  .box.bad { border-left-color:var(--bad); } .box.warn { border-left-color:var(--warn); }
+  .wrap { overflow-x:auto; }
+</style>
+</head>
+<body>
+<main>
+<h1>MOBA Foundation Recovery 結案報告</h1>
+<div class="sub">2026-12-02｜分支 <code>feature/moba-foundation-recovery</code>（只在本機，未 push、未部署）｜凍結 commit <code>a2346e7b</code>｜狀態：<b>等 Owner Review</b></div>
+
+<div class="cards">
+  <div class="card"><div class="k">可發布的基礎工程</div><div class="v ok">候選就緒</div><p>恢復守門＋戰績 rs 瀏覽器實測 29/29、33/33、12/12；gate 批次 25 支綠＋已知紅燈都查明</p></div>
+  <div class="card"><div class="k">效能候選 v27＝骨架＋效能</div><div class="v bad">未達標</div><p>只有 PB-2 0.5577 &gt; 0.50 沒過；F1～F4、預熱、立即開戰全部 PASS</p></div>
+  <div class="card"><div class="k">戰術</div><div class="v warn">NO-GO（不變）</div><p>C1／C2 已淘汰，沒有整合；本輪沒有新研究</p></div>
+  <div class="card"><div class="k">真機</div><div class="v warn">待 Owner</div><p>只做了 Chrome 390px 與 CPU 節流模擬，不宣告 PASS</p></div>
+</div>
+
+<h2>1. 本機整合候選</h2>
+<ul>
+  <li>從 origin/main <code>9b3a9ff0</code> 開出（fetch 後沒有新 commit），用 cherry-pick 選擇性整合。歷史裡<b>沒有</b> C1／C2 的程式（<code>tacticExecV27.js</code> 與 LogicEngine 接線都沒進來）。</li>
+  <li>版本守門沒有被繞過：v27 指紋重新登記 <code>91cef71dfc621472</code>，v20～v26 指紋與 Golden 全部重跑不變。</li>
+  <li>Worktree：<code>D:\OneDrive\文件\GitHub\ESMO\.sprints\moba-foundation-recovery</code></li>
+</ul>
+<h3>瀏覽器實測（候選正式 build，旗標全關）</h3>
+<table>
+<tr><th>項目</th><th>結果</th><th>內容</th></tr>
+<tr><td>恢復提示／作廢／賽程重開／舊存檔（桌機）</td><td><span class="pill ok ok">29/29</span></td><td>未登記規則集、simVersion 不符 ⇒ 提示條、場次作廢、不結算、不棄權、可從賽事中心重開；舊存檔與正常存檔照常恢復</td></tr>
+<tr><td>同上（390px）</td><td><span class="pill ok ok">33/33</span></td><td>含「390px 版面真的生效」前置檢查</td></tr>
+<tr><td>冪等結算＋舊存檔＋rs</td><td><span class="pill ok ok">12/12</span></td><td>入帳恰好一筆、重新整理後相同；137 筆舊結算原樣保留，新一筆 <code>rs=career.v20</code></td></tr>
+</table>
+<h3>候選 gate 批次（<code>e5d82394</code>，27 支＋build）</h3>
+<ul>
+  <li>25 支 PASS：版本守門 109/109、Golden（v21-A 146、v26r 22、hist 27、v25、legacy）、Setup 153／118、恢復守門 71、Release Gate 118、Safe process 61、regress 15/15、regress2 8/8 等。</li>
+  <li>效能等價：舊斷言 26/66（逐 tick 全部相同，紅的是已不成立的上限）⇒ 改成更嚴格的下界後 <b class="ok">66/66</b>。</li>
+  <li>舊 Career Golden 3/5：照契約保留的既有紅燈（TD-61）。</li>
+  <li>build：一次 Windows <code>copyfile UNKNOWN</code>（暫時性）；凍結 commit 上兩份 build 都 <code>✓ built</code>。</li>
+</ul>
+
+<h2>2. 技術債</h2>
+<table>
+<tr><th>ID</th><th>結果</th><th>驗證</th></tr>
+<tr><td>TD-70</td><td><span class="pill ok ok">已修</span></td><td>中文命令列的子行程可驗證並終止（修正前會紅）</td></tr>
+<tr><td>TD-71</td><td><span class="pill ok ok">已修</span></td><td>沒人 Listen 時回空陣列（修正前會紅）</td></tr>
+<tr><td>TD-72</td><td><span class="pill ok ok">已修</span></td><td>缺回放檔 2.07 秒 exit 2（原本約 95 秒逾時）</td></tr>
+<tr><td>TD-73</td><td><span class="pill warn warn">已改，無法重現</span></td><td>只有不退化檢查</td></tr>
+<tr><td>TD-74</td><td><span class="pill ok ok">已修並實跑</span></td><td>cmd.exe 下 checkpoint CLI 可啟動、Node 案例跑完；三個瀏覽器引擎全量未跑</td></tr>
+<tr><td>TD-75</td><td><span class="pill ok ok">驗收</span></td><td>F4（手機 CPU 6×）4/4 有效</td></tr>
+<tr><td>TD-TAC-71</td><td><span class="pill ok ok">已修</span></td><td><code>check_formal_judge</code> 34/34</td></tr>
+<tr><td>TD-TAC-68</td><td><span class="pill ok ok">驗收</span></td><td><code>check_tdtac68_accept</code> 9/9</td></tr>
+<tr><td>TD-61</td><td><span class="pill warn warn">開放（不變）</span></td><td>舊 fixture 3/5；新 fixture 17/17</td></tr>
+<tr><td>TD-TAC-73（新）</td><td><span class="pill warn warn">開放</span></td><td>預熱讓選角期間 long task ×2.7～4.1</td></tr>
+<tr><td>TD-TAC-74（新）</td><td><span class="pill warn warn">開放</span></td><td>PB-2 0.5577</td></tr>
+</table>
+
+<h2>3. 正式效能結果（F″，凍結 <code>a2346e7b</code>）</h2>
+<div class="box bad"><b>效能驗收：未達標。</b>ⓐ 分層預算 FAIL（只有 PB-2）＋ⓑ 正式效能 PASS。照 Owner 指示照實保留，不反覆調整。</div>
+<h3>ⓐ Node 分層預算（30 seeds × 3 輪）</h3>
+<table>
+<tr><th>編號</th><th>v26</th><th>v27</th><th class="n">比值</th><th>門檻</th><th>判定</th></tr>
+<tr><td>PB-2 安全路線／tick</td><td>378.5 µs</td><td>211.1 µs</td><td class="n">0.5577</td><td>≤ 0.50</td><td><span class="pill bad bad">FAIL</span></td></tr>
+<tr><td>PB-3 ms／tick</td><td>1.7085</td><td>1.4020</td><td class="n">0.8206</td><td>≤ 0.90</td><td><span class="pill ok ok">PASS</span></td></tr>
+<tr><td>PB-4 舊戰術執行器佔比</td><td>—</td><td>1.59%</td><td class="n">—</td><td>≤ 3%</td><td><span class="pill ok ok">PASS</span></td></tr>
+<tr><td>PB-1</td><td colspan="4">由 F1「載入到戰鬥」判：1.015</td><td><span class="pill ok ok">PASS</span></td></tr>
+</table>
+<h3>ⓑ F1 桌機 CPU 1×（BASE 正式版 career.v20 對 CAND career.v27，各 6 次中位數）</h3>
+<div class="wrap"><table>
+<tr><th>指標</th><th class="n">BASE</th><th class="n">CAND</th><th class="n">比值</th><th>判定</th></tr>
+<tr><td>快速完成</td><td class="n">10570 ms</td><td class="n">7992 ms</td><td class="n">0.756</td><td><span class="pill ok ok">PASS</span></td></tr>
+<tr><td>載入到戰鬥</td><td class="n">3682 ms</td><td class="n">3738 ms</td><td class="n">1.015</td><td><span class="pill ok ok">PASS</span></td></tr>
+<tr><td>觀看 1×／2×／4× p95</td><td class="n">16.9／16.8／16.8</td><td class="n">16.8／16.9／16.9</td><td class="n">≈1.00</td><td><span class="pill ok ok">PASS</span></td></tr>
+<tr><td>Replay p95</td><td class="n">33.4</td><td class="n">33.4</td><td class="n">1.00</td><td><span class="pill ok ok">PASS</span></td></tr>
+<tr><td>整場 heap 峰值</td><td class="n">104.5 MB</td><td class="n">110.0 MB</td><td class="n">1.053</td><td><span class="pill ok ok">PASS</span></td></tr>
+<tr><td>卡頓 &gt;50 ms</td><td class="n">27.5</td><td class="n">28</td><td class="n">1.018</td><td><span class="pill ok ok">PASS</span></td></tr>
+</table></div>
+<h3>F2～F4（各 4 次，穩定＝全部有效、無錯誤；比值只報）</h3>
+<div class="wrap"><table>
+<tr><th>CAND／BASE</th><th class="n">F2 桌機 CPU 4×</th><th class="n">F3 手機 CPU 4×</th><th class="n">F4 手機 CPU 6×</th></tr>
+<tr><td>快速完成</td><td class="n">0.935</td><td class="n">0.685</td><td class="n warn">1.116</td></tr>
+<tr><td>載入到戰鬥</td><td class="n">0.972</td><td class="n">0.969</td><td class="n">1.086</td></tr>
+<tr><td>觀看 1× p95</td><td class="n">1.00</td><td class="n">1.165</td><td class="n warn">1.824</td></tr>
+<tr><td>Replay p95</td><td class="n">0.999</td><td class="n">0.563</td><td class="n">0.88</td></tr>
+<tr><td>穩定</td><td class="n ok">4/4</td><td class="n ok">4/4</td><td class="n ok">4/4（TD-75 驗收）</td></tr>
+</table></div>
+<h3>地圖預熱與立即開戰</h3>
+<table>
+<tr><th>項目</th><th class="n">BASE</th><th class="n">CAND</th><th>門檻</th><th>判定</th></tr>
+<tr><td>首頁 20 秒 long task</td><td class="n">0 ms</td><td class="n">0 ms</td><td>≤ BASE＋100</td><td><span class="pill ok ok">PASS</span></td></tr>
+<tr><td>首頁 20 秒 p95</td><td class="n">16.85</td><td class="n">16.85</td><td>≤ ×1.10＋1</td><td><span class="pill ok ok">PASS</span></td></tr>
+<tr><td>開戰前 heap（GC 後）</td><td class="n">16.3 MB</td><td class="n">18.5 MB</td><td>≤ BASE＋16 MB</td><td><span class="pill ok ok">PASS</span></td></tr>
+<tr><td>立即開戰（對 v26 預覽）</td><td class="n">4759 ms</td><td class="n">3599 ms</td><td>≤ ×1.05</td><td><span class="pill ok ok">PASS 0.756</span></td></tr>
+<tr><td>立即開戰（對正式 v20，只報）</td><td class="n">3588 ms</td><td class="n">3471 ms</td><td>—</td><td>0.968</td></tr>
+</table>
+<h3>只報：配對／選角期間（預熱時段）的 long task</h3>
+<table>
+<tr><th>條件</th><th class="n">合計 BASE → CAND</th><th class="n">最長一次 BASE → CAND</th></tr>
+<tr><td>桌機 CPU 1×</td><td class="n">538 → 2234 ms（×4.1）</td><td class="n">142 → 524 ms</td></tr>
+<tr><td>桌機 CPU 4×</td><td class="n">3126 → 9246 ms（×3.0）</td><td class="n">503 → 2024 ms</td></tr>
+<tr><td>手機 CPU 4×</td><td class="n">3204 → 11771 ms（×3.7）</td><td class="n">536 → 3005 ms</td></tr>
+<tr><td>手機 CPU 6×</td><td class="n">7317 → 19565 ms（×2.7）</td><td class="n warn">985 → 4679 ms</td></tr>
+</table>
+<p class="sub">量測紀錄：F 計畫 r1 因 CDP 偶發逾時中止（同組合重跑 PASS，工具未改）；r2 跨越系統睡眠整批作廢；r3 完整有效（42 次全部有效、0 error）。原始資料：<code>C:\Users\ifikn\esmo-measure\foundation-recovery\</code></p>
+
+<h2>4. Codex Product Experience 交叉核對（唯讀）</h2>
+<ul>
+  <li><code>feature/product-experience-v1</code> @ <code>d310b8df</code> 停在 Owner Review ⇒ 不阻擋、不合併。</li>
+  <li>Codex 改的 60 支 src 中 0 支是模擬語意檔；試合併程式碼全自動，衝突只在 6 份只追加的交接文件。</li>
+  <li>AppShell、5 Ban、跳過觀戰、VFX、存檔都會影響本輪的瀏覽器數字 ⇒ 整合後全部作廢重量。清單：<code>review/foundation-recovery/02_Codex交叉核對.md</code> §3。</li>
+</ul>
+
+<h2>5. 剩餘風險</h2>
+<div class="box warn"><ul>
+  <li><b>選角期間卡頓</b>：預熱放在配對／選角期間，低階模擬下單次 long task 最長 3.0～4.7 秒（TD-TAC-73）。</li>
+  <li><b>PB-2 未達標</b>：0.5577（TD-TAC-74）。</li>
+  <li><b>低階裝置</b>：F4 觀看 1× p95 ×1.82、快速完成 ×1.116（只報）。</li>
+  <li><b>真機</b>：觸控、實際網路、iOS Safari 都沒驗。</li>
+  <li><b>Codex 整合</b>後效能數字全部重量。</li>
+  <li>TD-74 三個瀏覽器引擎全量未跑；TD-73 無法重現。</li>
+</ul></div>
+
+<h2>6. 給 Owner 的決定</h2>
+<ol>
+  <li>基礎工程是否整合進 main（整合前用 Release Gate 釘 Target SHA 重跑 gate）。</li>
+  <li>效能候選：接受「未達標」當下一個戰術候選的基底／另開新效能輪（先處理 TD-TAC-73）／擱置。</li>
+  <li>真機測試：恢復提示與選角期間的卡頓。</li>
+</ol>
+
+<h2>7. 遊戲預覽與檔案</h2>
+<ul>
+  <li>v27 候選預覽（career.v27，六個旗標開，只供檢視）：<a href="http://127.0.0.1:5649/ESMO-/" style="color:var(--acc)">http://127.0.0.1:5649/ESMO-/</a></li>
+  <li>事前登記：<code>review/foundation-recovery/01_F″事前登記.md</code></li>
+  <li>Codex 交叉核對：<code>review/foundation-recovery/02_Codex交叉核對.md</code></li>
+  <li>執行紀錄：<code>review/foundation-recovery/03_執行紀錄.md</code></li>
+</ul>
+<p class="sub">不做：新戰術研究、Sprint 2B、C3、正式旗標、push main、deploy。</p>
+</main>
+</body>
+</html>

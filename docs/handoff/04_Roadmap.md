@@ -3201,3 +3201,12 @@ Sprint 2A Recovery 以 NOT_ELIGIBLE 結案（`review/sprint2a-recovery/07_結案
 4. **v21 重啟**：不受本次結果影響，可以排在 2、3 之前。
 5. **Codex Product Experience 整合**：依 `review/sprint2a-recovery/06_跨模型整合風險.md` 的清單；後進的一方重跑對方全部 Gate。
 6. 真機：任何時候都可以。
+
+## 2026-12-02　MOBA Foundation Recovery 之後的順序
+
+1. **Owner Review 本機整合候選**。基礎工程可以先整合；整合前用 Release Gate 釘 Target SHA，重跑候選 gate 批次。
+2. **Codex Product Experience 整合**：依 `review/foundation-recovery/02_Codex交叉核對.md` §3 重驗。後進的一方重跑對方全部 Gate，瀏覽器效能整合後重量。
+3. **效能**：v27＝骨架＋效能，效能驗收未達標（PB-2）。要不要另開新的效能輪由 Owner 決定。若要開，優先處理選角期間預熱的 long task，PB-2 第二。
+4. **戰術**：新研究輪需要新契約，設計前先處理 TD-TAC-70。Sprint 2B 與 C3 繼續暫緩。
+5. **v21 重啟**：不受影響。
+6. 真機：任何時候都可以。

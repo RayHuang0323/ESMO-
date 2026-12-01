@@ -27501,3 +27501,47 @@ S2 T13b／Preflight P5／Career-Parity C3原始54/55、4/5、5/6 FAIL均保存�
 **已知風險**：見 `review/sprint2a-recovery/07_結案報告.md` §6（Codex 整合）與 §7（TD-TAC-70～72）。
 
 **報告**：`review/sprint2a-recovery/07_結案報告.md`；過程 `review/sprint2a-recovery/03_執行紀錄.md`。
+
+## 2026-12-02　MOBA Foundation Recovery（本機完成，等 Owner Review）
+
+**範圍**：Owner 2026-12-01 指示——接受 Sprint 2A Recovery NOT_ELIGIBLE、保留 v27 NO-GO、不開第四輪戰術研究；把可用的工程成果整理成可整合候選，處理技術債，做只看效能的 F″。分支 `feature/moba-foundation-recovery`（`D:\OneDrive\文件\GitHub\ESMO\.sprints\moba-foundation-recovery`），從 origin/main `9b3a9ff0` 開出，**沒有 push、沒有部署、正式旗標全部 false**。
+
+本節把三類成果分開記：
+
+**A. 可發布的基礎工程（候選）**
+- 以 cherry-pick 選擇性整合，歷史裡沒有 C1／C2 的程式（`tacticExecV27.js` 與接線都沒進來）。
+- 戰績規則集標記 `rs`＋恢復時的規則集守門（`13802dc0`）。瀏覽器實測：
+  - `tools/fr/browser_check_fr_resume_guard.mjs`（新）桌機 29/29、390px 33/33：提示、作廢、不結算、不棄權、賽程重開、舊存檔。
+  - `browser_check_bp9_commit_p0a --case=normal` 12/12：冪等結算，137 筆舊結算原樣保留，新一筆 `rs=career.v20`。
+- 歷史 Golden 補錄、TD-61 旗標開啟模式新 fixture（`check_career_golden_v21_r2` 17/17）。
+- 技術債修正（`926c71d1`）：TD-70、TD-71、TD-72、TD-73、TD-TAC-71；TD-74 在 cmd 下實跑；TD-TAC-68 驗收（`check_tdtac68_accept` 9/9）。
+- 候選 gate 批次（`e5d82394`，27 支＋build）：
+  - 25 支 PASS。
+  - 舊 Career Golden 3/5 是既有紅燈（TD-61）。
+  - 效能等價改用新斷言重跑，66/66。
+  - build 的 copyfile 錯誤判定為暫時性：凍結 commit 上兩份 build 都成功。
+
+**B. 待驗的效能候選：v27＝骨架＋效能（F″）**
+- 唯一的結構性最佳化（`e5d82394`，依 profile 的 `_navMove` 熱點）：在 `_perfV27` 下，5 個 `findPath` 呼叫點改用 `findPathV27`。v27 指紋重新登記為 `91cef71dfc621472`，v20～v26 不變。
+- 凍結 commit `a2346e7b`，正式量測（`review/foundation-recovery/03_執行紀錄.md` §5）：
+  - PB-2 **0.5577 FAIL**（≤ 0.50）。
+  - PB-3 0.8206 PASS、PB-4 1.59% PASS。
+  - F1 全部 PASS：快速完成 0.756、載入到戰鬥 1.015。
+  - F2～F4 穩定，F4 有量到（TD-75 驗收）。
+  - 預熱三項 PASS：立即開戰對 v26 為 0.756。
+- **結論：效能驗收未達標（只有 PB-2 沒過）**，照實保留，不再調整。
+- 只報的風險：
+  - 配對／選角期間的 long task 是 BASE 的 2.7～4.1 倍，低階模擬下最長 3.0～4.7 秒。
+  - F4 觀看 1× p95 ×1.82。
+
+**C. 失敗的戰術研究（不在本分支）**
+- C1／C2 仍是 ELIMINATED，留在 `feature/moba-sprint2a-recovery`。v27 戰術 **NO-GO**，本輪沒有任何新研究。
+
+**未完成**
+- 真機（待 Owner）。
+- 四引擎全量 checkpoint（TD-74 只驗到啟動）。
+- Codex Product Experience 未整合：它停在 Owner Review。本輪做了唯讀交叉核對 `review/foundation-recovery/02_Codex交叉核對.md`，整合後要重驗的清單在該檔 §3。
+
+**量測過程的事故**：F 計畫 r1 因 CDP 偶發逾時中止，r2 跨越系統睡眠而整批作廢，r3 完整有效。經過記在 03 §5.2～§5.3。
+
+**報告**：`review/foundation-recovery/04_結案報告.html`；過程 `review/foundation-recovery/03_執行紀錄.md`。

@@ -773,3 +773,20 @@ Owner 2026-11-20 核准「v24 Calibration Sprint — 真實戰鬥入侵校準」
 | TD-TAC-70 | 自適應入侵的機會成本（自家營地）沒進成本 ⇒ 入侵越多總營地越少 | 高（下一個戰術候選的前提） |
 | TD-TAC-71 | `formal_judge.mjs --stress` 會讀到 `batches.jsonl`（fail-safe） | 低 |
 | TD-TAC-72 | 重選與隊友承諾在自然對局幾乎不發生，G2 樣本不足 | 中 |
+
+## 2026-12-02　MOBA Foundation Recovery（只做效能的 F″）
+
+- v27＝骨架（v26 逐 tick 相同）＋效能（逐位元等價）＋一次 `_navMove` 結構性最佳化。指紋 `91cef71dfc621472`。不含戰術候選。
+- 正式結果（`review/foundation-recovery/03_執行紀錄.md` §5）：
+  - PB-2 **0.5577 FAIL**。
+  - PB-3 0.8206、PB-4 1.59%。
+  - F1 全部 PASS，快速完成 0.756、載入 1.015。
+  - F2～F4 穩定。
+  - 預熱三項 PASS。
+  - ⇒ **效能驗收未達標**。
+- TD-TAC-68：✅ 驗收（本機分支）。TD-TAC-71：✅ 已修（本機分支）。
+
+| ID | 標題 | 優先 |
+|---|---|---|
+| TD-TAC-73 | v27 預熱讓配對／選角期間 long task ×2.7～4.1（手機 CPU 6× 最長 4.7 秒） | 中（下一個效能輪的第一目標） |
+| TD-TAC-74 | PB-2 安全路線／tick 0.5577，未達 0.50 | 中 |
