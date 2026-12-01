@@ -763,3 +763,13 @@ Owner 2026-11-20 核准「v24 Calibration Sprint — 真實戰鬥入侵校準」
 |---|---|---|
 | TD-TAC-68 | `detMath.js`／`detHypot.js`／`simMathContext.js` 只在 `KNOWN_TRANSITIVE_GAPS`，不在 v26 指紋（`simulationVersion.js:316-320`，與 `:732` 註解不一致）。改 DetHypot 算法，`360474218ca774b9` 不會變。修了指紋會變，v26 的 Golden／四引擎／紅藍要重新登記、重跑 | 中（啟用前必修） |
 | TD-TAC-69 | **v26 比正式版 v20 慢**：桌機快速完成 ×1.227（F1 FAIL，門檻 ×1.10）、載入 ×1.36；CPU 4× 下載入 ×1.87～1.89、每遊戲秒 ×1.21～1.25。根因一：det.v2 第一次使用時依核心重建地圖幾何（`buildTerrainShapes`／`buildJungleMasses`／`buildTowerPlacement`），冷 prepare 1,067 ms，v20 是 24 ms。根因二：v22～v24 層每 tick ×1.28（Node）；det.v2 淨成本在 ±7% 內 | 高（啟用阻擋） |
+
+## 2026-12-01　Sprint 2A Recovery 結案（NOT_ELIGIBLE）
+
+- 研究候選 C1（信念門檻＋重選＋先偵察後集合）、C2（C1＋打野轉空閒時多評估一次）：θ 都選 0.3。開發 seeds 上 PM-1 +0.48／+0.47，但 S6 自家營地 −2.0／場、X1 STOP ⇒ 都淘汰。v27 NO-GO。詳見 `review/sprint2a-recovery/07_結案報告.md`。
+
+| 編號 | 內容 | 嚴重度 |
+|---|---|---|
+| TD-TAC-70 | 自適應入侵的機會成本（自家營地）沒進成本 ⇒ 入侵越多總營地越少 | 高（下一個戰術候選的前提） |
+| TD-TAC-71 | `formal_judge.mjs --stress` 會讀到 `batches.jsonl`（fail-safe） | 低 |
+| TD-TAC-72 | 重選與隊友承諾在自然對局幾乎不發生，G2 樣本不足 | 中 |

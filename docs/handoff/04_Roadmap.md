@@ -3190,3 +3190,14 @@ MOBA v26 Readiness 已在本機完成：分支 `feature/moba-v26-readiness`，�
    - 回退演練
    - Release Gate 預期更新
 5. **真機**：Owner 照 `review/moba-v26-readiness/05_手機測試方式.md` 測，任何時候都可以，不阻擋上面各項。
+
+## 2026-12-01　Sprint 2A Recovery 結案之後的順序
+
+Sprint 2A Recovery 以 NOT_ELIGIBLE 結案（`review/sprint2a-recovery/07_結案報告.md`）：入侵候選的收益被自家營地的損失抵掉，v27 NO-GO。
+
+1. **Owner 決定是否整合第 0 階段的回退守門**（先做提示條瀏覽器實測）。這是本 Sprint 唯一對產品有作用的改動。
+2. **效能**：要正式結論就另外核准「只做效能的 F″」（v27＝骨架＋效能）。
+3. **戰術**：新研究輪需新契約，設計先處理 TD-TAC-70。在那之前，Sprint 2B 繼續暫緩。
+4. **v21 重啟**：不受本次結果影響，可以排在 2、3 之前。
+5. **Codex Product Experience 整合**：依 `review/sprint2a-recovery/06_跨模型整合風險.md` 的清單；後進的一方重跑對方全部 Gate。
+6. 真機：任何時候都可以。

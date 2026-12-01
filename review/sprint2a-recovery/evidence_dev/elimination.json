@@ -1,0 +1,206 @@
+{
+ "gitHead": "3fdfd931e313ee1e168d44afa1c6be9e69eb445e",
+ "fingerprint": "8563c4e1114337e3",
+ "rule": "contract §5",
+ "perCandidate": {
+  "C1": {
+   "pm1": {
+    "point": 0.4791666666666667,
+    "candMean": 0.66875,
+    "baseMean": 0.18958333333333333,
+    "lower": 0.39375,
+    "upper": 0.575,
+    "n": 480,
+    "eliminates": false
+   },
+   "guards": [
+    {
+     "id": "career S5-abs (b)+S5-rel NI",
+     "verdict": "INCONCLUSIVE",
+     "eliminates": false
+    },
+    {
+     "id": "career S6 NI",
+     "verdict": "WORSE",
+     "eliminates": true
+    },
+    {
+     "id": "career X1",
+     "verdict": "STOP_SIGNAL",
+     "eliminates": true
+    },
+    {
+     "id": "career L1",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "tool S5-abs (b)+S5-rel NI",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "tool S6 NI",
+     "verdict": "WORSE",
+     "eliminates": true
+    },
+    {
+     "id": "tool X1",
+     "verdict": "STOP_SIGNAL",
+     "eliminates": true
+    },
+    {
+     "id": "tool L1",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "mech G2",
+     "verdict": "INCONCLUSIVE",
+     "eliminates": false
+    },
+    {
+     "id": "mech G3",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "mech G4",
+     "verdict": "INCONCLUSIVE",
+     "eliminates": false
+    },
+    {
+     "id": "mech G5",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "mech L1",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "stress E7",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "stress E2",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "stress E3",
+     "verdict": "PASS",
+     "eliminates": false
+    }
+   ],
+   "eliminated": true,
+   "inconclusive": [
+    "career S5-abs (b)+S5-rel NI",
+    "mech G2",
+    "mech G4"
+   ]
+  },
+  "C2": {
+   "pm1": {
+    "point": 0.47291666666666665,
+    "candMean": 0.6625,
+    "baseMean": 0.18958333333333333,
+    "lower": 0.3875,
+    "upper": 0.5625,
+    "n": 480,
+    "eliminates": false
+   },
+   "guards": [
+    {
+     "id": "career S5-abs (b)+S5-rel NI",
+     "verdict": "INCONCLUSIVE",
+     "eliminates": false
+    },
+    {
+     "id": "career S6 NI",
+     "verdict": "WORSE",
+     "eliminates": true
+    },
+    {
+     "id": "career X1",
+     "verdict": "STOP_SIGNAL",
+     "eliminates": true
+    },
+    {
+     "id": "career L1",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "tool S5-abs (b)+S5-rel NI",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "tool S6 NI",
+     "verdict": "WORSE",
+     "eliminates": true
+    },
+    {
+     "id": "tool X1",
+     "verdict": "STOP_SIGNAL",
+     "eliminates": true
+    },
+    {
+     "id": "tool L1",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "mech G2",
+     "verdict": "INCONCLUSIVE",
+     "eliminates": false
+    },
+    {
+     "id": "mech G3",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "mech G4",
+     "verdict": "INCONCLUSIVE",
+     "eliminates": false
+    },
+    {
+     "id": "mech G5",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "mech L1",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "stress E7",
+     "verdict": "INCONCLUSIVE",
+     "eliminates": false
+    },
+    {
+     "id": "stress E2",
+     "verdict": "PASS",
+     "eliminates": false
+    },
+    {
+     "id": "stress E3",
+     "verdict": "PASS",
+     "eliminates": false
+    }
+   ],
+   "eliminated": true,
+   "inconclusive": [
+    "career S5-abs (b)+S5-rel NI",
+    "mech G2",
+    "mech G4",
+    "stress E7"
+   ]
+  }
+ }
+}

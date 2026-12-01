@@ -27478,3 +27478,26 @@ S2 T13b／Preflight P5／Career-Parity C3原始54/55、4/5、5/6 FAIL均保存�
 - v26r Golden fixture 的 `provenance.gitTree` 是 null（`v26r_golden.mjs:63` 同樣受 TD-74 影響）；gitHead 正確，判定不受影響。
 
 **未完成**：全部實作與正式量測，等 Owner Review。
+
+## 2026-12-01　Sprint 2A Recovery 結案：NOT_ELIGIBLE（v27 NO-GO）
+
+**範圍**：Owner Review 有條件通過後，自主執行第 0～3 階段、J0、θ 選擇與開發 seeds 淘汰檢查（R0 `929b6354` 契約 r3）。分支 `feature/moba-sprint2a-recovery`，只在本機，沒有 push、沒有部署。
+
+**完成**
+- 第 0 階段：量測／判定／守門工具（`6225e6b7`）；戰績規則集標記 `rs` 與回退守門（`3e8d7ad0`，`check_s2ar_resume_guard` 71/71）；TD-74 修正；補錄歷史 Golden 24 場（27/27）。
+- 第 1 階段：`moba-sim.v27` 骨架＋TD-TAC-68（A＋B）（`59549410`），26 支 Gate 全過。
+- 第 2 階段：效能逐位元等價改寫（`28417ac1`），`check_perf_equiv` 66/66。開發 PB-3 0.881（達標）、PB-2 0.510（差 0.01）。
+- 第 3 階段＋J0：研究候選 C1／C2（新檔 `tacticExecV27.js`，V24 一字未改）；正式計畫、判定腳本、量測工具凍結（`d0ccb8cd`）。22 支 Gate＋build 全綠，歷史 Golden 全部不變。
+- θ 選擇：兩個候選都選 0.3（網格最低端，PM-1 隨 θ 單調下降），v27 指紋重新登記 `8563c4e1114337e3`（`655d0ba7`）。
+- 開發 seeds 淘汰檢查（`3fdfd931` 上量，`6b5b8307` 記錄）：
+  - PM-1：C1 +0.479、C2 +0.473（下界 > 0）。
+  - **但生涯、工具兩層 S6 自家營地 WORSE（約 −2.0／場）、X1 STOP_SIGNAL** ⇒ 兩個都淘汰。
+  - 診斷：沒出發的場次與基準逐場完全相同 ⇒ 不是 bug，是設計後果（打野不在家），第 2 輪不能救。
+
+**結論**：契約 §5／S-3 ⇒ **NOT_ELIGIBLE 結案，不做正式量測（F′、F″）**。v27 **NO-GO**。效能沒有正式結論。真機待 Owner。
+
+**未完成**：正式效能（PB-1～PB-4、F1～F4）；回退提示條與新 perf 工具的瀏覽器實測；TD-61 完整錄製；v27 裝置頁。
+
+**已知風險**：見 `review/sprint2a-recovery/07_結案報告.md` §6（Codex 整合）與 §7（TD-TAC-70～72）。
+
+**報告**：`review/sprint2a-recovery/07_結案報告.md`；過程 `review/sprint2a-recovery/03_執行紀錄.md`。
