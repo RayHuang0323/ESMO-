@@ -1,0 +1,444 @@
+{
+ "schema": "V26R.perfPlan.v1",
+ "note": "REGISTERED MOBA Foundation Recovery F″ browser F1–F4 (review/foundation-recovery/01_F″事前登記.md §4). BASE = production-equivalent build of the frozen commit (flags off, career.v20); CAND = v27 preview of the same commit (career.v27 = skeleton + perf, no tactic candidate). Seeds 290201–290203, warm-up 290200 (contract 02 §4).",
+ "save": "C:/Users/ifikn/esmo-measure/cs-competitive-quality-20261116/final-season/natural-season-complete.save.json",
+ "saveSha256": "f778ff50e63217149ee0563fac33fd0f3e8fc6bca3fdea0657ac9aca4b18bcdd",
+ "cdpPort": 9493,
+ "quick": false,
+ "quality": "auto",
+ "requireSameMatchPerSeed": true,
+ "stopOn": {
+  "invalid": true,
+  "harnessFail": true,
+  "crash": false
+ },
+ "builds": {
+  "BASE": {
+   "url": "http://127.0.0.1:5672/ESMO-/",
+   "expectRuleset": "career.v20"
+  },
+  "CAND": {
+   "url": "http://127.0.0.1:5649/ESMO-/",
+   "expectRuleset": "career.v27"
+  }
+ },
+ "conditions": {
+  "desktop-cpu1": {
+   "viewport": "desktop",
+   "cpu": 1
+  },
+  "desktop-cpu4": {
+   "viewport": "desktop",
+   "cpu": 4
+  },
+  "mobile-cpu4": {
+   "viewport": "mobile",
+   "cpu": 4
+  },
+  "mobile-cpu6-heap512": {
+   "viewport": "mobile",
+   "cpu": 6,
+   "heapMb": 512
+  }
+ },
+ "runs": [
+  {
+   "id": "warm-B",
+   "label": "BASE",
+   "condition": "desktop-cpu1",
+   "seed": 290200,
+   "warmup": true
+  },
+  {
+   "id": "warm-C",
+   "label": "CAND",
+   "condition": "desktop-cpu1",
+   "seed": 290200,
+   "warmup": true
+  },
+  {
+   "id": "F1-s290201-r1-B",
+   "label": "BASE",
+   "condition": "desktop-cpu1",
+   "seed": 290201
+  },
+  {
+   "id": "F1-s290201-r2-C",
+   "label": "CAND",
+   "condition": "desktop-cpu1",
+   "seed": 290201
+  },
+  {
+   "id": "F1-s290201-r3-C",
+   "label": "CAND",
+   "condition": "desktop-cpu1",
+   "seed": 290201
+  },
+  {
+   "id": "F1-s290201-r4-B",
+   "label": "BASE",
+   "condition": "desktop-cpu1",
+   "seed": 290201
+  },
+  {
+   "id": "F1-s290202-r1-C",
+   "label": "CAND",
+   "condition": "desktop-cpu1",
+   "seed": 290202
+  },
+  {
+   "id": "F1-s290202-r2-B",
+   "label": "BASE",
+   "condition": "desktop-cpu1",
+   "seed": 290202
+  },
+  {
+   "id": "F1-s290202-r3-B",
+   "label": "BASE",
+   "condition": "desktop-cpu1",
+   "seed": 290202
+  },
+  {
+   "id": "F1-s290202-r4-C",
+   "label": "CAND",
+   "condition": "desktop-cpu1",
+   "seed": 290202
+  },
+  {
+   "id": "F1-s290203-r1-B",
+   "label": "BASE",
+   "condition": "desktop-cpu1",
+   "seed": 290203
+  },
+  {
+   "id": "F1-s290203-r2-C",
+   "label": "CAND",
+   "condition": "desktop-cpu1",
+   "seed": 290203
+  },
+  {
+   "id": "F1-s290203-r3-C",
+   "label": "CAND",
+   "condition": "desktop-cpu1",
+   "seed": 290203
+  },
+  {
+   "id": "F1-s290203-r4-B",
+   "label": "BASE",
+   "condition": "desktop-cpu1",
+   "seed": 290203
+  },
+  {
+   "id": "F2-s290201-r1-B",
+   "label": "BASE",
+   "condition": "desktop-cpu4",
+   "seed": 290201
+  },
+  {
+   "id": "F2-s290201-r2-C",
+   "label": "CAND",
+   "condition": "desktop-cpu4",
+   "seed": 290201
+  },
+  {
+   "id": "F2-s290201-r3-C",
+   "label": "CAND",
+   "condition": "desktop-cpu4",
+   "seed": 290201
+  },
+  {
+   "id": "F2-s290201-r4-B",
+   "label": "BASE",
+   "condition": "desktop-cpu4",
+   "seed": 290201
+  },
+  {
+   "id": "F3-s290201-r1-B",
+   "label": "BASE",
+   "condition": "mobile-cpu4",
+   "seed": 290201
+  },
+  {
+   "id": "F3-s290201-r2-C",
+   "label": "CAND",
+   "condition": "mobile-cpu4",
+   "seed": 290201
+  },
+  {
+   "id": "F3-s290201-r3-C",
+   "label": "CAND",
+   "condition": "mobile-cpu4",
+   "seed": 290201
+  },
+  {
+   "id": "F3-s290201-r4-B",
+   "label": "BASE",
+   "condition": "mobile-cpu4",
+   "seed": 290201
+  },
+  {
+   "id": "F4-s290201-r1-B",
+   "label": "BASE",
+   "condition": "mobile-cpu6-heap512",
+   "seed": 290201
+  },
+  {
+   "id": "F4-s290201-r2-C",
+   "label": "CAND",
+   "condition": "mobile-cpu6-heap512",
+   "seed": 290201
+  },
+  {
+   "id": "F4-s290201-r3-C",
+   "label": "CAND",
+   "condition": "mobile-cpu6-heap512",
+   "seed": 290201
+  },
+  {
+   "id": "F4-s290201-r4-B",
+   "label": "BASE",
+   "condition": "mobile-cpu6-heap512",
+   "seed": 290201
+  }
+ ],
+ "thresholds": [
+  {
+   "metric": "quickFinishMs",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1.1,
+   "add": 0
+  },
+  {
+   "metric": "watch1x.p95",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1.1,
+   "add": 1
+  },
+  {
+   "metric": "watch2x.p95",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1.1,
+   "add": 1
+  },
+  {
+   "metric": "watch4x.p95",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1.1,
+   "add": 1
+  },
+  {
+   "metric": "replay1.p95",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1.1,
+   "add": 1
+  },
+  {
+   "metric": "runPeakHeapMB",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1.1,
+   "add": 16
+  },
+  {
+   "metric": "replay1.heapAtEndMB(preGC)",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1.1,
+   "add": 16
+  },
+  {
+   "metric": "replay1.gcOpenMB(postGC)",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1.1,
+   "add": 16
+  },
+  {
+   "metric": "replayGrowthLastMinus1MB",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1,
+   "add": 5,
+   "candMax": 10
+  },
+  {
+   "metric": "jankTotal(>50ms)",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1.5,
+   "add": 5
+  },
+  {
+   "metric": "quickFinishMs",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info",
+   "note": "F2-F4: ratio reported only (02 §6.3; stability = every run PASS + valid, no crash/OOM/context loss, 0 console/page errors)"
+  },
+  {
+   "metric": "watch1x.p95",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info",
+   "note": "F2-F4: ratio reported only (02 §6.3; stability = every run PASS + valid, no crash/OOM/context loss, 0 console/page errors)"
+  },
+  {
+   "metric": "watch2x.p95",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info",
+   "note": "F2-F4: ratio reported only (02 §6.3; stability = every run PASS + valid, no crash/OOM/context loss, 0 console/page errors)"
+  },
+  {
+   "metric": "watch4x.p95",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info",
+   "note": "F2-F4: ratio reported only (02 §6.3; stability = every run PASS + valid, no crash/OOM/context loss, 0 console/page errors)"
+  },
+  {
+   "metric": "replay1.p95",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info",
+   "note": "F2-F4: ratio reported only (02 §6.3; stability = every run PASS + valid, no crash/OOM/context loss, 0 console/page errors)"
+  },
+  {
+   "metric": "runPeakHeapMB",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info",
+   "note": "F2-F4: ratio reported only (02 §6.3; stability = every run PASS + valid, no crash/OOM/context loss, 0 console/page errors)"
+  },
+  {
+   "metric": "replay1.heapAtEndMB(preGC)",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info",
+   "note": "F2-F4: ratio reported only (02 §6.3; stability = every run PASS + valid, no crash/OOM/context loss, 0 console/page errors)"
+  },
+  {
+   "metric": "replay1.gcOpenMB(postGC)",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info",
+   "note": "F2-F4: ratio reported only (02 §6.3; stability = every run PASS + valid, no crash/OOM/context loss, 0 console/page errors)"
+  },
+  {
+   "metric": "replayGrowthLastMinus1MB",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info",
+   "note": "F2-F4: ratio reported only (02 §6.3; stability = every run PASS + valid, no crash/OOM/context loss, 0 console/page errors)"
+  },
+  {
+   "metric": "jankTotal(>50ms)",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info",
+   "note": "F2-F4: ratio reported only (02 §6.3; stability = every run PASS + valid, no crash/OOM/context loss, 0 console/page errors)"
+  },
+  {
+   "metric": "homeMs",
+   "conditions": "*",
+   "kind": "info"
+  },
+  {
+   "metric": "longTask.loadToBattleMs",
+   "conditions": "*",
+   "kind": "info"
+  },
+  {
+   "metric": "loadToBattleMs",
+   "conditions": [
+    "desktop-cpu1"
+   ],
+   "kind": "judge",
+   "ratio": 1.1,
+   "add": 0,
+   "note": "02 §6.3 F1 新增：載入到戰鬥 ≤ BASE×1.10（PB-1 在此判定）"
+  },
+  {
+   "metric": "loadToBattleMs",
+   "conditions": [
+    "desktop-cpu4",
+    "mobile-cpu4",
+    "mobile-cpu6-heap512"
+   ],
+   "kind": "info"
+  },
+  {
+   "metric": "prep.longTaskMs",
+   "conditions": "*",
+   "kind": "info",
+   "note": "配對／選角期間（預熱執行時段）：只報"
+  },
+  {
+   "metric": "prep.longTaskMaxMs",
+   "conditions": "*",
+   "kind": "info",
+   "note": "配對／選角期間（預熱執行時段）：只報"
+  },
+  {
+   "metric": "prewarm.doneAtLoad",
+   "conditions": "*",
+   "kind": "info",
+   "note": "配對／選角期間（預熱執行時段）：只報"
+  }
+ ]
+}

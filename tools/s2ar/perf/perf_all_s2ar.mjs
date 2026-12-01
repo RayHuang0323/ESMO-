@@ -60,11 +60,12 @@ if (plan.saveSha256 && plan.saveSha256 !== saveSha) fail(`save sha256 ${saveSha}
 if (!Number.isInteger(plan.cdpPort)) fail("cdpPort must be an integer");
 for (const L of ["BASE", "CAND"]) {
   const b = plan.builds?.[L];
-  if (!b || typeof b.url !== "string" || !["career.v20", "career.v26"].includes(b.expectRuleset)) fail(`builds.${L} needs url and expectRuleset`);
+  if (!b || typeof b.url !== "string" || !["career.v20", "career.v26", "career.v27"].includes(b.expectRuleset)) fail(`builds.${L} needs url and expectRuleset`);
 }
 if (!plan.conditions || !Object.keys(plan.conditions).length) fail("conditions missing");
 for (const [n, c] of Object.entries(plan.conditions)) {
-  for (const k of Object.keys(c)) if (!["viewport", "cpu", "heapMb"].includes(k)) fail(`condition ${n}: unknown key ${k}`);
+  for (const k of Object.keys(c)) if (!["viewport", "cpu", "heapMb", "scenario"].includes(k)) fail(`condition ${n}: unknown key ${k}`);
+  if (c.scenario !== undefined && !["full", "home20", "prewarm-heap", "immediate"].includes(c.scenario)) fail(`condition ${n}: scenario invalid`);
   if (!["desktop", "mobile"].includes(c.viewport) || !(Number(c.cpu) >= 1)) fail(`condition ${n}: viewport/cpu invalid`);
 }
 if (!Array.isArray(plan.runs) || !plan.runs.length) fail("runs missing");
@@ -91,7 +92,7 @@ const T0 = Date.now();
 const durations = [];
 const outOf = (r) => path.join(DIR, `${r.id}.json`);
 const readRun = (r) => { try { return JSON.parse(fs.readFileSync(outOf(r), "utf8")); } catch { return null; } };
-const condArgs = (c) => [`--viewport=${c.viewport}`, `--cpu=${c.cpu}`, ...(c.heapMb ? [`--heap-mb=${c.heapMb}`] : [])];
+const condArgs = (c) => [`--viewport=${c.viewport}`, `--cpu=${c.cpu}`, ...(c.heapMb ? [`--heap-mb=${c.heapMb}`] : []), ...(c.scenario ? [`--scenario=${c.scenario}`] : [])];   // scenario: MOBA Foundation Recovery F″
 
 function runOne(r) {
   const b = plan.builds[r.label], c = plan.conditions[r.condition];

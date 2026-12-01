@@ -149,9 +149,14 @@ if (parts.includes("B")) {
     const usedB = searches() - s1, cacheB = !!eB._tmirV27;
     const c = cmp(A, B);
     const plans = (eA.routeObs?.blue?.pathPlans ?? 0) + (eA.routeObs?.red?.pathPlans ?? 0);
-    const pass = c.identical && eA._perfV27 === true && eB._perfV27 === false && usedA > 0 && usedA <= plans && cacheA && usedB === 0 && !cacheB;
-    ck(`B seed=${seed} ${tier}：最佳化＝強制舊函式，${c.n} tick 逐格相同；findPathV27 ${usedA} 次（≤ pathPlans ${plans}：塔邊／撤退輔助函式的尋路照舊走 findPath，也記在 pathPlans）；強制組 0 次`,
-      pass, pass ? `ticks=${A.ticks} ${A.winner} final=${A.final}` : { first: c.first, fields: c.fields, usedA, plans, cacheA, usedB, cacheB });
+    //  MOBA Foundation Recovery (2026-12-01): _navMove and the tower-edge / retreat helpers now also call findPathV27 under _perfV27, so the
+    //  phase-2 upper bound (usedA <= pathPlans) no longer holds. Replaced by: every safe-route plan AND every _navMove search went through
+    //  findPathV27 (usedA >= pathPlans + navStats.pathCalls; helper searches outside pathPlans add the rest), and the forced run made the
+    //  same number of plans / nav searches with 0 findPathV27 calls. The per-tick digest identity is unchanged.
+    const navA = eA.navStats?.pathCalls ?? 0, navB = eB.navStats?.pathCalls ?? 0, plansB = (eB.routeObs?.blue?.pathPlans ?? 0) + (eB.routeObs?.red?.pathPlans ?? 0);
+    const pass = c.identical && eA._perfV27 === true && eB._perfV27 === false && navA > 0 && usedA >= plans + navA && navA === navB && plans === plansB && cacheA && usedB === 0 && !cacheB;
+    ck(`B seed=${seed} ${tier}：最佳化＝強制舊函式，${c.n} tick 逐格相同；findPathV27 ${usedA} 次（≥ pathPlans ${plans}＋navMove ${navA}：安全路線、navMove、塔邊／撤退輔助函式都走 v27）；兩組 plans／navMove 次數相同；強制組 0 次`,
+      pass, pass ? `ticks=${A.ticks} ${A.winner} final=${A.final}` : { first: c.first, fields: c.fields, usedA, plans, navA, navB, plansB, cacheA, usedB, cacheB });
   }
 }
 

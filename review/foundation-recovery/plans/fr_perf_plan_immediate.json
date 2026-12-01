@@ -1,0 +1,91 @@
+{
+ "schema": "V26R.perfPlan.v1",
+ "note": "REGISTERED MOBA Foundation Recovery F″ immediate battle (01_F″事前登記.md §4.3): fastest automated path after the MOBA tile; BASE = v26 preview built from origin/main 9b3a9ff0 (no prewarm), CAND = v27 preview. Load-to-battle ≤ v26 preview × 1.05. BCCB, seed 290201.",
+ "save": "C:/Users/ifikn/esmo-measure/cs-competitive-quality-20261116/final-season/natural-season-complete.save.json",
+ "saveSha256": "f778ff50e63217149ee0563fac33fd0f3e8fc6bca3fdea0657ac9aca4b18bcdd",
+ "cdpPort": 9493,
+ "quick": false,
+ "quality": "auto",
+ "requireSameMatchPerSeed": false,
+ "stopOn": {
+  "invalid": true,
+  "harnessFail": true,
+  "crash": false
+ },
+ "builds": {
+  "BASE": {
+   "url": "http://127.0.0.1:5648/ESMO-/",
+   "expectRuleset": "career.v26"
+  },
+  "CAND": {
+   "url": "http://127.0.0.1:5649/ESMO-/",
+   "expectRuleset": "career.v27"
+  }
+ },
+ "conditions": {
+  "immediate": {
+   "viewport": "desktop",
+   "cpu": 1,
+   "scenario": "immediate"
+  }
+ },
+ "runs": [
+  {
+   "id": "I26-s290201-r1-B",
+   "label": "BASE",
+   "condition": "immediate",
+   "seed": 290201
+  },
+  {
+   "id": "I26-s290201-r2-C",
+   "label": "CAND",
+   "condition": "immediate",
+   "seed": 290201
+  },
+  {
+   "id": "I26-s290201-r3-C",
+   "label": "CAND",
+   "condition": "immediate",
+   "seed": 290201
+  },
+  {
+   "id": "I26-s290201-r4-B",
+   "label": "BASE",
+   "condition": "immediate",
+   "seed": 290201
+  }
+ ],
+ "thresholds": [
+  {
+   "metric": "loadToBattleMs",
+   "conditions": [
+    "immediate"
+   ],
+   "kind": "judge",
+   "ratio": 1.05,
+   "add": 0,
+   "note": "立即開戰：載入到戰鬥 ≤ v26 預覽（沒有預熱）×1.05"
+  },
+  {
+   "metric": "loadToBattleWallMs",
+   "conditions": [
+    "immediate"
+   ],
+   "kind": "info"
+  },
+  {
+   "metric": "prewarm.doneAtLoad",
+   "conditions": [
+    "immediate"
+   ],
+   "kind": "info"
+  },
+  {
+   "metric": "prep.longTaskMaxMs",
+   "conditions": [
+    "immediate"
+   ],
+   "kind": "info"
+  }
+ ]
+}

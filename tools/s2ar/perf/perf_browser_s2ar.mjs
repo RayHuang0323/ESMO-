@@ -40,7 +40,7 @@ const ROOT = path.resolve(HERE, "../../..");
 
 // ---------------------------------------------------------------- args (unknown => refuse)
 const usage = (msg) => { console.error(`perf_browser_s2ar: ${msg}`); process.exit(64); };
-const KNOWN = new Set(["label", "url", "out", "seed", "cpu", "viewport", "heap-mb", "expect-ruleset", "save", "cdp-port", "quality", "quick"]);
+const KNOWN = new Set(["label", "url", "out", "seed", "cpu", "viewport", "heap-mb", "expect-ruleset", "save", "cdp-port", "quality", "quick", "scenario"]);
 const A = {};
 for (const raw of process.argv.slice(2)) {
   const m = /^--([a-z-]+)(?:=(.*))?$/s.exec(raw);
@@ -66,7 +66,18 @@ if (!["desktop", "mobile"].includes(VIEWPORT)) usage("--viewport must be desktop
 const HEAP_MB = A["heap-mb"] === undefined ? null : Number(A["heap-mb"]);
 if (HEAP_MB !== null && (!Number.isInteger(HEAP_MB) || HEAP_MB < 128 || HEAP_MB > 16384)) usage("--heap-mb must be an integer in [128, 16384]");
 const EXPECT = A["expect-ruleset"];
-if (!["career.v20", "career.v26"].includes(EXPECT)) usage("--expect-ruleset must be career.v20 or career.v26");
+if (!["career.v20", "career.v26", "career.v27"].includes(EXPECT)) usage("--expect-ruleset must be career.v20, career.v26 or career.v27");
+//  MOBA Foundation Recovery (2026-12-01, F″): the build identity each ruleset must come from — production (no banner) for career.v20,
+//  the C2 owner preview for career.v26, the FR v27 preview (tools/fr/vite.v27-preview.config.mjs) for career.v27.
+const EXPECT_BANNER = { "career.v20": null, "career.v26": "c2", "career.v27": "fr-v27" }[EXPECT];
+//  --scenario (F″ prewarm items, contract 02 §2.4 item 4 / §6.3):
+//    full          the standard flow (default; unchanged)
+//    home20        measured navigation, then 20 s on the home screen (frames + long tasks); no match is started
+//    prewarm-heap  standard flow up to "開始載入": wait for the det.v2 prewarm (CAND hook) or the same fixed time, GC, heap; then start the
+//                  match only to read the ruleset actually played, and stop
+//    immediate     the fastest automated path (no fixed pauses in prep / draft) to the battle; load-to-battle measured; then stop
+const SCENARIO = A.scenario ?? "full";
+if (!["full", "home20", "prewarm-heap", "immediate"].includes(SCENARIO)) usage("--scenario must be full, home20, prewarm-heap or immediate");
 const SAVE_PATH = path.resolve(A.save);
 if (!fs.existsSync(SAVE_PATH)) usage(`save not found: ${SAVE_PATH}`);
 const CDP_PORT = Number(A["cdp-port"]);
@@ -133,7 +144,7 @@ if(R.armBattle&&R.marks.battleDom==null&&document.querySelector('[data-testid="q
 const ev = {
   schema: SCHEMA, label: LABEL, app: APP, matchSeed: MATCH_SEED, quick: QUICK, params: PARAMS,
   condition: { viewport: VIEWPORT, viewportSpec: VP, cpuThrottleRate: CPU, heapMb: HEAP_MB, quality: QUALITY },
-  expectRuleset: EXPECT, startedAt: new Date().toISOString(),
+  expectRuleset: EXPECT, expectBanner: EXPECT_BANNER, scenario: SCENARIO, startedAt: new Date().toISOString(),
   tool: { file: path.relative(ROOT, SELF).replace(/\\/g, "/"), sha256: sha(fs.readFileSync(SELF)), node: process.version },
   repo: { root: ROOT.replace(/\\/g, "/"), head: git("rev-parse", "HEAD"), dirty: (git("status", "--porcelain") ?? "").split("\n").filter(Boolean), srcDirty: (git("status", "--porcelain", "--", "src") ?? "").split("\n").filter(Boolean) },
   save: { path: SAVE_PATH.replace(/\\/g, "/"), sha256: sha(saveRaw) },
@@ -260,7 +271,32 @@ const result = await runGate({
     ev.seededRandomActive = await chrome.evaluate("return String(Math.random).includes('0x6D2B79F5')||String(Math.random).includes('1831565813');");
     ck("固定種子 Math.random 已在頁面腳本前安裝", ev.seededRandomActive === true);
 
+    //  ---- F″ helpers (MOBA Foundation Recovery)
+    const prewarmStatus = () => chrome.evaluate("try{const f=window.__esmoFrPrewarm;return typeof f==='function'?f():null;}catch(e){return {error:String(e)};}");
+    const endEarly = async (why) => {
+      phase("collect");
+      await readGl();
+      const R0 = await chrome.evaluate("const R=window.__v26r;return {count:R.lt.count,totalMs:+R.lt.total.toFixed(1),maxMs:+R.lt.max.toFixed(1)};");
+      ev.longTasks.document = { count: R0.count, totalMs: R0.totalMs, maxMs: R0.maxMs };
+      ev.pageErrors = rawChrome.pageErrors.length; ev.pageErrorSamples = rawChrome.pageErrors.slice(0, 5);
+      ev.consoleErrors = rawChrome.consoleLines.filter((l) => l.startsWith("[error]")).slice(0, 10);
+      ck("零產品例外", !rawChrome.pageErrors.length && !ev.consoleErrors.length);
+      ev.scenarioEnd = why; phase("done");
+    };
+    if (SCENARIO === "home20") {
+      phase("home20");
+      await chrome.evaluate(sampler);
+      const h0 = await nowIn(); await sleep(20_000); const h1 = await nowIn();
+      const s0 = await take();
+      ev.home20 = { sec: 20, frames: s0.f.length, p50: q(s0.f, 0.5), p95: q(s0.f, 0.95), jank50: s0.f.filter((x) => x > 50).length, samplerLongTaskMs: +s0.lt.toFixed(1), longTasks: await ltBetween(h0, h1), prewarm: await prewarmStatus() };
+      ck("首頁 20 秒取樣完成", s0.f.length > 0);
+      await endEarly("home20");
+      return;
+    }
+    const FAST = SCENARIO === "immediate";   // no fixed pauses (UI preconditions still waited for)
+
     phase("prep");
+    ev.prepAt = { mobaClickAt: await nowIn() };
     await clickVisible('[data-testid="home-mode-moba"]');
     await wait(`document.querySelector('[data-testid="prep-primary-action"]')`);
     //  TD-75（Sprint 2A Recovery）：輪詢讀到「可按」之後，clickVisible 再找時按鈕可能已經被畫面換掉（CPU 6× 下兩次重現）。
@@ -271,7 +307,8 @@ const result = await runGate({
       if([...document.querySelectorAll('button')].some(x=>!x.disabled&&x.innerText.includes('進入 Ban/Pick')))return 'enter-banpick';
       if(b&&(b.dataset.action!==${JSON.stringify(prev?.action ?? null)}||b.innerText!==${JSON.stringify(prev?.text ?? null)}))return 'prep-state:'+b.dataset.action;
       return null;`;
-    for (let n = 0; n < 15 * SLOW; n++) {
+    const fastEnd = Date.now() + 15_000 * SLOW;   //  immediate: the same 15 s × SLOW budget as the standard 15 rounds of 1 s, without the fixed pause
+    for (let n = 0; FAST ? Date.now() < fastEnd : n < 15 * SLOW; n++) {
       if (await chrome.evaluate(`return !!document.querySelector('[data-testid="hero-picker"]')||!!document.querySelector('[data-testid="confirm-draft"]');`)) break;
       const state = await chrome.evaluate(PREP_STATE);
       ev.stages.push(state);
@@ -285,7 +322,7 @@ const result = await runGate({
           if (!adv) throw new HarnessError(`UI action absent [data-testid="prep-primary-action"] and the screen did not advance within ${10 * SLOW}s (previous ${state.action})`);
         }
       }
-      await sleep(1000);
+      await sleep(FAST ? 150 : 1000);
     }
     await wait(`[...document.querySelectorAll('button')].some(b=>!b.disabled&&b.innerText.includes('進入 Ban/Pick'))`);
     await byText("進入 Ban/Pick");
@@ -296,13 +333,25 @@ const result = await runGate({
       if (await chrome.evaluate(`const b=document.querySelector('[data-testid="confirm-draft"]');return b&&!b.disabled;`)) break;
       const hero = await chrome.evaluate(`const b=[...document.querySelectorAll('[data-testid="hero-choose"]')].find(b=>!b.disabled&&b.getBoundingClientRect().width>0);return b?.dataset.hero||null;`);
       if (hero) { ev.picks.push(hero); await clickVisible(`[data-testid="hero-choose"][data-hero="${hero}"]`); }
-      await sleep(700);
+      await sleep(FAST ? 150 : 700);
     }
     ev.draftScreenSha = sha(await chrome.evaluate("return document.body.innerText.replace(/\\d{1,2}:\\d{2}/g,'');"));
     await wait(`document.querySelector('[data-testid="confirm-draft"]')&&!document.querySelector('[data-testid="confirm-draft"]').disabled`);
     await clickVisible('[data-testid="confirm-draft"]');
     await wait(`[...document.querySelectorAll('button')].some(b=>b.innerText.includes('開始載入'))`);
 
+    //  matchmaking / draft period (where the det.v2 prewarm runs): long tasks from the MOBA tile click to here (info), prewarm status
+    ev.prepAt.loadReadyAt = await nowIn();
+    ev.longTasks.prep = await ltBetween(ev.prepAt.mobaClickAt, ev.prepAt.loadReadyAt);
+    ev.prewarmAtLoad = await prewarmStatus();
+    if (SCENARIO === "prewarm-heap") {
+      phase("prewarm-heap");
+      //  CAND: wait until the staged prewarm reports done (hook); BASE / no hook: the same fixed 8 s, so both sides idle the same way
+      const until = Date.now() + 30_000 * SLOW; let st = ev.prewarmAtLoad;
+      if (st && !st.error) { while (Date.now() < until && !(st = await prewarmStatus())?.done) await sleep(250); }
+      else await sleep(8_000);
+      ev.preBattle = { prewarm: st ?? null, rawMB: (await metrics()).heapMB, gcMB: await gc() };
+    }
     phase("load-to-battle");
     await chrome.evaluate("window.__v26r.armBattle=true;return true;");
     const loadT0 = Date.now();
@@ -323,6 +372,8 @@ const result = await runGate({
     ev.rulesetSeen.fromHook = await chrome.evaluate(`try{const a=window.__esmoC1;if(!a)return null;const s=a.liveState?a.liveState():null;return s?{rulesetId:s.rulesetId,simVersion:s.simVersion,mathKernel:s.mathKernel??null,setupHash:s.setupHash??null}:{rulesetId:a.live?.rulesetId??null,simVersion:a.live?.simVersion??null};}catch(e){return {error:String(e&&e.message||e)};}`);
     ev.qualityAtBattle = await chrome.evaluate("return localStorage.getItem('esmo.quality.v1');");
     ck("正常配對與選角進入實際 MOBA 戰鬥", Boolean(ev.session.sessionId));
+    ev.prewarmAtBattle = await prewarmStatus();
+    if (SCENARIO === "prewarm-heap" || SCENARIO === "immediate") { await endEarly(SCENARIO); return; }
     await sleep(3000);
 
     phase("watch");
@@ -408,6 +459,9 @@ ev.result = { verdict: result?.verdict ?? null, pass: result?.pass ?? null, fail
     "longTask.homeMs": ev.longTasks.home?.totalMs ?? null, "longTask.loadToBattleMs": ev.longTasks.loadToBattle?.totalMs ?? null,
     "longTask.watchMs": ev.longTasks.watch?.totalMs ?? null, "longTask.quickFinishMs": ev.longTasks.quickFinish?.totalMs ?? null,
     "longTask.maxMs": ev.longTasks.document?.maxMs ?? null,
+    "home20.p95": ev.home20?.p95 ?? null, "home20.p50": ev.home20?.p50 ?? null, "home20.longTaskMs": ev.home20?.longTasks?.totalMs ?? null, "home20.longTaskMaxMs": ev.home20?.longTasks?.maxMs ?? null,
+    "prep.longTaskMs": ev.longTasks.prep?.totalMs ?? null, "prep.longTaskMaxMs": ev.longTasks.prep?.maxMs ?? null,
+    "preBattle.gcHeapMB": ev.preBattle?.gcMB ?? null, "prewarm.doneAtLoad": ev.prewarmAtLoad && !ev.prewarmAtLoad.error ? (ev.prewarmAtLoad.done ? 1 : 0) : null,
     pageErrors: ev.pageErrors ?? null, consoleErrors: Array.isArray(ev.consoleErrors) ? ev.consoleErrors.length : null,
   };
 }
@@ -421,10 +475,12 @@ ev.result = { verdict: result?.verdict ?? null, pass: result?.pass ?? null, fail
   if (ev.glContextLost) reasons.push(`WebGL context lost x${ev.glContextLost}`);
   if (ev.gpuMemorySignals.length) reasons.push("GPU/memory error lines in console");
   if (ev.seededRandomActive !== true) reasons.push("seeded Math.random not active");
-  if (seen !== EXPECT) reasons.push(`ruleset seen ${seen} != expected ${EXPECT}`);
+  if (SCENARIO !== "home20" && seen !== EXPECT) reasons.push(`ruleset seen ${seen} != expected ${EXPECT}`);
+  if ((ev.build?.ownerPreviewBanner ?? null) !== EXPECT_BANNER) reasons.push(`build banner ${ev.build?.ownerPreviewBanner ?? null} != expected ${EXPECT_BANNER} for ${EXPECT}`);
+  if (SCENARIO === "home20" && !(ev.home20?.frames > 0)) reasons.push("home20 sample empty");
   const hook = ev.rulesetSeen?.fromHook;
   if (hook && !hook.error && hook.rulesetId !== seen) reasons.push(`preview hook ruleset ${hook.rulesetId} != save ruleset ${seen}`);
-  if (LABEL === "BASE" && (ev.env?.hookC1 || ev.env?.ownerPreview || ev.build?.ownerPreviewBanner)) reasons.push("BASE carries a preview hook/banner (not a production bundle)");
+  if (LABEL === "BASE" && EXPECT === "career.v20" && (ev.env?.hookC1 || ev.env?.ownerPreview || ev.build?.ownerPreviewBanner)) reasons.push("BASE carries a preview hook/banner (not a production bundle)");
   if (ev.env && (ev.env.innerWidth !== VP.width || ev.env.innerHeight !== VP.height || Math.abs(ev.env.dpr - VP.deviceScaleFactor) > 0.01)) reasons.push(`viewport ${ev.env.innerWidth}x${ev.env.innerHeight}@${ev.env.dpr} != ${VP.width}x${VP.height}@${VP.deviceScaleFactor}`);
   if (ev.env && VP.touch && !ev.env.coarse) reasons.push("touch emulation did not make (pointer: coarse) match");
   if (ev.emulation?.cpuThrottleRate !== CPU) reasons.push("CPU throttling not applied");
