@@ -74,7 +74,7 @@ export const REGISTERED_SUCCESSORS = Object.freeze({
     frozenAt: "dcb54cd7", golden: "tools/check_v26r_golden.mjs",
   }),
   "moba-sim.v27": Object.freeze({
-    fingerprint: "fbf11b32bf9169d1", registeredAt: "after 83ae9b02", base: LEGACY_GOLDEN_SOURCE, parent: "moba-sim.v26", approval: "Owner 2026-11-27（Sprint 2A Recovery 事前契約 r3 §2.1，有條件通過）",
+    fingerprint: "91cef71dfc621472", registeredAt: "after 83ae9b02", base: LEGACY_GOLDEN_SOURCE, parent: "moba-sim.v26", approval: "Owner 2026-11-27（Sprint 2A Recovery 事前契約 r3 §2.1，有條件通過）",
     //  相對 parent 凍結點 dcb54cd7 新增或修改的每一個 src 檔案（步進檢查只認這張表）：v27 開版的三支，加上 Sprint 2A Recovery 第 0 階段
     //  （3e8d7ad0：戰績的玩法版本標記、落盤規則集無法沿用時不恢復）的 6 支——那 6 支都不是語意檔（不在 SIMULATION_SEMANTICS_FILES）。
     changedSrc: Object.freeze(["src/featureFlags.js", "src/platform/contracts/matchRuleset.js", "src/platform/contracts/simulationVersion.js",

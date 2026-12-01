@@ -1569,7 +1569,7 @@ export class LogicEngine {
    * 與 _safeWaypointV23 逐行相同，只換兩個呼叫：
    *  · this._towerMinionsInRange(tw) → this._towerMinionsInRangeTickV27(tw)：同一個 tick 內每座塔只數一次（見該函式的不變量）；
    *  · findPath → findPathV27（mobaNavigation：同一個 A*、同一個結果，見該檔說明）。
-   * 塔邊／撤退的輔助函式（_safeRouteBlockedV23、_exitLeadsHomeV23 …）照舊呼叫原本的 findPath，沒有改。
+   * 塔邊／撤退的輔助函式（_safeRouteBlockedV23、_exitLeadsHomeV23、_retreatCrossV23）與 _navMove：MOBA Foundation Recovery（2026-12-01）起在 _perfV27 下也改呼叫 findPathV27（profile：_navMove 的舊 findPath 約 226 µs／tick）；v20～v26 照舊呼叫 findPath。
    */
   _safeWaypointV27(p, tgt) {
     if (!tgt) return tgt;
@@ -1685,7 +1685,7 @@ export class LogicEngine {
   _safeRouteBlockedV23(p, tgt, disks, alive) {
     const O = this.routeObs?.[p.side], pad = this.rules.towerSafePad ?? 2.5;
     const tight = disks.map((c) => ({ x: c.x, y: c.y, r: c.r - pad }));
-    const path = findPath(p.pos, tgt, HERO_RADIUS, alive, tight);
+    const path = (this._perfV27 ? findPathV27 : findPath)(p.pos, tgt, HERO_RADIUS, alive, tight);
     if (O) O.pathPlans++;
     if (path && path.length) {
       if (O) O.blockedRelaxed++;
@@ -1741,7 +1741,7 @@ export class LogicEngine {
     const pad = this.rules.towerSafePad ?? 2.5;
     const all = disks.map((c) => ({ x: c.x, y: c.y, r: c.r - pad }));
     all.push({ x: tw.pos.x, y: tw.pos.y, r: rad - pad });
-    const path = findPath(out, tgt, HERO_RADIUS, alive, all);
+    const path = (this._perfV27 ? findPathV27 : findPath)(out, tgt, HERO_RADIUS, alive, all);
     const ok = !!(path && path.length);
     p._exitHomeV23 = { tw, ok, until: this.t + 2 };
     return ok;
@@ -1756,7 +1756,7 @@ export class LogicEngine {
     let best = null;
     for (const { i } of order) {
       const c = tight[i];
-      const path = findPath(p.pos, tgt, HERO_RADIUS, alive, tight.filter((_, j) => j !== i));
+      const path = (this._perfV27 ? findPathV27 : findPath)(p.pos, tgt, HERO_RADIUS, alive, tight.filter((_, j) => j !== i));
       if (!path || !path.length) continue;
       let exposed = 0;
       for (const q of path) if (kHypot(q.x - c.x, q.y - c.y) < c.r) exposed++;
@@ -6285,7 +6285,7 @@ export class LogicEngine {
         const look = Math.min(NAV_LOOKAHEAD, dd);
         const ahead = { x: p.pos.x + (dx / dd) * look, y: p.pos.y + (dy / dd) * look };
         if (!lineWalkable(p.pos, ahead, HERO_RADIUS, alive)) {
-          nav.path = findPath(p.pos, goal, HERO_RADIUS, alive);
+          nav.path = (this._perfV27 ? findPathV27 : findPath)(p.pos, goal, HERO_RADIUS, alive);
           ns.pathCalls++; if (!nav.path) ns.pathNull++;
           nav.cd = NAV_REPATH_CD;
           if (nav.path && nav.path.length) {
@@ -6305,7 +6305,7 @@ export class LogicEngine {
         ns.blockedTicks++;
         //  仍然走不動（例如近場看起來通、實際被塔或人堵住）⇒ 退回原本的「卡住才尋路」
         if (++nav.stuck >= 2 && nav.cd === 0) {
-          nav.path = findPath(p.pos, goal, HERO_RADIUS, alive);
+          nav.path = (this._perfV27 ? findPathV27 : findPath)(p.pos, goal, HERO_RADIUS, alive);
           ns.pathCalls++; if (!nav.path) ns.pathNull++;
           nav.stuck = 0;
           nav.cd = NAV_REPATH_CD;
