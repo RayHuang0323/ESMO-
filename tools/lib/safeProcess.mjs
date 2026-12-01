@@ -106,7 +106,9 @@ $out = foreach ($it in @($items)) {
 }
 @($out) | ConvertTo-Json -Compress -Depth 2`;
     const list = JSON.stringify(items.map((it) => ({ pid: it.pid, start: new Date(it.startMs).toISOString(), cmd: it.commandLine ?? "" })));
-    const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `[Console]::OutputEncoding=[Text.Encoding]::UTF8; ${script}`], { encoding: "utf8", timeout: 60000, windowsHide: true, input: list });
+    //  TD-70 (2026-12-01): stdin is UTF-8 from Node; without InputEncoding PowerShell 5.1 decodes it with the OEM code page and a non-ASCII
+    //  command line (e.g. a path with 文件) never compares equal ⇒ every kill came back "changed" (still_alive).
+    const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `[Console]::InputEncoding=New-Object System.Text.UTF8Encoding($false); [Console]::OutputEncoding=[Text.Encoding]::UTF8; ${script}`], { encoding: "utf8", timeout: 60000, windowsHide: true, input: list });
     if (r.status !== 0) return items.map((it) => ({ pid: it.pid, result: "error", detail: (r.stderr || String(r.error?.code || "")).trim().slice(0, 160) }));
     let j = []; try { j = JSON.parse((r.stdout || "").trim() || "[]"); } catch { return items.map((it) => ({ pid: it.pid, result: "error", detail: "PowerShell 輸出讀不懂" })); }
     return (Array.isArray(j) ? j : [j]).map((x) => ({ pid: Number(x.pid), result: x.result, detail: x.detail || "" }));
@@ -341,6 +343,6 @@ export async function terminateLiveTree(pid, { probe = osProbe, expectArgs = nul
 export function listenersOnPort(port) {
   if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new UnsafeProcessError("bad_port", `埠號「${port}」不合法`);
   if (process.platform !== "win32") return [];
-  const rows = psJson(`Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -gt 4 } | ForEach-Object { [pscustomobject]@{ pid=[int]$_.OwningProcess; addr=$_.LocalAddress } } | ConvertTo-Json -Compress`);
+  const rows = psJson(`Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -gt 4 } | ForEach-Object { [pscustomobject]@{ pid=[int]$_.OwningProcess; addr=$_.LocalAddress } } | ConvertTo-Json -Compress; exit 0`);   // TD-71: no listener ⇒ Get-NetTCPConnection fails quietly but leaves exit code 1 ⇒ psJson threw; nothing listening is an empty list
   return rows.filter((r) => Number(r.pid) > 4).map((r) => ({ pid: Number(r.pid), address: r.addr, informationalOnly: true }));
 }

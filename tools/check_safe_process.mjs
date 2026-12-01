@@ -277,6 +277,29 @@ if (process.platform === "win32") {
   const ls = port ? SP.listenersOnPort(port) : [];
   ck("埠號查詢只回 Listen 且 PID > 4，標記為唯讀資訊，且不終止任何行程", ls.length >= 1 && ls.every((x) => x.pid > 4 && x.informationalOnly) && ls.some((x) => x.pid === srv.pid) && SP.osProbe.alive(srv.pid), JSON.stringify({ port, ls }));
   srv.kill();
+  // TD-71（2026-12-01）：沒人 Listen 的埠號 ⇒ 空陣列，不丟例外（先用剛關掉的埠，再用 1 號埠）
+  await sleep(300);
+  let empty = null, err = null; try { empty = SP.listenersOnPort(port || 1); } catch (e) { err = e.message; }
+  ck("TD-71：埠號沒人 Listen ⇒ 回空陣列，不丟例外", Array.isArray(empty) && empty.length === 0 && !err, JSON.stringify({ empty, err }));
+  // TD-70（2026-12-01）：命令列含非 ASCII（中文路徑）的自己子行程 ⇒ 可以驗證並終止（之前回 still_alive）
+  const zhDir = path.join(DIR, "文件 測試"); fs.mkdirSync(zhDir, { recursive: true });
+  const zhScript = path.join(zhDir, "空轉_idle.js"); fs.writeFileSync(zhScript, "setInterval(()=>{},1000);\n");
+  const zh = spawn(process.execPath, [zhScript], { stdio: "ignore", windowsHide: true }); ownChildren.push(zh);
+  await sleep(800);
+  const zr = await SP.terminateLiveTree(zh.pid, { expectArgs: zh.spawnargs });
+  await sleep(300);
+  ck("TD-70：命令列含中文的自己子行程 ⇒ 驗證通過並終止（不再 still_alive）", zr.result === "terminated" && !SP.osProbe.alive(zh.pid), JSON.stringify(zr));
+}
+{
+  // TD-73（2026-12-01）：部署身分查詢子行程遇到 HTTP 錯誤 ⇒ 正常回 ok:false，不觸發 libuv 斷言（exitCode 而不是 process.exit）
+  //  伺服器放在另一個子行程（spawnSync 會卡住本行程的事件迴圈，同行程的伺服器回應不了）
+  const srv = spawn(process.execPath, ["-e", "const s=require('http').createServer((q,r)=>{r.writeHead(403,{'content-type':'application/json'});r.end('{}')}).listen(0,'127.0.0.1',()=>console.log(s.address().port));"], { stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
+  ownChildren.push(srv);
+  const port = await new Promise((res) => { srv.stdout.once("data", (d) => res(Number(String(d).trim()))); setTimeout(() => res(null), 5000); });
+  const { spawnSync } = await import("node:child_process");
+  const probe = spawnSync(process.execPath, ["--input-type=module", "-e", `const m = await import(${JSON.stringify(pathToFileURL(path.join(HERE, "lib", "releaseGate.mjs")).href)}); console.log(JSON.stringify(m.pagesDeploymentIdentity("https://example.github.io/ESMO-/")));`], { encoding: "utf8", timeout: 60000, env: { ...process.env, GITHUB_API_URL: `http://127.0.0.1:${port}`, GITHUB_TOKEN: "" } });
+  ck("TD-73：部署 API 回 403 ⇒ ok:false、HTTP 403 訊息，沒有 libuv 斷言", port > 0 && probe.status === 0 && /"ok":false/.test(probe.stdout) && /HTTP 403/.test(probe.stdout) && !/Assertion failed|UV_HANDLE_CLOSING/.test(probe.stdout + probe.stderr), (probe.stdout + probe.stderr).slice(0, 400));
+  srv.kill();
 }
 void http;
 

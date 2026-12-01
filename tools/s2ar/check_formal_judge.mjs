@@ -241,6 +241,18 @@ let diff = "ERR";
 try { diff = execFileSync("git", ["-C", ROOT, "status", "--porcelain", "--", "tools/lib/tactic_acceptance_v32.mjs", "tools/lib/tactic_acceptance_v31.mjs", "tools/s2ar/tactic_measure.mjs", "tools/s2ar/tactic_stress.mjs"], { encoding: "utf8" }); } catch (e) { diff = String(e.message); }
 ck("F10 判定庫 v3.2／v3.1、量測工具 tactic_measure／tactic_stress 與 git HEAD 相同（未修改）", diff.trim() === "", diff.trim());
 
+// ---------------------------------------------------------------------------- F11 TD-TAC-71: --stress folder reads only stress_*.jsonl
+{
+  const os = await import("node:os");
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "s2ar-tdtac71-")), sub = path.join(d, "arm2"); fs.mkdirSync(sub);
+  for (const f of [path.join(d, "stress_base.jsonl"), path.join(sub, "stress_cand_x.jsonl"), path.join(d, "batches.jsonl"), path.join(d, "interruptions.jsonl"), path.join(sub, "batches.jsonl")]) fs.writeFileSync(f, "{}\n");
+  const got = F.stressFilesOf(d).map((f) => path.relative(d, f).replace(/\\/g, "/")).sort();
+  const explicit = F.stressFilesOf(path.join(d, "batches.jsonl"));
+  ck("F11 TD-TAC-71：--stress 資料夾只讀 stress_*.jsonl（batches／interruptions 不讀）；明確給的檔案照讀",
+    J(got) === J(["arm2/stress_cand_x.jsonl", "stress_base.jsonl"]) && explicit.length === 1, J({ got, explicit }));
+  fs.rmSync(d, { recursive: true, force: true });
+}
+
 console.log(`\nTODO_MAIN：${F.TODO_MAIN.map((t) => t.id).join("、")}（${((Date.now() - t0) / 1000).toFixed(1)} 秒）`);
 const pass = results.filter((r) => r.ok).length;
 console.log(`check_formal_judge：${pass}/${results.length} ${pass === results.length ? "PASS" : "FAIL"}`);

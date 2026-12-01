@@ -103,6 +103,16 @@ const officialSave = (format, skip = 0, declaredMap = null) => {
   return { fixtureId: fixture.id, save: JSON.parse(LS) };
 };
 
+//  TD-72 (2026-12-01): the replay fixtures live under review/**/evidence (git-ignored), so a fresh worktree has none and the run used to
+//  time out ~95 s later at "saved frame replay ready". Check them before any work and stop at once with exit 2 (HARNESS_FAIL, not a product FAIL).
+const C5V_REPLAY_FILES={'major.v3':'review/cs-major-upgrade/evidence/cs-map-v2-release-gate-20261107/performance-r1/confluence-match.replay.json.gz','major.v4':'review/cs-major-upgrade/evidence/cs-map-v2-release-gate-20261107/performance-r1/dune-match.replay.json.gz','major.v5':'review/cs-major-upgrade/evidence/foundry-20261024/match-foundry-execute-b-830102-r14.replay.json.gz'};
+if(process.env.C5V_REPLAY_FIXTURES==='1'){
+  const missing=Object.values(C5V_REPLAY_FILES).filter((p)=>!fs.existsSync(path.resolve(p)));
+  if(missing.length){
+    console.log(`HARNESS_FAIL C5V_REPLAY_FIXTURES=1 but ${missing.length} replay fixture(s) are missing (git-ignored evidence; copy them from a worktree that has them and compare sha256): ${missing.join(" | ")}`);
+    process.exit(2);
+  }
+}
 const baseSaves = {
   dust2: freshSave({ practiceMapKey: "dust2" }),
   mirage: freshSave({ practiceMapKey: "mirage" }),
@@ -254,7 +264,7 @@ try {
         const resumed=await readSaved(chrome);ck('live battle reload retains session / scene / opponent',resumed.matchmaking.session.sessionId===prior.matchmaking.session.sessionId&&JSON.stringify(resumed.matchmaking.session.activeMatch.config.csConfig.opponentSnapshot)===JSON.stringify(prior.matchmaking.session.activeMatch.config.csConfig.opponentSnapshot)&&resumed.matchmaking.session.activeMatch.config.csConfig.sceneVersion===config.sceneVersion);
       }
       if(process.env.C5V_REPLAY_FIXTURES==='1'){
-        const files={'major.v3':'review/cs-major-upgrade/evidence/cs-map-v2-release-gate-20261107/performance-r1/confluence-match.replay.json.gz','major.v4':'review/cs-major-upgrade/evidence/cs-map-v2-release-gate-20261107/performance-r1/dune-match.replay.json.gz','major.v5':'review/cs-major-upgrade/evidence/foundry-20261024/match-foundry-execute-b-830102-r14.replay.json.gz'};
+        const files=C5V_REPLAY_FILES;
         await chrome.evaluate(`document.querySelector('.fps-major-replay summary').click();return true;`);
         const doc=await chrome.send('DOM.getDocument'),node=await chrome.send('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'[data-testid="cs-replay-import"]'});
         await chrome.send('DOM.setFileInputFiles',{nodeId:node.nodeId,files:[path.resolve(files[config.sceneVersion])]});

@@ -373,7 +373,7 @@ export function pagesDeploymentIdentity(url) {
     "for(const x of d){const s=await api('/deployments/'+x.id+'/statuses?per_page=1');const st=(s&&s[0]&&s[0].state)||'none';" +
     "if(st==='success'){const lu=String(s[0].log_url||'');const i=lu.indexOf('/actions/runs/');out.live={id:x.id,sha:x.sha,ref:x.ref,createdAt:x.created_at,statusAt:s[0].created_at,runId:i>=0?(lu.slice(i+14).split('/')[0]||null):null,logUrl:lu||null};break}" +
     "if(['queued','in_progress','pending','waiting'].includes(st))out.inFlight.push({id:x.id,sha:x.sha,state:st})}" +
-    "process.stdout.write(JSON.stringify(out))})().catch(e=>{process.stderr.write(String(e.message||e));process.exit(3)})";
+    "process.stdout.write(JSON.stringify(out))})().catch(e=>{process.stderr.write(String(e.message||e));process.exitCode=3})";
   const r = spawnSync(process.execPath, ["-e", code, m[1], m[2], base], { encoding: "utf8", timeout: 45000, windowsHide: true });
   if (r.status !== 0) return { ok: false, error: `deployments API：${(r.stderr || String(r.error?.code || "逾時")).slice(0, 160)}` };
   let j; try { j = JSON.parse(r.stdout); } catch { return { ok: false, error: "deployments API 回應讀不懂" }; }
@@ -393,7 +393,7 @@ export function probeDeployment(url, { identity = pagesDeploymentIdentity } = {}
   if (!id.ok) return { ok: false, url, error: `無法辨識部署：${id.error}` };
   // 2026-11-26 審查修正：GitHub Pages 前面有 CDN 快取，加一次性查詢參數，避免新部署後還抓到舊的 index.html
   const busted = String(url) + (String(url).includes("?") ? "&" : "?") + "_esmo_probe=" + Date.now() + "-" + process.pid;
-  const code = "const u=process.argv[1];fetch(u,{cache:'no-store',headers:{'cache-control':'no-cache'}}).then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status);const b=Buffer.from(await r.arrayBuffer());process.stdout.write(require('crypto').createHash('sha256').update(b).digest('hex'))}).catch(e=>{process.stderr.write(String(e.message||e));process.exit(3)})";
+  const code = "const u=process.argv[1];fetch(u,{cache:'no-store',headers:{'cache-control':'no-cache'}}).then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status);const b=Buffer.from(await r.arrayBuffer());process.stdout.write(require('crypto').createHash('sha256').update(b).digest('hex'))}).catch(e=>{process.stderr.write(String(e.message||e));process.exitCode=3})";
   const r = spawnSync(process.execPath, ["-e", code, busted], { encoding: "utf8", timeout: 45000, windowsHide: true });
   return r.status === 0 && /^[0-9a-f]{64}$/.test(r.stdout) ? { ok: true, url, indexSha256: r.stdout, at: new Date().toISOString(), deployment: id.live, inFlight: id.inFlight } : { ok: false, url, error: (r.stderr || String(r.error?.code || "逾時")).slice(0, 160) };
 }

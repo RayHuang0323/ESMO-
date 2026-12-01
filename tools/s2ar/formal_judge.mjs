@@ -13,7 +13,7 @@
 //        [--sideBias=<json>] [--perf=<json>] [--technical=<json>] --out=<json> [--md=<markdown>]
 //  --data: one JSONL per layer / arm / candidate, file name  <layer>_<label>[_<anything>].jsonl  (layer career|tool|mech; label off|base|C1|C2;
 //          shards allowed, e.g. career_C1_s0.jsonl). Any other *.jsonl in the folder ⇒ BLOCKED.
-//  --stress: tactic_stress.mjs output rows (any *.jsonl under the folder(s)); arms are told apart by (rulesetId, arm, variantRequested).
+//  --stress: tactic_stress.mjs output rows (stress_*.jsonl under the folder(s), TD-TAC-71; an explicit file path is read as given); arms are told apart by (rulesetId, arm, variantRequested).
 //  External json (optional; missing ⇒「未評估」, never established), all keyed by candidate id (TODO_MAIN EXTERNAL_JSON_SHAPE):
 //    --sideBias  { "C1": { "verdict": "PASS" | "WARN" | "STOP" | "INCONCLUSIVE" }, ... }
 //    --perf      { "C1": { "budget": true|false, "formal": true|false }, ... }          (§8 ⓐ ⓑ)
@@ -441,10 +441,13 @@ function readJsonl(file, errors) {
   fs.readFileSync(file, "utf8").split(/\r?\n/).forEach((l, i) => { if (!l.trim()) return; try { out.push(JSON.parse(l)); } catch { errors.push(`${file}: line ${i + 1} is not JSON`); } });
   return out;
 }
-function walkJsonl(p) {
+//  TD-TAC-71 (2026-12-01): inside a folder only tactic_stress data files (stress_<arm>[_<variant>].jsonl) are stress rows. tactic_stress --run
+//  writes its own batches.jsonl / interruptions.jsonl next to them; reading those made the judge BLOCKED. A file given explicitly is still read.
+export const STRESS_FILE_RE = /^stress_[^/\\]+\.jsonl$/;
+export function stressFilesOf(p) {
   if (!fs.existsSync(p)) return [];
   if (fs.statSync(p).isFile()) return [p];
-  return fs.readdirSync(p, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walkJsonl(path.join(p, d.name)) : d.name.endsWith(".jsonl") ? [path.join(p, d.name)] : []));
+  return fs.readdirSync(p, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? stressFilesOf(path.join(p, d.name)) : STRESS_FILE_RE.test(d.name) ? [path.join(p, d.name)] : []));
 }
 export function loadData(dataDir) {
   const groups = {}, errors = [];
@@ -474,7 +477,7 @@ if (process.argv[1] && path.resolve(process.argv[1]).toLowerCase() === SELF.toLo
   }
   const { groups, errors } = loadData(arg("data"));
   const stressRows = [];
-  for (const p of (arg("stress") ?? "").split(",").filter(Boolean)) for (const f of walkJsonl(p)) stressRows.push(...readJsonl(f, errors));
+  for (const p of (arg("stress") ?? "").split(",").filter(Boolean)) for (const f of stressFilesOf(p)) stressRows.push(...readJsonl(f, errors));
   const readExt = (k) => (arg(k) ? JSON.parse(fs.readFileSync(arg(k), "utf8")) : null);
   const ext = { sideBias: readExt("sideBias"), perf: readExt("perf"), technical: readExt("technical") };
   const inputs = { plan: arg("plan"), data: arg("data"), stress: arg("stress"), sideBias: arg("sideBias"), perf: arg("perf"), technical: arg("technical") };
