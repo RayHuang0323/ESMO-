@@ -37,9 +37,9 @@ const PLAN = {
   frozenValues: { basePm1Mean: 0.205, mmi: 0.0513, careerMatchesPerArm: 360, careerSeeds: { from: 1001, to: 1239, count: 120, tiers: ["low", "mid", "high"] } },
   candidates: { C1: { variant: "adaptive.v2.0-c1", fingerprint: FP }, C2: { variant: "adaptive.v2.0-c2", fingerprint: FP } },
   tactic: { layers: {
-    career: { seeds: "1001..1239 odd (120)", tiers: ["low", "mid", "high"], arms: [{ arm: "off", ruleset: "career.v26" }, { arm: "base", ruleset: "career.v26" }, { arm: "base", ruleset: "career.v27c1", candidate: "C1" }, { arm: "base", ruleset: "career.v27c2", candidate: "C2" }] },
-    tool: { seeds: "2001..2199 odd (100)", cfg: ["inv", "AB", "BA"], arms: [{ arm: "off", ruleset: "balanceTool.v26" }, { arm: "base", ruleset: "balanceTool.v26" }, { arm: "base", ruleset: "balanceTool.v27c1", candidate: "C1" }, { arm: "base", ruleset: "balanceTool.v27c2", candidate: "C2" }] },
-    mech: { seeds: "3001..3059 odd (30)", arms: [{ arm: "base", ruleset: "balanceTool.v26" }, { arm: "base", ruleset: "balanceTool.v27c1", candidate: "C1" }, { arm: "base", ruleset: "balanceTool.v27c2", candidate: "C2" }] },
+    career: { seeds: "1001..1239 odd (120)", tiers: ["low", "mid", "high"], arms: [{ arm: "off", ruleset: "career.v26" }, { arm: "base", ruleset: "career.v26" }, { arm: "cand", ruleset: "career.v27", candidate: "C1", variant: "adaptive.v2.0-c1" }, { arm: "cand", ruleset: "career.v27", candidate: "C2", variant: "adaptive.v2.0-c2" }] },
+    tool: { seeds: "2001..2199 odd (100)", cfg: ["inv", "AB", "BA"], arms: [{ arm: "off", ruleset: "balanceTool.v26" }, { arm: "base", ruleset: "balanceTool.v26" }, { arm: "cand", ruleset: "balanceTool.v27", candidate: "C1", variant: "adaptive.v2.0-c1" }, { arm: "cand", ruleset: "balanceTool.v27", candidate: "C2", variant: "adaptive.v2.0-c2" }] },
+    mech: { seeds: "3001..3059 odd (30)", arms: [{ arm: "base", ruleset: "balanceTool.v26" }, { arm: "cand", ruleset: "balanceTool.v27", candidate: "C1", variant: "adaptive.v2.0-c1" }, { arm: "cand", ruleset: "balanceTool.v27", candidate: "C2", variant: "adaptive.v2.0-c2" }] },
     stress: { seeds: "4001.. odd, stop at 75 effective, max 4239" },
   } },
 };
@@ -66,7 +66,7 @@ function rowsFor(layer, label, o = {}) {
     }
     if (o.starts) starts.push(...o.starts(seed, slot));
     const blue = o.pm1 ? o.pm1(seed, slot) : 0;
-    rows.push({ schema: F.MEASURE_SCHEMA, seed, layer, tier: layer === "career" ? slot : null, cfg: layer === "career" ? null : slot, arm: arm.arm, variantRequested: null, rulesetId: arm.ruleset,
+    rows.push({ schema: F.MEASURE_SCHEMA, seed, layer, tier: layer === "career" ? slot : null, cfg: layer === "career" ? null : slot, arm: arm.arm, variantRequested: arm.variant ?? null, candidateId: arm.candidate ?? null, candidateFingerprint: arm.candidate ? FP : null, rulesetId: arm.ruleset,
       provenance: { gitHead: HEAD, srcDirty: false, simVersion: "moba-sim.v27", fpComputed: FP, fpRegistered: FP, node: "v24" }, ticks: 2400, over: true, winner: "blue", endT: 1200, kernel: "det.v2",
       variant: VARIANT[label], sides, pm1: { blue: { count: blue, weighted: blue * 0.8, events: [] }, red: { count: o.redPm1 ?? 0, weighted: 0, events: [] } }, dq1,
       duoWaits: active ? { partnerMaxSec: 10, leaderHoldMaxSec: 5, regroupHoldMaxSec: 0 } : null, starts });
@@ -76,8 +76,10 @@ function rowsFor(layer, label, o = {}) {
 function stressRows(label, ruleset) {
   const rows = [];
   for (const seed of odd(4001, 75)) F.STRESS_COMBOS.forEach((c, i) => { const [cfg, layout] = c.split("|");
-    rows.push({ seed, cfg, layout, arm: "base", variantRequested: null, variant: VARIANT[label], rulesetId: ruleset, completed: true, injected: true, over: true, winner: i % 2 ? "red" : "blue",
-      nexusHits: 3, noWaveHits: 0, provenance: { gitHead: HEAD, srcDirty: false } }); });
+    const cand = label !== "base";
+    rows.push({ seed, cfg, layout, arm: cand ? "cand" : "base", variantRequested: cand ? VARIANT[label] : null, variant: VARIANT[label], candidateId: cand ? label : null, candidateFingerprint: cand ? FP : null,
+      rulesetId: ruleset, completed: true, injected: true, over: true, winner: i % 2 ? "red" : "blue",
+      nexusHits: 3, noWaveHits: 0, provenance: { gitHead: HEAD, srcDirty: false, fpComputed: FP, fpRegistered: FP } }); });
   return rows;
 }
 const basePm1 = (seed) => (seed % 3 === 0 ? 1 : 0);
@@ -89,7 +91,7 @@ function world({ c1 = {}, c2 = {}, c2Extra = () => 0 } = {}) {
   groups["career|C2"] = rowsFor("career", "C2", { pm1: (s, t) => basePm1(s) + (t === "low" ? 1 : 0) + c2Extra(s, t), redPm1: 7, ...c2 });
   for (const c of ["C1", "C2"]) { groups[`tool|${c}`] = rowsFor("tool", c, { pm1: basePm1 }); groups[`mech|${c}`] = rowsFor("mech", c); }
   groups["mech|base"] = rowsFor("mech", "base");
-  const stress = [...stressRows("base", "balanceTool.v26"), ...stressRows("C1", "balanceTool.v27c1"), ...stressRows("C2", "balanceTool.v27c2")];
+  const stress = [...stressRows("base", "balanceTool.v26"), ...stressRows("C1", "balanceTool.v27"), ...stressRows("C2", "balanceTool.v27")];
   return { groups, stress };
 }
 const EXT = { sideBias: { C1: { verdict: "PASS" }, C2: { verdict: "PASS" } }, perf: { C1: { budget: true, formal: true }, C2: { budget: true, formal: false } }, technical: { C1: { technicalQuality: true }, C2: { technicalQuality: true } } };
@@ -119,9 +121,18 @@ const cases = [
   blocked("層不符（工具列放進生涯檔）", (w) => { w.groups["career|C1"][0].layer = "tool"; }),
   blocked("計畫外的臂", (w) => { w.groups["career|C3"] = clone(w.groups["career|C1"]); }),
   blocked("壓力列缺 provenance", (w) => { delete w.stress[0].provenance; }),
-  blocked("壓力有效 seed 不足且未走到上限", (w) => { w.stress = w.stress.filter((r) => !(r.rulesetId === "balanceTool.v27c1" && r.seed > 4100)); }),
+  blocked("候選列缺 candidateId", (w) => { w.groups["mech|C1"][2].candidateId = null; }),
+  blocked("候選列 candidateFingerprint 不符", (w) => { w.groups["tool|C2"][1].candidateFingerprint = "fp000000000000ff"; }),
+  blocked("候選壓力列指紋不符", (w) => { const r = w.stress.find((x) => x.candidateId === "C2"); r.candidateFingerprint = "fp000000000000ff"; }),
+  blocked("θ 選擇的列混進正式資料", (w) => { w.groups["career|C1"][7].theta = 0.4; }),
+  blocked("壓力有效 seed 不足且未走到上限", (w) => { w.stress = w.stress.filter((r) => !(r.variantRequested === "adaptive.v2.0-c1" && r.seed > 4100)); }),
 ];
 const noReg = clone(PLAN); delete noReg.candidates; const repNoReg = run(W, EXT, noReg);
+const badArm = clone(PLAN); badArm.tactic.layers.tool.arms[2].arm = "base"; const repBadArm = run(W, EXT, badArm);
+const badVar = clone(PLAN); badVar.tactic.layers.mech.arms[1].variant = "adaptive.v2.0-c2"; const repBadVar = run(W, EXT, badVar);
+ck("F2 計畫的候選臂不是 cand＋variant、或 variant 與登記不符 ⇒ BLOCKED（J0：沒有研究規則集）",
+  noVerdict(repBadArm) && repBadArm.integrity.checks[0].id === "plan" && noVerdict(repBadVar) && repBadVar.integrity.checks[0].id === "plan",
+  J([repBadArm.integrity.checks[0].detail, repBadVar.integrity.checks[0].detail]));
 for (const c of cases) ck(`F2 完整性擋下：${c.name} ⇒ BLOCKED，無任何判定`, c.ok, J(c.bad));
 ck("F2 計畫沒有候選登記（TODO_MAIN CANDIDATE_REGISTRY_IN_PLAN）⇒ BLOCKED", noVerdict(repNoReg) && repNoReg.integrity.checks.some((c) => c.id === "registry:C1" && !c.ok));
 const gitBad = cases[4].bad, dirtyBad = cases[3].bad;
@@ -202,16 +213,19 @@ else {
     const [layer, label] = f.split("_");
     (real[`${layer}|${label}`] ??= []).push(...fs.readFileSync(path.join(DATA, f), "utf8").split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l)));
   }
-  const groups = { ...real, "career|C1": real["career|base"], "tool|C1": real["tool|base"], "mech|C1": real["mech|base"] };
+  //  base rows relabelled as a candidate arm (arm "cand" + variant + identity fields), the J0 shape of a candidate row
+  const asCand = (rows) => rows.map((r) => ({ ...r, arm: "cand", variantRequested: F.BASE_VARIANT, candidateId: "C1", candidateFingerprint: r.provenance.fpComputed }));
+  const groups = { ...real, "career|C1": asCand(real["career|base"]), "tool|C1": asCand(real["tool|base"]), "mech|C1": asCand(real["mech|base"]) };
   const r0 = real["career|base"][0].provenance;
   const plan = { frozenValues: { basePm1Mean: 0.205, mmi: 0.0513, careerMatchesPerArm: 600 }, candidates: { C1: { variant: F.BASE_VARIANT, fingerprint: r0.fpComputed } },
     tactic: { layers: {
-      career: { seeds: "283001..283399 odd (200)", tiers: ["low", "mid", "high"], arms: [{ arm: "off", ruleset: "career.v26" }, { arm: "base", ruleset: "career.v26" }, { arm: "base", ruleset: "career.v26", candidate: "C1" }] },
-      tool: { seeds: "283001..283199 odd (100)", cfg: ["inv", "AB", "BA"], arms: [{ arm: "off", ruleset: "balanceTool.v26" }, { arm: "base", ruleset: "balanceTool.v26" }, { arm: "base", ruleset: "balanceTool.v26", candidate: "C1" }] },
-      mech: { seeds: "283001..283199 odd (100)", arms: [{ arm: "base", ruleset: "balanceTool.v26" }, { arm: "base", ruleset: "balanceTool.v26", candidate: "C1" }] },
+      career: { seeds: "283001..283399 odd (200)", tiers: ["low", "mid", "high"], arms: [{ arm: "off", ruleset: "career.v26" }, { arm: "base", ruleset: "career.v26" }, { arm: "cand", ruleset: "career.v26", candidate: "C1", variant: F.BASE_VARIANT }] },
+      tool: { seeds: "283001..283199 odd (100)", cfg: ["inv", "AB", "BA"], arms: [{ arm: "off", ruleset: "balanceTool.v26" }, { arm: "base", ruleset: "balanceTool.v26" }, { arm: "cand", ruleset: "balanceTool.v26", candidate: "C1", variant: F.BASE_VARIANT }] },
+      mech: { seeds: "283001..283199 odd (100)", arms: [{ arm: "base", ruleset: "balanceTool.v26" }, { arm: "cand", ruleset: "balanceTool.v26", candidate: "C1", variant: F.BASE_VARIANT }] },
       stress: { seeds: "4001.. odd, stop at 75 effective, max 4239" } } } };
   //  stress: no real stress data exists for the dev seeds ⇒ synthetic rows (same gitHead) so that completeness does not block; stress is not what this smoke checks
-  const st = stressRows("base", "balanceTool.v26").map((r) => ({ ...r, provenance: { gitHead: r0.gitHead, srcDirty: false } }));
+  const st0 = stressRows("base", "balanceTool.v26").map((r) => ({ ...r, provenance: { gitHead: r0.gitHead, srcDirty: false, fpComputed: r0.fpComputed, fpRegistered: r0.fpComputed } }));
+  const st = [...st0, ...st0.map((r) => ({ ...r, arm: "cand", variantRequested: F.BASE_VARIANT, candidateId: "C1", candidateFingerprint: r0.fpComputed }))];
   const rep = F.judgeFormal({ plan, groups, stressRows: st, ext: {} });
   const p = rep.perCandidate?.C1?.pm1;
   ck("F9 冒煙（phase05 真實 JSONL，base 當候選比自己）：JUDGED、600 對、PM-1 差 = 0（區間 [0, 0]）、不是 IMPROVED；③ 不成立、不選",

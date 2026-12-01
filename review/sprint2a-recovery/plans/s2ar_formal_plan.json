@@ -1,0 +1,214 @@
+{
+ "schema": "esmo.s2ar-formal-plan.v1",
+ "contract": "review/sprint2a-recovery/02_事前契約.md (r3, R0 929b6354)",
+ "baselineReport": "review/sprint2a-recovery/04_基準報告.md (d8fdab6c)",
+ "judge": "tools/lib/tactic_acceptance_v32.mjs",
+ "frozenValues": {
+  "basePm1Mean": 0.205,
+  "basePm1Sd": 0.4761,
+  "basePm1Icc": 0.0738,
+  "mmi": 0.0513,
+  "pm1Interval": 0.975,
+  "careerMatchesPerArm": 1884,
+  "careerSeeds": {
+   "from": 284001,
+   "to": 285255,
+   "count": 628,
+   "tiers": [
+    "low",
+    "mid",
+    "high"
+   ]
+  },
+  "c2Activated": true,
+  "classA": "N/A: not produced by the product (postureOf returns auto/conservative/null only; aggressive/allin reserved for Sprint 3). Reported from the mechanism layer only, never judged, never PASS."
+ },
+ "tactic": {
+  "freezePoint": "F'",
+  "layers": {
+   "career": {
+    "tool": "tools/s2ar/tactic_measure.mjs --layer=career",
+    "seeds": "284001..285255 odd (628)",
+    "tiers": [
+     "low",
+     "mid",
+     "high"
+    ],
+    "arms": [
+     {
+      "arm": "off",
+      "ruleset": "career.v26"
+     },
+     {
+      "arm": "base",
+      "ruleset": "career.v26"
+     },
+     {
+      "arm": "cand",
+      "ruleset": "career.v27",
+      "candidate": "C1",
+      "variant": "adaptive.v2.0-c1"
+     },
+     {
+      "arm": "cand",
+      "ruleset": "career.v27",
+      "candidate": "C2",
+      "variant": "adaptive.v2.0-c2"
+     }
+    ],
+    "perTickFirstN": 30
+   },
+   "tool": {
+    "tool": "tools/s2ar/tactic_measure.mjs --layer=tool",
+    "seeds": "285401..285599 odd (100)",
+    "cfg": [
+     "inv",
+     "AB",
+     "BA"
+    ],
+    "arms": [
+     {
+      "arm": "off",
+      "ruleset": "balanceTool.v26"
+     },
+     {
+      "arm": "base",
+      "ruleset": "balanceTool.v26"
+     },
+     {
+      "arm": "cand",
+      "ruleset": "balanceTool.v27",
+      "candidate": "C1",
+      "variant": "adaptive.v2.0-c1"
+     },
+     {
+      "arm": "cand",
+      "ruleset": "balanceTool.v27",
+      "candidate": "C2",
+      "variant": "adaptive.v2.0-c2"
+     }
+    ]
+   },
+   "mech": {
+    "tool": "tools/s2ar/tactic_measure.mjs --layer=mech",
+    "seeds": "285601..285999 odd (200)",
+    "arms": [
+     {
+      "arm": "base",
+      "ruleset": "balanceTool.v26"
+     },
+     {
+      "arm": "cand",
+      "ruleset": "balanceTool.v27",
+      "candidate": "C1",
+      "variant": "adaptive.v2.0-c1"
+     },
+     {
+      "arm": "cand",
+      "ruleset": "balanceTool.v27",
+      "candidate": "C2",
+      "variant": "adaptive.v2.0-c2"
+     }
+    ]
+   },
+   "stress": {
+    "tool": "tools/s2ar/tactic_stress.mjs",
+    "seeds": "286001.. odd, stop at 75 effective, max 286239",
+    "arms": [
+     "base (balanceTool.v26, arm base)",
+     "each FORMAL candidate (balanceTool.v27, arm cand, its variant)"
+    ]
+   },
+   "identityAnchors": {
+    "v26rPlan": "review/moba-v26-readiness/plans/v26r_golden_plan.json on each candidate variant (career.v27 / balanceTool.v27 + arm cand), per tick",
+    "careerFirst30": "per-tick digests of the first 30 formal career matches of each candidate"
+   }
+  }
+ },
+ "final": {
+  "freezePoint": "F''",
+  "sideBias": {
+   "seeds": "300001..319999 odd, n=1000 per layout",
+   "arms": [
+    "career.v20",
+    "career.v27"
+   ],
+   "descriptive": [
+    "career.v26"
+   ],
+   "thresholds": "copied from tools/fixtures/side_bias_registration_3aB.json"
+  },
+  "perfBrowser": {
+   "warm": 290200,
+   "seeds": [
+    290201,
+    290202,
+    290203
+   ],
+   "conditions": [
+    "F1 desktop cpu1 x12 BCCB/CBBC/BCCB",
+    "F2 desktop cpu4 x4",
+    "F3 mobile390 cpu4 x4",
+    "F4 mobile390 cpu6 heap512 x4"
+   ],
+   "prewarm": [
+    "immediate-start x4 (<= v26 preview x1.05)",
+    "home 20s long task <= BASE+100ms and frame p95 <= BASE x1.10+1ms",
+    "post-prewarm GC heap <= BASE+16MB"
+   ]
+  },
+  "perfNode": {
+   "warm": 292999,
+   "seeds": "293001..293059 odd (30) x 3 rounds",
+   "budgets": {
+    "PB2": "safeWaypointV23 inclusive per tick v27 <= v26 x0.50",
+    "PB3": "ms/tick v27 <= v26 x0.90",
+    "PB4": "tacticExec self time <= 3%"
+   }
+  },
+  "golden": {
+   "GT": "292101..292108",
+   "GL": "292111..292125 odd",
+   "GC": 292111
+  },
+  "crossEngine": {
+   "seeds": "291001..291080",
+   "repeat": "first 8"
+  },
+  "devicePage": [
+   292301,
+   292302,
+   292303
+  ],
+  "identity": {
+   "candidateFingerprintUnchangedSinceF'": true,
+   "replay": [
+    "identityAnchors.v26rPlan",
+    "identityAnchors.careerFirst30 (only exception to the F'-only rule for formal career seeds)"
+   ]
+  }
+ },
+ "j0": {
+  "frozenAt": "J0 commit (see review/sprint2a-recovery/03_執行紀錄.md)",
+  "note": "candidate arms = arm cand on the v27 ruleset with the candidate's tacticExec variant (05_候選設計.md §7.1; no research rulesets). Candidate fingerprints and the formal list come from candidatesFrom (filled once at F′)."
+ },
+ "candidatesFrom": "tools/lib/s2arCandidateRegistry.mjs",
+ "theta": {
+  "seeds": "283401..283599 odd (100) x low/mid/high",
+  "grid": [
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7
+  ],
+  "rule": "max measured PM-1 (blue enemy-camp clears) on the career layer; tie ⇒ larger θ; once per candidate, after its implementation commit and before round 1",
+  "tool": "tools/s2ar/tactic_measure.mjs --layer=career --ruleset=career.v27 --arm=cand --variant=<v> --theta=<θ>"
+ },
+ "rounds": {
+  "seeds": "283681..283999 odd (development; 283601..283679 reserved for equivalence proofs)",
+  "max": 2,
+  "allowed": "bug or compliance fixes only, no constant changes",
+  "elimination": "after round 2: dev PM-1 point ≤ base on the same dev seeds, or any guard FAIL (S5 rule b + S5-rel NI)"
+ }
+}

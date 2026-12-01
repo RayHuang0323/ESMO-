@@ -22,7 +22,7 @@
 // ============================================================================
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import * as T from "../lib/tactic_acceptance_v32.mjs";
 
 export const FORMAL_JUDGE_VERSION = "s2ar-formal-judge.v1";
@@ -49,7 +49,7 @@ export const NOT_EVALUATED = "未評估";
 export const TODO_MAIN = Object.freeze([
   Object.freeze({ id: "CANDIDATE_REGISTRY_IN_PLAN", current: "plan.candidates.<id> = { variant, fingerprint } is REQUIRED; missing ⇒ BLOCKED",
     why: "contract §5: every formal row must carry the candidate id and fingerprint and be checked against the registration; the J0 plan draft has no such registry." }),
-  Object.freeze({ id: "CANDIDATE_IDENTITY_FIELDS", current: "fallback: row.variant (= candidate tacticExec variant id) and row.provenance.fpComputed (= fpRegistered = registry fingerprint)",
+  Object.freeze({ id: "CANDIDATE_IDENTITY_FIELDS", current: "J0 2026-12-01: rows carry candidateId + candidateFingerprint (tools/lib/s2arCandidateRegistry.mjs); checked together with row.variant and provenance.fpComputed = fpRegistered = registry fingerprint (the moba-sim.v27 semantic fingerprint, 05 §7.6)",
     why: "tactic_measure rows have no candidateId / candidateFingerprint. provenance.fpComputed is the moba-sim fingerprint of the working tree, NOT the candidate semantic-file fingerprint of §5, so it cannot tell candidates apart." }),
   Object.freeze({ id: "FORMAL_CANDIDATES", current: "plan.formalCandidates if present, else every candidate in the plan; a candidate outside it must have 0 rows (else BLOCKED)",
     why: "an eliminated candidate (§5 淘汰) has no formal data; the plan does not say where the list of formal candidates is recorded." }),
@@ -59,7 +59,7 @@ export const TODO_MAIN = Object.freeze([
     why: "contract does not say; 2A s2a_analyze_v24.mjs:49-58 used every start of the cell." }),
   Object.freeze({ id: "STRESS_COMBOS_8", current: "judgeStress combos = 4 configurations × number of stress arms (base + candidate) that reached 75 effective seeds; E7/E2/E3 counts from the candidate arm only; E2 denominator = all candidate rows of the 75 effective seeds (2A [R2J]:146 s16.length)",
     why: "v3.2 judgeStress requires combos = 8 (contract §6.1 壓力列「75 × 8」), but tactic_stress.mjs runs 4 configurations per arm." }),
-  Object.freeze({ id: "STRESS_PROVENANCE", current: "stress rows must carry provenance.gitHead (same as the tactic rows) and provenance.srcDirty === false; tactic_stress rows have no provenance today ⇒ BLOCKED",
+  Object.freeze({ id: "STRESS_PROVENANCE", current: "J0 2026-12-01: tactic_stress rows carry provenance (same object as tactic_measure) and candidate identity; gitHead must match the tactic rows, srcDirty === false",
     why: "completeness rule「每列的 provenance gitHead 一致，而且 srcDirty＝false」applied to every formal row." }),
   Object.freeze({ id: "SIDE_BIAS_CIRCULARITY", current: "③ needs a per-candidate side-bias verdict; missing ⇒ ③「未評估」⇒ selection「未評估」",
     why: "§8 ③ includes「紅藍 PASS」but §6.2 measures side bias on career.v27, i.e. after the selection that needs ③." }),
@@ -106,7 +106,14 @@ export function planSpec(plan) {
     const seeds = parseSeedSpec(P.seeds);
     const slots = name === "career" ? P.tiers : name === "tool" ? P.cfg : ["inv"];
     if (!Array.isArray(slots) || !slots.length) throw new Error(`plan layer ${name}: tiers / cfg missing`);
-    const arms = P.arms.map((a) => ({ label: a.candidate ?? a.arm, arm: a.arm, ruleset: a.ruleset, candidate: a.candidate ?? null }));
+    //  J0 (2026-12-01, 05_候選設計.md §7.1): a candidate arm = arm "cand" on the v27 ruleset with its tacticExec variant (no research rulesets).
+    const arms = P.arms.map((a) => ({ label: a.candidate ?? a.arm, arm: a.arm, ruleset: a.ruleset, candidate: a.candidate ?? null, variant: a.variant ?? null }));
+    for (const a of arms) {
+      if (a.candidate && (a.arm !== "cand" || !a.variant)) throw new Error(`plan layer ${name}: candidate arm ${a.candidate} must be arm "cand" with a variant`);
+      if (!a.candidate && a.variant) throw new Error(`plan layer ${name}: non-candidate arm ${a.label} must not carry a variant`);
+      const R = plan.candidates?.[a.candidate];
+      if (a.candidate && R && R.variant !== a.variant) throw new Error(`plan layer ${name}: arm ${a.candidate} variant ${a.variant} ≠ registry ${R.variant}`);
+    }
     const labels = arms.map((a) => a.label);
     if (new Set(labels).size !== labels.length) throw new Error(`plan layer ${name}: duplicate arm labels ${labels}`);
     layers[name] = { seeds, slots, arms };
@@ -121,7 +128,9 @@ export function planSpec(plan) {
   for (const c of formal) if (!candidates.includes(c)) throw new Error(`plan.formalCandidates: ${c} is not a candidate of the plan`);
   const stress = parseStressSpec(L.stress?.seeds);
   const toolRuleset = (label) => layers.tool.arms.find((a) => a.label === label)?.ruleset ?? null;
-  return { layers, candidates, formal, mmi: fv.mmi, careerN: n, stress, toolRuleset, registry: plan.candidates ?? null };
+  //  stress rows are keyed like tactic_stress armKey: rulesetId | arm | variantRequested (the tool layer's arm of the same label)
+  const stressKey = (label) => { const a = layers.tool.arms.find((x) => x.label === label); return a ? `${a.ruleset}|${a.arm}|${a.variant ?? "-"}` : null; };
+  return { layers, candidates, formal, mmi: fv.mmi, careerN: n, stress, toolRuleset, stressKey, registry: plan.candidates ?? null };
 }
 
 // ---------------------------------------------------------------------------- data completeness (BLOCKED on any failure)
@@ -150,7 +159,7 @@ export function checkIntegrity(spec, groups, stressRows) {
       const R = a.candidate ? spec.registry?.[a.candidate] : null;
       for (const r of rows) {
         if (r?.schema !== MEASURE_SCHEMA) bad.schema++;
-        if (r.layer !== layer || r.arm !== a.arm || r.rulesetId !== a.ruleset || (r.variantRequested ?? null) !== null || !P.slots.includes(slotOf(r))) bad.spec++;
+        if (r.layer !== layer || r.arm !== a.arm || r.rulesetId !== a.ruleset || (r.variantRequested ?? null) !== a.variant || (r.theta ?? null) !== null || !P.slots.includes(slotOf(r))) bad.spec++;
         if (!seedSet.has(r.seed)) bad.seed++;
         const k = keyOf(r); seen.set(k, (seen.get(k) ?? 0) + 1);
         const pv = r.provenance;
@@ -160,7 +169,7 @@ export function checkIntegrity(spec, groups, stressRows) {
         const fpOk = typeof pv?.fpComputed === "string" && pv.fpComputed === pv.fpRegistered;
         if (a.label === "off") { if (r.variant !== null || !fpOk) bad.ident++; }
         else if (a.label === "base") { if (r.variant !== BASE_VARIANT || !fpOk) bad.ident++; }
-        else if (!R || r.variant !== R.variant || !fpOk || pv.fpComputed !== R.fingerprint) bad.ident++;
+        else if (!R || r.variant !== R.variant || !fpOk || pv.fpComputed !== R.fingerprint || r.candidateId !== a.candidate || r.candidateFingerprint !== R.fingerprint) bad.ident++;
         if (layer !== "mech" && ["blue", "red"].some((S) => { try { return T.intentClassOf(r.sides?.[S]?.posture) === "A"; } catch { return false; } })) bad.classA++;
       }
       const dup = [...seen.values()].filter((n) => n > 1).length, missing = [...want].filter((k) => !seen.has(k)).length;
@@ -172,7 +181,7 @@ export function checkIntegrity(spec, groups, stressRows) {
     }
   }
   //  stress (contract §4: from 286001, odd, stop at 75 effective seeds, max 286239)
-  const S = spec.stress, armsWanted = new Map([[`${spec.toolRuleset("base")}|base|-`, "base"], ...spec.formal.map((c) => [`${spec.toolRuleset(c)}|base|-`, c])]);
+  const S = spec.stress, armsWanted = new Map([[spec.stressKey("base"), "base"], ...spec.formal.map((c) => [spec.stressKey(c), c])]);
   const stressBy = new Map();
   for (const r of stressRows ?? []) { const k = `${r.rulesetId}|${r.arm}|${r.variantRequested ?? "-"}`; if (!stressBy.has(k)) stressBy.set(k, []); stressBy.get(k).push(r); }
   for (const k of stressBy.keys()) if (!armsWanted.has(k)) add(`stress-unexpected:${k}`, false, `${stressBy.get(k).length} stress rows of an arm that is not formal`);
@@ -186,7 +195,7 @@ export function checkIntegrity(spec, groups, stressRows) {
       const pv = r.provenance;
       if (!pv || typeof pv.gitHead !== "string" || !pv.gitHead) prov++; else heads.add(pv.gitHead);
       if (pv?.srcDirty !== false) dirty++;
-      if (label === "base" ? r.variant !== BASE_VARIANT : !R || r.variant !== R.variant) ident++;
+      if (label === "base" ? r.variant !== BASE_VARIANT : !R || r.variant !== R.variant || r.candidateId !== label || r.candidateFingerprint !== R.fingerprint || pv?.fpComputed !== R.fingerprint) ident++;
     }
     const dup = [...seen.values()].filter((n) => n > 1).length;
     const walked = [...new Set(rows.map((r) => r.seed))].sort((a, b) => a - b);
@@ -201,7 +210,7 @@ export function checkIntegrity(spec, groups, stressRows) {
   }
   add("gitHead-consistent", heads.size === 1, `distinct gitHead values: ${[...heads].map((h) => h.slice(0, 8)).join(", ") || "none"}`);
   return { ok: checks.every((c) => c.ok), checks, gitHead: heads.size === 1 ? [...heads][0] : null, stressEff,
-    fallbackIdentity: "candidate id / fingerprint checked through row.variant and provenance.fpComputed (TODO_MAIN CANDIDATE_IDENTITY_FIELDS)" };
+    fallbackIdentity: "candidate id / fingerprint checked through candidateId, candidateFingerprint, row.variant and provenance.fpComputed (TODO_MAIN CANDIDATE_IDENTITY_FIELDS, J0)" };
 }
 
 // ---------------------------------------------------------------------------- judge input builders (exported for the self-test)
@@ -394,7 +403,7 @@ export function judgeFormal({ plan, groups, stressRows, ext = {}, inputs = {} })
   const integrity = checkIntegrity(spec, groups, stressRows);
   if (!integrity.ok) return { ...head, status: "BLOCKED", integrity: { ok: false, checks: integrity.checks, fallbackIdentity: integrity.fallbackIdentity } };
   const stressByLabel = {};
-  for (const r of stressRows) { const label = r.rulesetId === spec.toolRuleset("base") ? "base" : spec.formal.find((c) => spec.toolRuleset(c) === r.rulesetId); (stressByLabel[label] ??= []).push(r); }
+  for (const r of stressRows) { const k = `${r.rulesetId}|${r.arm}|${r.variantRequested ?? "-"}`; const label = k === spec.stressKey("base") ? "base" : spec.formal.find((c) => spec.stressKey(c) === k); (stressByLabel[label] ??= []).push(r); }
   const perCandidate = {};
   for (const c of spec.formal) perCandidate[c] = judgeCandidate(c, spec, groups, stressByLabel, integrity, ext);
   const selection = selectCandidate(spec.formal.map((c) => ({ id: c, research: perCandidate[c].researchStatus, pm1Point: perCandidate[c].pm1.point })));
@@ -454,6 +463,15 @@ if (process.argv[1] && path.resolve(process.argv[1]).toLowerCase() === SELF.toLo
   const out = arg("out");
   if (!arg("plan") || !arg("data") || !out) { console.log("usage: --plan=<json> --data=<folder> --stress=<folder|file,...> [--sideBias=] [--perf=] [--technical=] --out=<json> [--md=<md>]"); process.exit(1); }
   const plan = JSON.parse(fs.readFileSync(arg("plan"), "utf8"));
+  //  J0: the frozen plan names the candidate registry instead of copying fingerprints that only exist after F′ (registry entries are filled
+  //  once, never edited). A PENDING entry is passed through as "PENDING" ⇒ no row can match it ⇒ BLOCKED, never judged.
+  if (!plan.candidates && plan.candidatesFrom) {
+    const reg = await import(pathToFileURL(path.resolve(path.dirname(SELF), "../..", plan.candidatesFrom)).href);
+    plan.candidates = Object.fromEntries(Object.values(reg.S2AR_CANDIDATES).map((c) => [c.id, { variant: c.variant, fingerprint: c.fingerprint, commit: c.commit, theta: c.theta }]));
+    //  §5 elimination is recorded once in the registry (status FORMAL / ELIMINATED); while any entry is still PENDING the list is not decided ⇒ BLOCKED
+    const st = Object.values(reg.S2AR_CANDIDATES);
+    if (!plan.formalCandidates) plan.formalCandidates = st.some((c) => c.status === "PENDING") ? ["__formal_list_pending__"] : st.filter((c) => c.status === "FORMAL").map((c) => c.id);
+  }
   const { groups, errors } = loadData(arg("data"));
   const stressRows = [];
   for (const p of (arg("stress") ?? "").split(",").filter(Boolean)) for (const f of walkJsonl(p)) stressRows.push(...readJsonl(f, errors));
