@@ -27545,3 +27545,21 @@ S2 T13b／Preflight P5／Career-Parity C3原始54/55、4/5、5/6 FAIL均保存�
 **量測過程的事故**：F 計畫 r1 因 CDP 偶發逾時中止，r2 跨越系統睡眠而整批作廢，r3 完整有效。經過記在 03 §5.2～§5.3。
 
 **報告**：`review/foundation-recovery/04_結案報告.html`；過程 `review/foundation-recovery/03_執行紀錄.md`。
+
+## 2026-12-02　MOBA Foundation 正式整合驗收（本機，未 push、未 deploy）
+
+Owner 接受 Foundation Recovery 結案成果，核准基礎工程進入正式整合驗收；v27 效能候選保留為未達標的研究基底（PB-2 FAIL、v27 NO-GO 不變）。
+
+**整合候選**：分支 `feature/moba-foundation-recovery`，基底＝遠端 main `9b3a9ff0`（本輪開始時 `git fetch` 確認未移動，不需要 rebase）。整合候選 SHA＝包含本節的 commit；Release Gate 收據與 Readiness 見 `review/foundation-recovery/07_整合候選與Release_Readiness.md`。
+
+**完成**：
+- 候選內容分兩類：
+  - 可發布的基礎工程：戰績 `rs`、恢復時的規則集守門、冪等結算的 `rs` 欄位、TD-70～75、TD-TAC-71。
+  - 預設關閉的 v27 效能候選：`mobaTacticExecV27` 等 7 個旗標全部 `false`，正式版解析為 career.v20，不會走到 v27 的程式路徑。
+- C1／C2 檢查：`src` 內沒有 `tacticExecV27.js`、沒有 `adaptive.v2.0-c*`。這兩項只在 `feature/moba-sprint2a-recovery`。
+- 效能等價斷言稽核：`check_perf_equiv` B 段把「v27 呼叫次數 ≤ pathPlans」換成「≥ pathPlans＋navMove，且兩組次數相同」；逐 tick 全引擎摘要的比對沒有動。用兩個突變（行為差 1e-9、計數被拿掉）在臨時 worktree 驗證，兩個都被抓到。
+- Codex Product Experience：`d310b8df`，自 11-29 起沒有新 commit，仍停在 Owner Review。`git merge-tree` 試合併：只有 6 份只追加的交接文件衝突，沒有語意檔衝突。依指示不合併，也不重跑大型效能矩陣。
+- TD-TAC-73 分析（不改程式）：`review/foundation-recovery/05_TD-TAC-73_選角卡頓分析.md`。建議下一個效能輪先去掉重複的地形建造，再改用 Web Worker；靜態幾何作為備案。
+- 真機測試方式：`review/foundation-recovery/06_真機測試方式.md`。
+
+**未做**：真機（待 Owner）；大型效能矩陣（等 Codex 整合後再量）；push、deploy、merge main（待 Owner）。

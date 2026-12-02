@@ -790,3 +790,8 @@ Owner 2026-11-20 核准「v24 Calibration Sprint — 真實戰鬥入侵校準」
 |---|---|---|
 | TD-TAC-73 | v27 預熱讓配對／選角期間 long task ×2.7～4.1（手機 CPU 6× 最長 4.7 秒） | 中（下一個效能輪的第一目標） |
 | TD-TAC-74 | PB-2 安全路線／tick 0.5577，未達 0.50 | 中 |
+
+## 2026-12-02　MOBA Foundation 正式整合驗收
+
+- TD-TAC-73：已分析，建議做法見 `review/foundation-recovery/05_TD-TAC-73_選角卡頓分析.md` §4（D → B，A 為備案）。下一個效能輪的第一目標，等 Codex 整合後再量。
+- TD-TAC-74：不再調整。

@@ -3210,3 +3210,10 @@ Sprint 2A Recovery 以 NOT_ELIGIBLE 結案（`review/sprint2a-recovery/07_結案
 4. **戰術**：新研究輪需要新契約，設計前先處理 TD-TAC-70。Sprint 2B 與 C3 繼續暫緩。
 5. **v21 重啟**：不受影響。
 6. 真機：任何時候都可以。
+
+## 2026-12-02　Foundation 整合後的順序（建議，待 Owner 核准）
+
+1. Owner 審 Foundation Release Readiness → 核准後 push（fast-forward 到 main，不需要 merge commit）。
+2. Codex Product Experience 在新的 main 上 rebase：6 份交接文件兩邊的節都保留，然後依 `02_Codex交叉核對.md` §3 重驗。
+3. Codex 整合後，才開下一個效能輪：先 TD-TAC-73（去掉重複的地形建造 → Web Worker），並重新量 F″ 的瀏覽器矩陣。
+4. 戰術研究、Sprint 2B、C3 繼續暫緩。
