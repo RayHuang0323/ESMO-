@@ -102,6 +102,21 @@ Foundation Recovery 改過 `tools/s2ar/check_perf_equiv.mjs` B 段的一條斷�
 
 結果：gate 只能在這個 commit 之後跑。跑完後，結果記在下一個純文件 commit 的本文件 §8，以及 repo 外的 Readiness 報告（`C:\Users\ifikn\esmo-measure\foundation-integration\readiness\`）。純文件 commit 依 `docs/ai/Release_Gate_SHA驗證.md` 的 docs-carry 規則處理。
 
+### 5.1 第一個候選 `0e0e8a02` 的兩次執行（作廢，改用新候選）
+
+| 次 | 時間（UTC） | 結果 | 原因 | 處理 |
+|---|---|---|---|---|
+| 1 | 04:16 | build、fi-production、fi-v27-preview-build 都在 12 秒內 exit 0xC0000005 | 認可記憶體 34.6／35.8 GB（連續開機 8 天，約 10 GB 對不上任何行程）。環境問題，不是產品問題 | 停止批次、只終止自己的行程。Owner 關掉 Chrome 後，可用認可記憶體回到 5.9 GB |
+| 2 | 05:27 | 三個 build PASS；fi-foundation 10/13 | 見下 | 停止批次，修正後換新候選 |
+
+第 2 次 fi-foundation 的 3 支紅燈，和 main `9b3a9ff0`（臨時 worktree `fi-main-ref`）對照後的判讀：
+
+| gate | main | 本分支單獨跑 | 判讀 | 處理 |
+|---|---|---|---|---|
+| `check_crossengine_checkpoint` 28/29 | 29/29 | 28/29 | **真的問題**：TD-66 要求歷史四引擎工具與 `43d2b757` 完全相同，「只新增、不覆寫」；但 `tools/c2/judge_c2_crossengine.mjs` 在 Sprint 2A Recovery 第 1 階段（`a024e8fb`）被加了 `--sim` 參數（預設值不變），而且沒有任何地方用到它 | **還原成 main 的版本**（與 `43d2b757` 相同）。之後 v27 若需要四引擎判定，另寫新檔，不改歷史工具 |
+| `check_gate_policy` 82/85 | 85/85 | 85/85；加 `ESMO_VERIFY_FLAT=1` 時 82/85，三項與批次內相同 | 執行器造成：`run.mjs` 替每支子行程設 `ESMO_VERIFY_FLAT=1`，而 gate policy 的設計就是「有 `ESMO_*` 覆寫變數就不給 72 小時」 | Release 工具自我測試的 job 不帶這個變數（`run.mjs` 的 `flat:false`）；gate 本身不改 |
+| `check_checkpoint` 38/39 | 39/39 | 39/39（加不加變數都過） | 負載敏感：失敗那一項要求續跑的子案例在 0.1 分鐘逾時內完成，當時可用認可記憶體只剩約 2 GB | 不改；重跑若再紅，照實記錄 |
+
 ## 6. 真機
 
 待 Owner，方式見 `06_真機測試方式.md`。**沒有任何真機項目被標成 PASS。**
