@@ -32,8 +32,10 @@ export default function CsProfessionalReport({result:r,receipt,recorded,onDone,c
    if(button.left<bounds.left)nav.scrollLeft-=bounds.left-button.left;
    else if(button.right>bounds.right)nav.scrollLeft+=button.right-bounds.right;
   };
-  reveal();const observer=new ResizeObserver(reveal);observer.observe(nav);
-  return ()=>observer.disconnect();
+  // The ResizeObserver can miss a viewport change: if a wider layout was never painted, the nav ends up the size
+  // it last reported (no callback) while scrollLeft was clamped. The window resize event still fires for it.
+  reveal();const observer=new ResizeObserver(reveal);observer.observe(nav);window.addEventListener('resize',reveal);
+  return ()=>{observer.disconnect();window.removeEventListener('resize',reveal);};
  },[tab,mobile]);
  const data=r.analytics?.version===1?r.analytics:null;
  const players=useMemo(()=>data?.players||[...(r.players||[]).map(p=>({...p,id:`us-${p.playerId||p.playerName}`,name:p.playerName,teamId:'us'})),...(r.opponents||[]).map(p=>({...p,id:`enemy-${p.playerId||p.playerName}`,name:p.playerName,teamId:'enemy'}))],[r,data]);

@@ -27563,3 +27563,37 @@ Owner 接受 Foundation Recovery 結案成果，核准基礎工程進入正式�
 - 真機測試方式：`review/foundation-recovery/06_真機測試方式.md`。
 
 **未做**：真機（待 Owner）；大型效能矩陣（等 Codex 整合後再量）；push、deploy、merge main（待 Owner）。
+
+## 2026-12-05　CS 戰報 320px 分頁修正，併入 Foundation 候選（本機，未 push、未 deploy）
+
+Owner 指派：Codex 正在做 MOBA 技能優化與 100 位英雄 3D 模型，這次的 CS 問題改由 Claude Code 修。Owner 核准同時修「測試等待」與「產品分頁顯示」，維持原驗收標準，不能和玩家手動滑動互搶。
+
+**背景**：前一個候選 `82a0855a` 的 Readiness 是 NO-GO，唯一阻擋是 `fi-browser`。其中 `coaching_browser` 46/47，失敗項目是「320px縮放後選中分頁完整可見」。全組跑 2 次都失敗，單跑 6 次都通過。
+
+**根因**（已重現，證據在 `C:\Users\ifikn\esmo-measure\foundation-integration\diag_tab320\`）：
+- `CsProfessionalReport.jsx` 只在兩種時機把選中分頁捲進導覽列：切換分頁，或 `ResizeObserver` 通知。
+- 測試用 CDP 連續切換 320／360／430／390，每次只隔 4～6 ms，比畫面更新還快。ResizeObserver 只在畫面更新時取樣。
+- 失敗的順序：ResizeObserver 最後一次記到 320 的寬度；接著 430 的版面沒有繪製，卻已經把 `scrollLeft` 壓到 58；再回到 320 時，對 ResizeObserver 來說尺寸沒變，所以不會通知。分頁從此一直看不到。
+- 固定觸發順序：origin/main `9b3a9ff0` 6/6 失敗；`82a0855a` 2/5 失敗（另外 3 次剛好有一幀插進來）。⇒ **main 本來就有，不是整合回歸。**
+- 失敗時 window `resize` 事件仍然會觸發（6/6）。
+
+**修改**（CS 工作線，Owner 核准由 Claude 代修）：
+- `src/screens/fps/CsProfessionalReport.jsx`：
+  - 分頁顯示多監聽 window `resize`。用的是同一個 `reveal`，effect 清除時一起移除。
+  - 不監聽 scroll，所以不會和玩家滑動、程式捲動、鍵盤焦點捲動互搶。
+  - 先試過另一版「非玩家造成的捲動就重新顯示」：它會把 `scrollIntoView` 拉回目前分頁，導致點不到隱藏的分頁（檢查變成 HARNESS_FAIL）。這版已放棄，沒有進 commit。
+- `tools/browser_check_cs_coaching_loop.mjs`：
+  - 每次 `setDeviceMetricsOverride` 之後，先等兩次畫面更新。
+  - 「縮放後選中分頁完整可見」改成最多輪詢 1 秒。
+  - 判定式（±1px）和檢查數 47 都沒變。
+
+**驗證**（修正版 build，還沒進 Release Gate）：
+- 原始故障情境：固定觸發順序 ×8、原步驟 ×5、CPU 降速 4 倍 ×5，320／390／430 共 57/57 通過。ResizeObserver 沒通知的那幾次，都由 `resize` 補上。
+- 玩家手動滑回開頭：`scrollLeft` 96→0，1.5 秒後仍是 0，沒有被拉回。
+- `browser_check_cs_coaching_loop` 單跑 3 次：47/47 PASS ×3。
+- `vite build` 通過。
+- 正式 Release Gate：見 `review/foundation-recovery/07_整合候選與Release_Readiness.md` §8。
+
+**沒有動**：MOBA 技能、VFX、英雄模型、Codex 的任何 worktree 或分支；正式旗標；其他 CS 畫面。
+
+**未做**：真機；push、deploy、merge main（等 Owner）。

@@ -117,6 +117,13 @@ Foundation Recovery 改過 `tools/s2ar/check_perf_equiv.mjs` B 段的一條斷�
 | `check_gate_policy` 82/85 | 85/85 | 85/85；加 `ESMO_VERIFY_FLAT=1` 時 82/85，三項與批次內相同 | 執行器造成：`run.mjs` 替每支子行程設 `ESMO_VERIFY_FLAT=1`，而 gate policy 的設計就是「有 `ESMO_*` 覆寫變數就不給 72 小時」 | Release 工具自我測試的 job 不帶這個變數（`run.mjs` 的 `flat:false`）；gate 本身不改 |
 | `check_checkpoint` 38/39 | 39/39 | 39/39（加不加變數都過） | 負載敏感：失敗那一項要求續跑的子案例在 0.1 分鐘逾時內完成，當時可用認可記憶體只剩約 2 GB | 不改；重跑若再紅，照實記錄 |
 
+### 5.2 第二個候選 `82a0855a` 的結果（作廢，改用新候選）
+
+- 十組 PASS（全部用原名直接產生收據）；`fi-browser` FAIL 11/12，原因是 `coaching_browser` 46/47「320px縮放後選中分頁完整可見」。
+- 舊收據：25 張的雜湊在重跑前後都相同，舊的 FAIL 都沒有被覆蓋。Readiness：NO-GO，阻擋 1 項（`C:\Users\ifikn\esmo-measure\foundation-integration\readiness_final_20261204\`）。
+- 根因：main 本來就有的 CS 分頁顯示漏洞，加上測試縮放太快，見 TD-76、Sprint 紀錄 2026-12-05 節。
+- Owner 核准由 Claude 代修 CS，修正併入本分支。新的候選＝包含本節的 commit，所有必要 gate 在新 SHA 上集中跑一次。
+
 ## 6. 真機
 
 待 Owner，方式見 `06_真機測試方式.md`。**沒有任何真機項目被標成 PASS。**
