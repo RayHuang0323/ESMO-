@@ -139,3 +139,53 @@ Foundation Recovery 改過 `tools/s2ar/check_perf_equiv.mjs` B 段的一條斷�
   - `confluence-match` 的 sha256 `5dc3c2e1…` 與 `review/cs-integration-20261107/BETA_RELEASE_R4_REVIEW.md` 的登記值相同。
   - `match-foundry-execute-b-830102-r14` 的 sha256 `931b85da…` 與 `CONTROLLED_QUOTA_ALLOCATION_REVIEW.md` 的登記值相同。
   - `dune-match` 的 `702d9ce8…` 在 repo 內沒有登記值，和上次發布使用的是同一個來源。
+
+
+## 8. Release Gate 結果（Target `95dc8e643fa4e7a69e50337353b81c5fcea8042f`）
+
+- 這個 Target 包含 CS 320px 分頁修正（TD-76，§5.2）。
+- 跑法：`C:\Users\ifikn\esmo-measure\foundation-integration\final\run_c3.sh`，所有必要 gate 都用原名在同一個 SHA 上**集中跑一次**，依序單線，遇到第一個非 PASS 就停。這次沒有任何重跑。
+- 時間：2026-12-04 17:57～21:20 UTC，共約 3 小時 23 分。
+- 證據：`C:\Users\ifikn\esmo-measure\foundation-integration\final\`（`gates.progress` 是時間軸）。上一個候選的輸出移到了 `attempt12_82a0855a_nogo_20261204\`。
+- 收據：`D:\OneDrive\文件\GitHub\ESMO\.git\esmo-release-gate\receipts\`，檔名含 `95dc8e643fa4`，共 11 張，全部直接 PASS。
+
+### 8.1 每組結果
+
+| gate | 結果 | 內容 |
+|---|---|---|
+| `build` | PASS | `npm run build`，`--record-bundle dist`（72 小時類） |
+| `fi-production`／`fi-v27-preview-build` | PASS／PASS | 正式版 build、v27 預覽 build |
+| `fi-foundation` | PASS 13/13 | 恢復守門、存檔 b1b／b1c、Release Gate guard 118、docs-carry 59、gate-policy 85、checkpoint 39 等 |
+| `fi-platform` | PASS 7/7 | Training、CS 系列／身分／池、**BP-9 原子提交 1464/1464**、瘦身、CS Replay |
+| `fi-v21a` | PASS | Match Golden v21-A |
+| `fi-active` | PASS 5/5 | verify 現役 7 段＋flow09、dash10、grid guard、進度冪等 |
+| `fi-v27` | PASS 10/10 | 版本守門、v27 骨架、**效能等價 66/66（40 seeds）**、v26r／歷史 Golden、v24 層隔離等 |
+| `fi-det` | PASS 12/12 | v25／v1 Golden、版本化範圍、C1／C2 隔離、DetMath、v31 戰術驗收、核心交錯 |
+| `fi-moba` | PASS | verify 14 段 |
+| `fi-browser` | PASS 12/12 | 見 8.2 |
+| `fi-knownred` | 沒有跑 | 舊 Career Golden v21 已知 3/5（TD-61），不列入必要 gate |
+
+### 8.2 瀏覽器
+
+| 檢查 | 結果 |
+|---|---|
+| MOBA 正常對戰＋Replay＋CS 切換（桌機／390） | 9/9、9/9 |
+| 恢復守門（桌機／390） | 29/29、33/33 |
+| bp9 結算 normal／fault | 12/12、28/28 |
+| 離開頁面保底存檔 | 12/12 |
+| CS 池／veto／重新整理／回放 | PASS |
+| **CS 教練（含 320px 選中分頁）**／戰鬥消費 | **47/47**、PASS |
+| CS 歷史報告縮放、戰術格窄螢幕 | 14/14、9/9 |
+
+### 8.3 收據合法性與 Readiness
+
+- 跑之前，228 張既有收據的雜湊和跑之後完全相同（`receipts_sha256_before_c3.txt`）。舊的 FAIL 都沒有被修改或刪除。
+- `82a0855a` 的 FAIL 收據仍然存在，但它綁的是舊 SHA，所以不影響本 Target。
+- Readiness（`95dc8e64`）：**GO，阻擋 0 項**。報告：`C:\Users\ifikn\esmo-measure\foundation-integration\readiness_c3_95dc8e64\readiness.html`。
+- 最早到期：fi-production，2026-12-05 17:58 UTC。
+- 本節所在的純文件 commit 依 docs-carry（TD-62）沿用上面的收據。沿用收據與最終 Readiness 寫在 Sprint 紀錄與結案報告。
+
+### 8.4 沒有跑的項目
+
+- F″ 效能矩陣、P1／P2v2：等 Codex 整合後再量（§4）。
+- 真機（§6）。

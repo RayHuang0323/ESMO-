@@ -1,0 +1,98 @@
+{
+  "date": "2026-12-05",
+  "sha": { "f0": "dd09f79b", "final": "（包含本報告的 commit，見 git log）" },
+  "judge": { "f1": "C:/Users/ifikn/esmo-measure/tdr/f1_judge.json" },
+  "verdict": "NO-GO",
+  "verdictLine": "v28 戰術候選 NOT ELIGIBLE：F1 的 G10 = 2（必須 0），F2 另有新紅燈（G-AC2 C5）",
+  "summary": "推進承諾讓前後乒乓少了 63%，節奏、勝率、紅藍偏差都沒有變差，復活修正也確實有效；但事前登記的 G10（入侵承諾衝突）量到 2 個 tick，F2 又抓到一個 v28 原始碼的架構違規（G-AC2 C5）。依契約 S-4、S-5 判 NO-GO，不調整、不重跑。G10 的兩個 tick 經逐 tick 追蹤是「承諾被記錄但從未套用」，量測定義比契約寬；這個判斷交給 Owner。",
+  "tiles": [
+    { "k": "F1 正式量測", "v": "10,770 場", "d": "一次跑完，0 錯誤（08:13～12:13）" },
+    { "k": "推進承諾：前後乒乓", "v": "−63%", "d": "C/A = 0.374，CI [0.340, 0.408]（P1 IMPROVED）" },
+    { "k": "復活施放／場", "v": "1.34", "d": "關閉時 0；門檻 ≥ 0.5" },
+    { "k": "F2 不得回歸", "v": "新紅 1 項真違規", "d": "其餘新紅＝Gate 寫死版本；v20～v27 無回歸" }
+  ],
+  "features": [
+    { "status": "PASS", "statusText": "有效", "title": "推進承諾 v19push", "body": "英雄被派去推進時，承諾執行到抵達、逾時或情境改變為止，不再一步前一步後。前後乒乓（每英雄分鐘）由 A 到 C 少 63%；自家野區、被塔擊殺、完成率、時長、玩家勝率、紅藍偏差全部不劣於 v27。唯一的 FAIL 是 G10（2 個 tick）。" },
+    { "status": "PASS", "statusText": "有效", "title": "復活修正 heroRevive v1", "body": "Codex 回報的 revive deathAt 缺口：根因是陣亡時沒有寫 deathAt，復活技能的選擇條件永遠不成立。修正後有復活英雄的場次每場施放 1.34 次（關閉時 0），單元檢驗 11/11、Replay 的 dead 1→0 對得上。Codex 工作區有同樣的缺口，交接文件寫了位置與修法，沒有動 Codex 的檔案。" },
+    { "status": "PASS", "statusText": "完成", "title": "賽後「團隊決策回顧」（obs.v1）", "body": "引擎只記錄打野實際的出發、接戰、逾時、推進承諾、野區事件，不改變任何決定（B 對 C 逐場比對 0 筆不同；M9 逐 tick 相同）。結算畫面新增面板與教練說明，句子只引用真實計數、不宣稱影響勝負。桌機與 390px 瀏覽器實測通過。" },
+    { "status": "NOT_ELIGIBLE", "statusText": "未出貨", "title": "團隊決策 td.v1（共同價值基準）", "body": "修正一輪後，每次 gank 的品質翻倍，但出發次數只剩 32%，整場效益沒有變（O1 −0.003）。依 S-2 判 NOT_ELIGIBLE，研究狀態保存在本機 commit 33644f3b，沒有任何規則集啟用它。" },
+    { "status": "FAIL", "statusText": "未證實", "title": "戰術書選項的行為差異（D 類）", "body": "節奏快／慢、風險積極／保守、打野抓人／刷野三個維度，在新 seeds 上紅藍各一次，都沒有同時達到 z ≥ 3 與方向一致。依契約不影響候選資格；戰術書維持現狀，不新增任何宣稱。" },
+    { "status": "FAIL", "statusText": "要修", "title": "G-AC2 架構規則（F2 抓到）", "body": "LogicEngine 呼叫 gank 決策／步進時，把 this._tidOf(p.side) 直接當參數傳出，沒有先放進區域常數（tactical_director_3c C5；95dc8e64 上 97/97，v28 上 94/97）。修法一行，但依 S-5 不改 src。" }
+  ],
+  "td": {
+    "story": "td.v1 讓打野先算「去抓人換到什麼、離開野區損失什麼、可能死掉付出什麼」再決定出發，途中情況變了就取消。開發輪 r0 量到淨效益沒有改善；r1 修了兩個有 trace 證據的 bug（視野消失的判斷、沒有算進窗口剩餘時間）。修完後每次出發的淨擊殺從 0.125 升到 0.275，但出發次數掉到 32%：中距離 gank 平均只換到約 0.07 次擊殺（約 22 金），離開期間自家野區約 56 金，模型判斷大多不划算。要讓整場效益通過，只能改常數或改指標，契約都禁止。",
+    "rounds": [
+      { "round": "r0", "o1": "−0.008，CI [−0.122, 0.100]", "q1": "0.905", "perDep": "0.082／0.125", "verdict": "INCONCLUSIVE", "verdictText": "未改善" },
+      { "round": "r1", "o1": "−0.003，CI [−0.106, 0.100]", "q1": "0.323（WORSE）", "perDep": "0.275／0.125", "verdict": "NOT_ELIGIBLE", "verdictText": "S-2 停止" }
+    ]
+  },
+  "decided": {
+    "career": ["P1", "G1_BA", "G3_CA", "G4", "G5", "G6", "G10", "OBS_EQ", "L1"],
+    "rb": ["G7", "G7_blue"],
+    "revive": ["K_casts", "K_casts_C", "K_casts_D", "K_blueWin_BD"]
+  },
+  "verdictOverride": { "K_casts": "PASS", "K_casts_D": "PASS" },
+  "gateNotes": {
+    "P1": "推進承諾的前後乒乓（每英雄分鐘），C/A；MMI 0.75（少 25%）",
+    "G1_BA": "自家營地清除數（每方每場）；邊際 −0.5",
+    "G3_CA": "被塔擊殺（兩方合計）；邊際 +0.3",
+    "G4": "3,000 秒內結束的比例；邊際 −2pp",
+    "G5": "平均時長 B/A；區間 [0.90, 1.10]",
+    "G6": "Career 層藍方對 AI 的勝率；±6pp",
+    "G10": "入侵中的英雄同時有推進承諾的 tick 數；必須 = 0。兩個 tick 都是「承諾已記錄、從未套用」（f1_diag），但量測程式已凍結，照實 FAIL",
+    "OBS_EQ": "obs.v1 有沒有改變比賽：B 對 C 比賽欄位不同的場數",
+    "L1": "決策是否讀到不合法的資訊（看不見的敵人）",
+    "G7": "工具層 std 對 std 的 |藍方勝率 − 50%| 變化；上界 < +4pp",
+    "G7_blue": "藍方勝率的變化（只報告）",
+    "K_casts": "契約：有復活英雄的場次每場施放 ≥ 0.5 ⇒ 1.337 達標",
+    "K_casts_C": "C 臂（沒有 teamDecision 層）施放數相同",
+    "K_casts_D": "契約：heroRevive 關閉時必須是 0 ⇒ 0 達標",
+    "K_blueWin_BD": "有無 heroRevive 的藍方勝率差（§11-1 降為只報告）"
+  },
+  "dNote": "D 類判準：在新 seeds 上紅藍各一次，方向一致，z ≥ 3，而且 |Δ| ≥ 5%。D1（節奏）只有藍方達標；D2（風險）兩方方向相反；D3（打野偏好）兩方都不顯著。戰術書上已經標「未開放」的選項照舊，不改成開放。",
+  "f2": [
+    { "gate": "build（正式／正式 build 複本／v28 隔離預覽）", "result": "3/3，built in", "verdict": "PASS" },
+    { "gate": "v28 組：版本 110、v27 骨架 23、golden_v27 19、決定性 10、量測 9、復活 11、Replay 5、版本化範圍 12＋9、規則集 72", "result": "10/10", "verdict": "PASS" },
+    { "gate": "v20～v27 golden 與隔離：v21 層隔離、v24 執行、det_hypot、v25／v26r／legacy golden、kernel interleave、career_golden_v21_r2、formal_judge、tactic_measure", "result": "10/10", "verdict": "PASS" },
+    { "gate": "golden_hist、perf_equiv（F0 前，同一份 src）", "result": "27/27、66/66", "verdict": "PASS" },
+    { "gate": "存檔與 Replay：續玩守門、B1B、B1C、BP-9 P0-A／P0-B、BattleResult v3、Replay 顯示文字、team buff", "result": "8/8", "verdict": "PASS" },
+    { "gate": "verify：v21a、active 7 段（runtime29、tactic24、experience26、talent27、stats28、cs23、match_setup_3a）、flow09、dash10", "result": "全部通過", "verdict": "PASS" },
+    { "gate": "verify moba 組（regress、regress2、v24 系列、戰術書、live setup、presentation…）", "result": "16/19", "verdict": "FAIL", "verdictText": "3 段紅", "note": "tactical_director_3c（C5 真違規＋連帶 CN5＋S2d 字面）、moba_v24_isolation（同下）、tactic_replication_3a（95dc8e64 就是 50/53，既有紅）" },
+    { "gate": "layer_isolation_v24、c1_isolation、c2_isolation、tdtac68_accept", "result": "6/8、6/7、7/8、8/9", "verdict": "FAIL", "verdictText": "版本寫死", "note": "名單只到 v27、寫死目前指紋＝v27；I7：career.v24 照樣拒絕 v19push，但拒絕原因的欄位改了" },
+    { "gate": "已知紅：career_golden_v21、challenge_golden_v21、tactic_truth_3a", "result": "3/5、5/6、36/37", "verdict": "PASS", "verdictText": "與登記相同" },
+    { "gate": "瀏覽器：v28 預覽桌機／390px、正式 build（旗標關）、續玩守門桌機／手機、離開存檔、戰術格窄容器", "result": "7/7（12、12、11、29、33、12、9）", "verdict": "PASS" },
+    { "gate": "四引擎（Chrome／Edge／Firefox／WebKit）", "result": "現有工具寫死 moba-sim.v26", "verdict": "NOT_RUN", "verdictText": "未跑（債務）" }
+  ],
+  "risks": [
+    "G10 的量測定義比契約寬（把「承諾已記錄」也算成「改寫」）。若要重新判定，必須先改量測定義、在新的正式 seeds 上重新登記並量測，不能把這次的 F1 資料改判。",
+    "G-AC2 C5：v28 原始碼的架構違規。修好要改 src ⇒ v28 指紋變、要重新凍結並重跑整套 Gate。",
+    "TASK_COMMIT_RELEASE_FLAG 改綁 v28 旗標，讓 career.v24 拒絕 v19push 的原因欄位改變（F0 註解說不影響是錯的）。",
+    "Gate 寫死版本的地方至少 6 處（layer_isolation_v24 I5、c1_isolation K1、c2_isolation I1、tdtac68 A2、tactical_director_3c S2d，以及 F0 前修過的 v27_skeleton S1、match_setup_3a V3）。每加一個版本都會再紅一次。",
+    "tactic_replication_3a 在 main（95dc8e64）就是 50/53（寫死 simVersion = v21），之前沒有登記成已知紅。",
+    "四引擎決定性沒有對 v28 跑（工具寫死 v26）。v28 新程式碼已通過原始碼掃描（沒有 Math.hypot／sin／cos／atan2／pow）。",
+    "同一個結算畫面上，「戰術執行」的「中路 Gank 1/2」與「團隊決策回顧」的「出發抓人 3」計數定義不同，玩家可能以為數字互相矛盾。",
+    "入侵途中被塔區規則打斷後，發呆再任務會把打野派回自家野區（v24 任務鎖定只鎖「入侵」）。這是 v24 以來的行為，不是 v28 造成的。",
+    "繼承的阻擋照舊：v26 效能 ×1.227 NO-GO、v27 PB-2 FAIL、G-A8、Challenge 側偏、TD-61。正式啟用本輪一律 NO-GO。"
+  ],
+  "decisions": [
+    "G10：接受這次的 NO-GO；或核准一個新的事前登記，把 G10 改成只算「承諾真的套用到入侵中的英雄」，在新的正式 seeds 上重新量 G 類。",
+    "C5：核准修正（先放進區域常數，一行），連同 G10 的決定，成為新的候選版本、重新凍結與量測。",
+    "要不要把復活修正與賽後團隊決策回顧拆成獨立候選（不含 v19push），單獨走驗收。",
+    "td.v1 研究：擱置，或在另一份契約重新設計估值模型。",
+    "把 tactic_replication_3a 登記為已知紅；以及要不要把寫死版本的 Gate 改成「目前版本」通用寫法（工具改動，不動 src）。",
+    "四引擎工具改成可指定版本（列為債務，本輪依規則不擴大工具開發）。",
+    "清理 v27 golden 用的乾淨 worktree（C:\\Users\\ifikn\\esmo-measure\\tdr\\wt-v27-95dc8e64，先拆 node_modules junction 再移除）。"
+  ],
+  "links": [
+    { "label": "執行紀錄（完整過程與每個數字的出處）", "path": "D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-tactical-director-recovery\\review\\tactical-director-recovery\\03_執行紀錄.md" },
+    { "label": "事前契約 r3", "path": "D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-tactical-director-recovery\\review\\tactical-director-recovery\\02_事前契約.md" },
+    { "label": "Codex 交接：技能／死亡／復活契約", "path": "D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-tactical-director-recovery\\review\\tactical-director-recovery\\04_Codex交接_技能死亡復活契約.md" },
+    { "label": "正式量測計畫", "path": "D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-tactical-director-recovery\\review\\tactical-director-recovery\\05_正式量測計畫.json" },
+    { "label": "F1 原始資料與判定", "path": "C:\\Users\\ifikn\\esmo-measure\\tdr\\f1、C:\\Users\\ifikn\\esmo-measure\\tdr\\f1_judge.md" },
+    { "label": "G10 診斷", "path": "C:\\Users\\ifikn\\esmo-measure\\tdr\\f1_diag\\g10_trace.txt" },
+    { "label": "F2 全部輸出與截圖", "path": "C:\\Users\\ifikn\\esmo-measure\\tdr\\f2" },
+    { "label": "v28 隔離預覽 build（旗標全開）", "path": "C:\\Users\\ifikn\\esmo-measure\\tdr\\f2\\dist-v28" },
+    { "label": "預覽啟動指令（在 worktree 根目錄）", "path": "node node_modules/vite/bin/vite.js preview --config tools/tdr/vite.v28-preview.config.mjs --outDir C:/Users/ifikn/esmo-measure/tdr/f2/dist-v28　→　http://127.0.0.1:5651/ESMO-/" },
+    { "label": "td.v1 研究狀態（本機 commit）", "path": "33644f3b" }
+  ]
+}
