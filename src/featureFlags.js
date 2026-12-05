@@ -146,6 +146,17 @@ export const FEATURE_FLAGS = Object.freeze({
    * 只有 Owner 能決定打開。
    */
   mobaTacticExecV27: false,
+  /**
+   * B（MOBA Modular Feature Recovery 線 B，2026-12-05；**Owner 2026-12-06 核准正式發布**，MOBA Product Release & Hero Lifecycle Recovery Phase 1）：
+   * 賽後「團隊決策回顧」＝只讀的觀測器（不是規則集層、不進 setup 雜湊、引擎上是不可列舉的欄位 ⇒ stateDigest 不變）。
+   * 記錄打野的出發、接戰、逾時與野區事件，結算畫面顯示回顧與教練說明。正式規則集仍是 career.v20（這個旗標不參與規則集解析）。
+   */
+  mobaTeamReviewV29: true,
+  /**
+   * D（同一契約；**Owner 2026-12-06 核准正式發布**）：戰術頁的「AI 教練」賽前建議（coachAdvice.v1：陣容適性排名、選手定位、
+   * 對手預計戰術、戰術說明）。純畫面，不改任何戰術或引擎值、不進 setup 雜湊，不參與規則集解析。
+   */
+  mobaCoachAdviceV29: true,
 });
 
 /** 單一查詢出口（呼叫端不直接讀物件，日後要改成遠端旗標也只動這裡）。 */

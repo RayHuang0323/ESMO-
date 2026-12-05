@@ -38,6 +38,8 @@ export function snapshotToBattleResult(snap, events = [], { heroAssign = HERO_AS
     //   tacticExecution = { blue, red } 引擎真實執行統計（Gank/入侵/會戰/分推/龍巴龍/推塔波次）
     tactic: snap.tacticMeta ?? null,
     tacticExecution: snap.tacticExec ?? null,
+    //  teamReview.v1（附加欄位，只有觀測器掛上時才有：旗標 mobaTeamReviewV29；沒有 ⇒ 結果結構完全不變）：賽後團隊決策回顧的真實事件計數。
+    ...(snap.teamReview ? { teamReview: snap.teamReview } : {}),
     timeline: events.map((e) => ({ t: e.t, type: e.type, side: e.side, text: e.text, data: e.data ?? null })),
     mvpId: mvp?.id ?? null,
     players: snap.players.map((p) => ({

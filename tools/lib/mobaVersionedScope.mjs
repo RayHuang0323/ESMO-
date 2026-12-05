@@ -83,7 +83,13 @@ export const REGISTERED_SUCCESSORS = Object.freeze({
       //  第 2 階段（效能，逐位元等價；tools/s2ar/check_perf_equiv.mjs）：v27 專屬的安全路線／A*／每 tick 小兵計數（前三支是語意檔），
       //  det.v2 幾何預熱模組與它的觸發點（非語意檔；useLocalServer.js 已在上面）。
       "src/LogicEngine.js", "src/battle/moba/matchAssembler.js", "src/battle/moba/nav/mobaNavigation.js",
-      "src/battle/moba/sim/prewarmDetGeometry.js", "src/screens/moba/MatchmakingScreen.jsx"]),
+      "src/battle/moba/sim/prewarmDetGeometry.js", "src/screens/moba/MatchmakingScreen.jsx",
+      //  2026-12-06 MOBA Product Release Phase 1（Owner 核准 B 賽後團隊決策回顧、D AI 教練正式發布；選擇性整合自 MFR a23d00ce）：
+      //  7 支呈現層／觀測器檔案（都不在 SIMULATION_SEMANTICS_FILES，引擎不 import；featureFlags.js、useLocalServer.js 已在上面）。
+      //  不是新版本：v27 的語意指紋 91cef71dfc621472 不變（tools/prr/check_bd_release_contract.mjs R2／R3／R7 獨立驗證）。
+      "src/battle/battleResult.js", "src/battle/ui/BattleEndScreen.jsx", "src/battle/moba/tactics/teamReviewObserver.js",
+      "src/battle/moba/tactics/teamReviewReport.js", "src/screens/moba/coachAdvice.js", "src/screens/moba/CoachAdvicePanel.jsx",
+      "src/screens/moba/TacticScreenV20.jsx"]),
   }),
 });
 /** The registered chain of a version, current first (stops at an unknown parent). */

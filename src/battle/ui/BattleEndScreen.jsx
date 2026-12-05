@@ -22,6 +22,8 @@ import { heroById } from "../../data/heroDatabase.js";
 import HeroPortrait from "../../ui/HeroPortrait.jsx";
 import { GC } from "../../ui/theme.js";
 import { mobaTacticById } from "../../platform/contracts/MobaTacticConfig.js";
+import { teamReviewOf, opponentTacticLabel, COUNTER_LABELS, COUNTER_DEFINITIONS } from "../moba/tactics/teamReviewReport.js";
+import { featureEnabled } from "../../featureFlags.js";
 import { useProfileStore } from "../../platform/profileStore.js";
 import { makeTransactionId } from "../../platform/contracts/matchProgressTransaction.js";
 import { mobaMatchId } from "../../platform/progress/adapters/mobaProgressAdapter.js";
@@ -283,7 +285,36 @@ export default function BattleEndScreen({ roster = null, homeSide = "blue", onCo
                     <span style={{ fontFamily: MONO, fontWeight: 900, color: hits >= rows.length ? "#86efac" : hits > 0 ? "#fde047" : "rgba(255,255,255,0.5)" }}>{hits}/{rows.length}</span>
                   </div>
                   <div style={{ fontSize: 8.5, color: "rgba(255,255,255,0.35)", marginTop: 3 }}>
-                    Gank 上/中/下 {ex.topGanks ?? 0}/{ex.midGanks ?? 0}/{ex.botGanks ?? 0} · 入侵 {ex.invadeAttempts ?? 0} · 會戰 {ex.groupedFights ?? 0} · 對手戰術：標準（預設）
+                    <span title={COUNTER_DEFINITIONS.gankStarts}>{COUNTER_LABELS.gankStarts} 上/中/下 {ex.topGanks ?? 0}/{ex.midGanks ?? 0}/{ex.botGanks ?? 0}</span> · {COUNTER_LABELS.invadeAttempts} {ex.invadeAttempts ?? 0} · {COUNTER_LABELS.groupedFights} {ex.groupedFights ?? 0} · <span data-testid="tactic-exec-opponent">對手戰術：{opponentTacticLabel(result.tactic, mobaTacticById)}</span>
+                  </div>
+                </Panel>
+              );
+            })()}
+            {/* teamReview.v1（旗標 mobaTeamReviewV29）：團隊決策回顧＝觀測器的真實事件計數；教練說明是固定規則、句中引用計數、不宣稱影響勝負。
+                「Gank 出發」與上方戰術執行是同一個引擎計數（TD-TAC-78）。旗標關 ⇒ 不顯示。
+                旗標開但這場結果沒有回顧資料（回顧開啟前就結束的比賽、補結算的舊結果）⇒ 明寫「本場未記錄」，不顯示任何數字（Owner 2026-12-06）。 */}
+            {(() => {
+              const rv = teamReviewOf(result.teamReview, homeSide);
+              if (!rv) {
+                if (!featureEnabled("mobaTeamReviewV29") || !result.tacticExecution) return null;
+                return (
+                  <Panel title="團隊決策回顧">
+                    <div data-testid="team-review-unrecorded" style={{ fontSize: 10.5, color: "rgba(255,255,255,0.55)" }}>本場未記錄：這場比賽在團隊決策回顧開啟前進行，沒有回顧資料。</div>
+                  </Panel>
+                );
+              }
+              return (
+                <Panel title="團隊決策回顧">
+                  <div data-testid="team-review">
+                    {rv.rows.map((r) => (
+                      <div key={r.key} data-testid={`team-review-row-${r.key}`} title={COUNTER_DEFINITIONS[r.key] ?? ""} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 11, padding: "2px 0" }}>
+                        <span style={{ color: "rgba(255,255,255,0.7)", minWidth: 0 }}>{r.label}{r.detail ? <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 9.5 }}>（{r.detail}）</span> : null}</span>
+                        <span style={{ fontFamily: MONO, fontWeight: 800, color: "rgba(255,255,255,0.75)" }}>{r.value}</span>
+                      </div>
+                    ))}
+                    {rv.notes.map((nt) => (
+                      <div key={nt.id} data-testid={`team-review-note-${nt.id}`} style={{ fontSize: 10.5, marginTop: 5, padding: "4px 6px", borderRadius: 6, overflowWrap: "anywhere", background: nt.tone === "warn" ? "rgba(250,204,21,0.12)" : nt.tone === "good" ? "rgba(134,239,172,0.12)" : "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.85)" }}>🧑‍🏫 {nt.text}</div>
+                    ))}
                   </div>
                 </Panel>
               );
