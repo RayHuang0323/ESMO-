@@ -3235,3 +3235,10 @@ v28 戰術候選 NO-GO（G10 FAIL＋F2 的 G-AC2 C5）。正式啟用仍受 v26 
    - 依本輪規則不擴大 Release Engineering 工具，要等 Owner 排。
 4. td.v1：擱置。要重做的話，另寫契約，重新設計估值模型（離開野區的成本與 gank 收益的比例）。
 5. 不變：不開 C3、不開第四輪入侵研究、不開 Sprint 2B，等 Owner 指示。
+
+## 2026-12-06　Roadmap：MOBA Product Release & Hero Lifecycle Recovery
+
+1. **Phase 1（進行中）**：B／D 正式發布（Release Gate → push → Pages → Production Smoke）。
+2. **Phase 2（Phase 1 成功後）**：復活技能正式候選——新 heroRevive 層版本：不重置冷卻、清除上一個生命週期的負面狀態；K4 紅藍公平正式量測（±8pp）、K5 逐英雄逐方；純 v20 四引擎對照。不 push、不 deploy、不開正式旗標。
+3. **Phase 3**：C 推進承諾維持 ELIGIBLE（career.v29p 與證據保留，不重跑、不啟用 v27 鏈）；td.v1 維持 NOT_ELIGIBLE。
+- 不開：新的入侵研究、Gank 估值、Sprint 2B、大型工具研究、C3。

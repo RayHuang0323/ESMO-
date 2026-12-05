@@ -27637,3 +27637,22 @@ Owner 指派：Codex 正在做 MOBA 技能優化與 100 位英雄 3D 模型，�
 **未完成／不做**：正式啟用（本輪一律 NO-GO）；C5 修正（要改 src，等 Owner）；G10 重新定義（要重新登記、用新的正式 seeds）；四引擎。
 
 **已知風險**：見 `docs/09_技術債務清單.md` 2026-12-05 TDR 節（TD-TAC-75～79、TD-77～80）。
+
+## 2026-12-06　MOBA Product Release & Hero Lifecycle Recovery — Phase 1：B／D 正式發布候選
+
+**背景**：Owner 接受 MOBA Modular Feature Recovery 結案（本機 `a23d00ce`，分支 `feature/moba-modular-feature-recovery`），核准 B「賽後團隊決策回顧」與 D「AI 教練」進入正式發布流程；A 復活、C 推進承諾、其他戰術旗標維持關閉。
+
+**完成項（本 commit）**：
+- 從 main `95dc8e64` 開 `release/moba-product-release-bd`，**選擇性整合** B／D 的 9 支 src 檔；A／C／E 的程式不進這個樹。`moba-sim.v27`、指紋 `91cef71dfc621472` 不變，正式規則集仍是 `career.v20`。
+- 旗標：`mobaTeamReviewV29`、`mobaCoachAdviceV29` 設為 `true`；8 個正式戰術旗標 `false`。
+- 新增：歷史戰報沒有回顧資料時顯示「本場未記錄」（不顯示數字）。
+- 新檢查 `tools/prr/`：發布契約 8 項（含四種旗標組合）、回顧發布版 11 項（含恢復、快速完成、觀測器效能）、教練 7 項、旗標組合 build、Firefox／WebKit UI 流程。
+- `tools/lib/mobaVersionedScope.mjs`：v27 的 `changedSrc` 登記 7 支 B／D 非語意檔（TD-84）。
+- 同時帶入 MFR 起點的純文件 commit（Foundation `23f37ed6` 與 TDR 紀錄）。
+- 詳細：`review/product-release-hero-lifecycle/01_Phase1_BD發布候選.md`。
+
+**本機預跑**：發布契約 8/8（三個陰性對照都會紅）、回顧 11/11（觀測器額外成本 +1.52%，事前門檻 10%）、教練 7/7、`check_moba_integration_scope` 13/13。
+
+**未完成**：Release Gate、push、Pages、Production Smoke 在這個 commit 之後依序進行；結果記在 repo 外 `C:\Users\ifikn\esmo-measure\prr\` 與 Phase 2 分支的文件。
+
+**已知風險**：真機沒有驗證（手機只有 Chrome 390px 與 Firefox／WebKit 390px 視窗）；只開 B 或只開 D 的組合只在 Chrome 桌機跑。
