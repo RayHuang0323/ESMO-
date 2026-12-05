@@ -432,8 +432,15 @@ ck("S4 assembleMatch( 在 src/ 的呼叫端恰為 Live hook（useLocalServer）�
   //  2026-11-23：目前版本改為 moba-sim.v25（未發布候選，C1 mathKernel "det.v1"）。v24 的登記值也釘死（9727c0b4ae8beb3d，不得覆寫 v24 的證據）。
   //  2026-11-24：目前版本改為 moba-sim.v26（未發布候選，C2 mathKernel "det.v2"）。v25 的登記值也釘死（15a8c67f3bcea44a，不得覆寫 v25 的證據）。
   //  2026-11-27（Sprint 2A Recovery 契約 §2.1）：目前版本改為 moba-sim.v27（後繼候選骨架）。v26 的登記值也釘死（360474218ca774b9，凍結於 dcb54cd7），集合大小 6 → 7。
-  ck("V3 目前版本是 moba-sim.v27（未發布候選）；v27 有指紋；v21 仍是 620196ccea5a8249、v22 仍是 c2b507e0cc723382、v23 仍是凍結值 69237cce78edf2be、v24 仍是 9727c0b4ae8beb3d、v25 仍是 15a8c67f3bcea44a、v26 仍是 360474218ca774b9；v20～v26 都仍在已知清單",
-    SV.MOBA_SIMULATION_VERSION === "moba-sim.v27" && /^[0-9a-f]{16}$/.test(SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v27"] ?? "")
+  //  E1（MOBA Modular Feature Recovery 2026-12-05）：不再寫死目前版本＝v27。目前版本可以是 v27，或 tools 登記表（mobaVersionedScope.mjs）裡 parent＝v27 的後繼；
+  //  後者時 v27 的登記值也字面釘死（91cef71dfc621472，凍結於 95dc8e64）、v27 仍在已知清單、目前版本有自己的指紋且與 v21～v27 都不同。
+  const V3_SUCC = (await import("./lib/mobaVersionedScope.mjs")).REGISTERED_SUCCESSORS;
+  const V3_CUR = SV.MOBA_SIMULATION_VERSION;
+  const V3_CUR_OK = V3_CUR === "moba-sim.v27" || (V3_SUCC[V3_CUR]?.parent === "moba-sim.v27" && SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v27"] === "91cef71dfc621472"
+    && SV.KNOWN_SIMULATION_VERSIONS.includes("moba-sim.v27") && /^[0-9a-f]{16}$/.test(SV.SIMULATION_SEMANTICS_FINGERPRINTS[V3_CUR] ?? "")
+    && !["moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", "moba-sim.v26", "moba-sim.v27"].some((v) => SV.SIMULATION_SEMANTICS_FINGERPRINTS[v] === SV.SIMULATION_SEMANTICS_FINGERPRINTS[V3_CUR]));
+  ck(`V3 目前版本（${V3_CUR}）是 v27 或其登記後繼（v27 登記值釘死 91cef71dfc621472）；v27 有指紋；v21 仍是 620196ccea5a8249、v22 仍是 c2b507e0cc723382、v23 仍是凍結值 69237cce78edf2be、v24 仍是 9727c0b4ae8beb3d、v25 仍是 15a8c67f3bcea44a、v26 仍是 360474218ca774b9；v20～v26 都仍在已知清單`,
+    V3_CUR_OK && /^[0-9a-f]{16}$/.test(SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v27"] ?? "")
     && SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v26"] === "360474218ca774b9"
     && SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v25"] === "15a8c67f3bcea44a"
     && SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v21"] === "620196ccea5a8249" && SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v22"] === "c2b507e0cc723382"

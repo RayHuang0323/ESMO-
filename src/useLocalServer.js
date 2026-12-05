@@ -32,6 +32,7 @@ import { tacticalDirectorModeOf, templateBalanceOf } from "./platform/contracts/
 import { matchSetupHash } from "./platform/contracts/matchSetup.js";
 //  旗標只在開局時讀一次（resolveLiveRuleset → resolveRulesetForMode），結果隨本場設定落盤。
 import { FEATURE_FLAGS } from "./featureFlags.js";
+import { attachTeamReview } from "./battle/moba/tactics/teamReviewObserver.js";
 //  DEV 才讀 ?itemsDev=1（見 start() 內；正式 build 由 import.meta.env.DEV 折疊掉）
 import { itemsDevRequested } from "./ui/itemsDevFlag.js";
 
@@ -259,6 +260,9 @@ export function useLocalServer() {
       setDroppedNotice(dropped.length || kept.length || substitution ? { dropped, kept, substitution } : null);
     }
     const eng = prepared.engine;
+    //  teamReview.v1（MOBA Modular Feature Recovery 線 B；旗標 mobaTeamReviewV29，預設關）：只讀觀測器，掛在第一個 tick 之前。
+    //  不是規則集層、不進 setup 雜湊；引擎上只多不可列舉的欄位 ⇒ 比賽逐 tick 不變（tools/mfr/check_team_review.mjs）。
+    if (FEATURE_FLAGS.mobaTeamReviewV29 === true) attachTeamReview(eng);
     const { objectiveLayout, talentSelection, replayConfig } = prepared.applied;
     const { setup, setupHash, buildStrategy } = prepared;
 

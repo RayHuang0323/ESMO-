@@ -44,6 +44,7 @@ import { applyVariant, variantById } from "../../platform/mastery/tacticVariant.
 import { statZh } from "../../data/playerModel.js";
 import { fitScore, fitGrade } from "./tacticFit.js";
 import { GC } from "../../ui/theme.js";
+import CoachAdvicePanel from "./CoachAdvicePanel.jsx";   // MFR D：AI 教練（mobaCoachAdviceV29 關閉時整塊不渲染）
 
 const riskC = (r) => (r === "高" ? GC.red : r === "中" ? GC.gold : GC.green);
 // S27：適性抽至 tacticFit.js（純函式、Node 可測），並改讀 derived stats（含天賦）。
@@ -162,6 +163,8 @@ export default function TacticScreen({ onNext, onBack, roster = null, draft = nu
             );
           })}
         </div>
+
+        <CoachAdvicePanel starters={starters} selectedId={sel} onPick={(id) => { setSel(id); setVariantSel(null); }} />
 
         {developmentEffects.unlocks.mobaTacticInsight && (
           <TacticInsightPanel rows={tacticInsightRows} testId="moba-tactic-insight" />

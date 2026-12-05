@@ -1,0 +1,69 @@
+§R 複驗結果檔形狀
+✅ R1 schema 與事前登記規則（seeds 1001–1400、minZ 3、minRel 0.05）　{"seedsFull":[1001,1400],"seedsConfirm":[1001,1200],"minZ":3,"minRel":0.05}
+✅ R2 12 列、problems 為空、每列有 verdict 與藍紅雙方統計　12 列
+❌ R3 simVersion＝目前的 MOBA_SIMULATION_VERSION＝真實性結果表的 simVersion　moba-sim.v21 / moba-sim.v21 / moba-sim.v29
+　legacy provenance: gitHead only (TD-3A-11) — staleness not mechanically checked
+✅ R4 結果檔自洽：每列的 meets／reversed 能由方向後的 z、rel 與規則重算；verdict 與 meets 的對應完整（reversed／兩邊 ⇒ confirmed／恰好一邊 ⇒ one_sided／都沒有 ⇒ insufficient；strict 沒過 ⇒ duty_cycle_only）
+✅ R4b 判定分佈：confirmed 8、one_sided 2、insufficient 2（其他類別為 0）
+
+§W 撤下清單 ＝ 結果檔推出
+✅ W1 REPLICATION_WITHHELD 屬於第一份複驗的部分 ＝ 結果檔推出的撤下清單（逐筆相同、不多不少；判定、指標、紅藍 n／rel／z 一致）
+✅ W2 預期的 13 筆（上路帶線、下路進攻、b1 核心、謹慎；前期／中期 scaling 為 Owner 暫緩；後期巴龍／推塔優先沒站住；勝利條件控圖運營／中路分推沒站住；後期上／中／下強邊為 Owner 暫緩〔2026-10-25〕），每一筆都恰好來自其中一份結果檔　lanes.top.stance=split lanes.bot.stance=aggressive seats.b1.priority=core risk.tolerance=cautious phases.early.stance=scaling phases.mid.stance=scaling phases.late.objectiveOrder=baron phases.late.objectiveOrder=towers winCondition=objectiveControl winCondition=midSplitPressure phases.late.focusLane=top phases.late.focusLane=mid phases.late.focusLane=bot
+✅ W3 與量測排除表分開：除了「static 範圍排除 × owner_hold」之外，沒有一筆同時（模板, 維度, 選擇）都在 MEASURED_EXCLUSIONS 裡，MEASURED_EXCLUSIONS 本身沒有原因代碼 not_replicated　phases.mid.stance=scaling(static×owner_hold)
+✅ W4 清單是凍結的資料；replicationWithheld(t, d, c) 命中回傳該列、沒命中回傳 null
+✅ W5 提供清單的實作真的引用 replicationWithheld（剝註解後；不是只在說明文字裡）
+
+§O 21 模板的提供清單
+✅ O1 21 模板 × 13 筆：不是模板自己的預設值 ⇒ 不在 offered（265 組）
+✅ O2 withheld 的原因：量測排除也命中 ⇒ no_measured_effect（先查量測排除），否則清單上的原因（not_replicated／owner_hold）
+✅ O3 模板自己的預設值不受影響：仍在 offered、不在 withheld（8 組）
+✅ O4 結果檔 confirmed 的 8 個選擇在 std 上仍在 offered
+✅ O5 tacticBookOptions(std)：四個維度只剩模板自己的值（畫面不顯示），其餘維度不變　{"phases.early.stance":3,"phases.mid.stance":2,"phases.late.stance":3,"jungle.tempo":1,"jungle.focus":3,"lanes.top.stance":1,"lanes.mid.stance":2,"lanes.bot.stance":1,"seats.b5.mission":3,"seats.b1.priority":1,"seats.b3.priority":1,"seats.b4.priority":1,"risk.tolerance":1,"teamfight.posture":3,"teamfight.grouping":1,"objectives.dragon":1,"objectives.baron":1,"objectives.tower":2}
+
+§S 結構清單與已存計畫
+✅ S1 結構清單（withMeasured:false）不受新清單影響；提供清單恰好＝結構清單扣掉兩張表（1827 組）
+✅ S2 帶有被撤下選擇的 TacticPlan 仍能 createTacticPlan 並解析（已存計畫不失效；243 組）
+✅ S3 解析出的旋鈕與識別＝撤下前（對照表直接投影）逐值相同
+✅ S4 std 上同時帶三個被撤下的選擇的計畫：仍合法、可解析
+
+§V 第二個來源：時期姿態修正儀器複驗（seeds 18001–18400）
+❌ V1 結果檔形狀：完整、沒停、沒過期、0 失敗、0 儀器不符；seeds 18001–18400；8 列；simulationVersion＝目前版本　8 列，6800 場，指紋 49faf7d28aa9ebfb（量測時）
+✅ V2 每列的 ok 與判定能由數字依事前登記規則重算（z ≥ 3、|rel| ≥ 5%、n ≥ 200、兩個指標、紅藍兩側）
+✅ V3 REPLICATION_CONFIRMED ＝ 結果檔 confirmed 且非 Owner 暫緩的列（逐欄相同：指標、判定、紅藍 n／rel／z 照抄主指標）　6 筆：phases.early.stance=aggressive phases.early.stance=defensive phases.mid.stance=aggressive phases.mid.stance=defensive phases.late.stance=defensive phases.late.stance=scaling
+✅ V4 REPLICATION_WITHHELD 屬於這份結果檔的部分 ＝ 沒站住的列（not_replicated）＋ Owner 暫緩的 confirmed 列（owner_hold）　phases.early.stance=scaling:owner_hold phases.mid.stance=scaling:owner_hold
+✅ V5 兩張表合起來恰好覆蓋結果檔每一列、沒有重疊；Owner 暫緩的兩列在結果檔裡確實是 confirmed（暫緩是 Owner 決定，不是證據不足）；清單凍結
+✅ V6 提供清單：核准的 6 個時期姿態在 std 及每個結構上可選的模板都提供；前期／中期 scaling 不提供（owner_hold）（149 組）
+✅ NV 反向：核准表的數字被改、暫緩被改成「沒站住」、結果檔某格 z 被改 ⇒ V2／V3／V4 抓得到
+✅ V7 指標綁定：複驗的 engageDecisionsPerMin.<p> ↔ Registry 宣稱的 phaseEngageDecisionsPerMin.<p>（同時期、同方向）
+✅ V8 retiredClaims：每個時期姿態都有一筆舊宣稱（fightEntriesPerMin.<p>），證據檔存在且＝0efb759 的結果表（逐位元）　91 列；舊時期姿態列 19
+✅ V8b 時期姿態以外的 live 列都沒有 retiredClaims（新增退休宣稱必須連同證據檔與檢查一起登記）
+
+§P 第三～五個來源：每時期選擇複驗（C3-3 seeds 18401–18800、C4 seeds 3401–3800、C5R seeds 8201–8600）
+❌ P1 結果檔形狀：完整、沒過期、0 失敗、0 儀器不符；登記檔路徑、列數、規則（z ≥ 3、|rel| ≥ 5%、配對 ≥ 200）與登記相同　tools/fixtures/phase_options_result_c3_3.json tools/fixtures/phase_options_result_c4.json tools/fixtures/phase_options_result_c5r.json tools/fixtures/phase_options_result_c6.json
+✅ P2 每列的判定能由數字依事前登記規則重算（35 列，含 C6 檢查臂 6 列）
+✅ P3 REPLICATION_CONFIRMED 屬於這兩份的部分 ＝ confirmed 的每時期型列（逐欄相同：指標、判定、紅藍 n／rel／z 照抄主宣稱）　16 筆
+✅ P3b REPLICATION_V21_SCOPE_ONLY ＝ confirmed 的整場選項列（整場巨龍 high／low、巴龍 high；只留證據）；它們不在 REPLICATION_CONFIRMED，v20 的量測排除表照舊決定提供　objectives.dragon=high objectives.dragon=low objectives.baron=high
+✅ P4 REPLICATION_WITHHELD 屬於這幾份的部分 ＝ 沒站住的列（not_replicated）＋ Owner 暫緩的 confirmed 列（owner_hold：後期強邊 3 列，2026-10-25）　phases.late.objectiveOrder=baron:not_replicated phases.late.objectiveOrder=towers:not_replicated winCondition=objectiveControl:not_replicated winCondition=midSplitPressure:not_replicated phases.late.focusLane=top:owner_hold phases.late.focusLane=mid:owner_hold phases.late.focusLane=bot:owner_hold
+✅ P3c REPLICATION_PRESET_CONFIRMED ＝ confirmed 的快捷列（快速模式強邊 3 列；逐欄相同）；快捷的兩格每時期強邊都在 REPLICATION_CONFIRMED　quick.strongSide=top quick.strongSide=mid quick.strongSide=bot
+✅ P5 四張表（核准、撤下、只在 v21、快捷）合起來恰好覆蓋四份結果檔的每一列（檢查臂除外）、沒有重疊、也不與前兩份來源重疊；檢查臂不在任何一張表
+✅ P6 指標綁定：每時期型（含勝利條件）的 Registry 宣稱指標與方向＝複驗的主宣稱（同一個指標 id、同方向；複驗儀器的 engageDecisionsPerMin.<p> ＝ G-A7 的 phaseEngageDecisionsPerMin.<p>，同 V7）
+✅ P7 提供清單：confirmed 的在 std 提供；沒站住的與 Owner 暫緩的（後期強邊）在 21 個模板、兩種 Director 模式都不提供
+✅ P8 整場巨龍／巴龍：Registry 宣稱維持 objectiveFightEntriesPerMin.<k>、沒有 retiredClaims；std 上 low／high 的四筆排除照舊（v21 證據不開放 v20）　objectiveFightEntriesPerMin.dragon objectiveFightEntriesPerMin.baron
+✅ P9 REPLICATION_CONFIRMED 的每一列都恰好來自一份登記過的複驗來源（反向：塞一列沒有來源的 ⇒ 抓到）
+✅ NP 反向：核准表的數字被改、結果檔某格 z 被改 ⇒ P3／P2 抓得到
+
+§N 反向測試（驗證器抓得到壞的清單）
+✅ N0 基線：對真實清單沒有問題
+✅ N1 清單多一筆（拿 confirmed 的冒充）⇒ 抓到
+✅ N2 清單少一筆 ⇒ 抓到
+✅ N3 某一筆的 z 被改 ⇒ 抓到
+✅ N3b 某一筆的 rel 被改 ⇒ 抓到
+✅ N3c 某一筆的 n 被改（拿舊的 n=40）⇒ 抓到
+✅ N4 判定被改 ⇒ 抓到
+✅ N5 原因代碼被改 ⇒ 抓到
+✅ N6 結果檔改了判定（confirmed → one_sided）而清單沒跟 ⇒ 抓到（清單與結果檔必須一起動）
+✅ N8 改掉一列 verdict 且同步改清單（清單與結果檔互相一致）⇒ 仍被 R4 的重算抓到（verdict 與 meets 對不上）
+✅ N9 某一邊的 meets 被手改 ⇒ 抓到
+✅ N7 重複一筆 ⇒ 抓到
+
+Tactic Replication 3a：50/53 FAIL

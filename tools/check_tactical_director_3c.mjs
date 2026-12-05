@@ -91,7 +91,8 @@ ck("S2 Director 只建立一次（configureMatch 內）；this.director 只在�
 ck("S2d C3-1 laneFrame：configureMatch 收 laneFrame（預設 null）且只在收到時原樣轉交 Director（轉換只在 Director 做）",
   //  moba-sim.v24 候選（2026-11-15）：引數多 taskArbitration、taskCommit（各自只變成引擎自己的旗標，不經過 Director；見下方 v24 那幾行）。
   //  v24 Sprint 1（2026-11-17）：再多 tacticExec（同樣只變成引擎自己的旗標，不經過 Director）。
-  ENGINE_CODE.includes("phases = null, laneFrame = null, jungleCamp = null, invasion = null, safeRoute = null, taskArbitration = null, taskCommit = null, tacticExec = null } = {}) {") && ENGINE_CODE.includes("if (laneFrame !== null) directorArgs.laneFrame = laneFrame;")
+  //  moba-sim.v29（MFR 2026-12-05，版本演進、明列）：再多 heroRevive（只變成引擎自己的旗標 _reviveV29，不經過 Director）。
+  ENGINE_CODE.includes("phases = null, laneFrame = null, jungleCamp = null, invasion = null, safeRoute = null, taskArbitration = null, taskCommit = null, tacticExec = null, heroRevive = null } = {}) {") && ENGINE_CODE.includes("if (laneFrame !== null) directorArgs.laneFrame = laneFrame;")
   //  v24 Sprint 1.1（2026-11-18）：tacticExec 多一個值 "adaptive.v1.1"（同樣只變成引擎自己的旗標，不經過 Director）。
   //  v24 Sprint 1.2（2026-11-18）：再多 "adaptive.v1.2"（同樣只是引擎旗標）。
   //  v24 Sprint 1.3（2026-11-19）：再多 "adaptive.v1.3"（同樣只是引擎旗標）。

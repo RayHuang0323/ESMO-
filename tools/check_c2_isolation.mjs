@@ -62,10 +62,14 @@ const geoBefore = nativeGeo();
   const valid = ["career.v26", "balanceTool.v26"].map((id) => RS.validateRuleset(RS.MATCH_RULESETS[id]));
   const rs1 = RS.validateRuleset({ ...RS.MATCH_RULESETS["career.v26"], releaseRequirements: RS.MATCH_RULESETS["career.v26"].releaseRequirements.filter((f) => f !== "mobaDetMathV26") });
   const v25 = ["career.v25", "balanceTool.v25"].map((id) => [RS.MATCH_RULESETS[id].layers.mathKernel, RS.MATCH_RULESETS[id].simVersion]);
+  //  E1（MFR 2026-12-05）：v27 之後帶 mathKernel 的規則集只認 tools 登記、且逐欄驗證過的衍生規則集（from 本身帶 mathKernel）；歷史清單維持字面。
+  const VSD = await import("./lib/mobaVersionedScope.mjs"), DRV = VSD.derivedRulesets(RS.MATCH_RULESETS);
+  const derivedMK = DRV.ids.filter((id) => "mathKernel" in RS.MATCH_RULESETS[VSD.REGISTERED_DERIVED_RULESETS[id].from].layers);
+  const withMKHist = withMK.filter((id) => !derivedMK.includes(id));
   //  v27（Sprint 2A Recovery）：career.v27／balanceTool.v27 的 layers 與 v26 逐鍵相同（det.v2），逐欄檢查另見 tools/s2ar/check_v27_skeleton.mjs。
   const v27Same = [["career.v26", "career.v27"], ["balanceTool.v26", "balanceTool.v27"]].every(([a, b]) => J(RS.MATCH_RULESETS[a].layers) === J(RS.MATCH_RULESETS[b].layers));
   ck("I1 v26＝v24 逐欄＋恰好一個新鍵 mathKernel \"det.v2\"；v26 驗證通過；career.v26 少列 mobaDetMathV26 ⇒ RS-1 拒絕；v25 仍是 det.v1；除 v25／v26 外只有登記的 v27（layers＝v26）帶 mathKernel",
-    J(withMK) === J(["career.v25", "balanceTool.v25", "career.v26", "balanceTool.v26", "career.v27", "balanceTool.v27"]) && v27Same && [c, t].every((p) => J(p.extra) === J(["mathKernel"]) && p.same && p.top && p.mk === "det.v2" && p.sim === "moba-sim.v26")
+    J(withMKHist) === J(["career.v25", "balanceTool.v25", "career.v26", "balanceTool.v26", "career.v27", "balanceTool.v27"]) && DRV.ok && v27Same && [c, t].every((p) => J(p.extra) === J(["mathKernel"]) && p.same && p.top && p.mk === "det.v2" && p.sim === "moba-sim.v26")
     && J(c.reqExtra) === J(["mobaDetMathV26"]) && J(t.reqExtra) === J([]) && valid.every((v) => v.ok) && !rs1.ok && rs1.errors.some((e) => /mathKernel det\.v2 requires mobaDetMathV26/.test(e))
     && J(v25) === J([["det.v1", "moba-sim.v25"], ["det.v1", "moba-sim.v25"]]),
     J({ withMathKernel: withMK, career: c, tool: t, rs1: rs1.errors, v25, v27Same }));

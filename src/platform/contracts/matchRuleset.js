@@ -124,7 +124,22 @@ export const TASK_COMMIT_RELEASE_FLAG = Object.freeze({ v19push: "mobaTacticExec
 //   · 正式旗標 mobaTacticExecV27（預設 OFF）：只在 V21～V24＋mobaDetMathV26 都開時有意義（career.v27＝career.v26 的層原樣、simVersion moba-sim.v27）。
 //   · RS-1：simVersion 是 v27 的正式規則集必須列這個旗標。v20～v26 沒有這張表的項目 ⇒ 驗證結果逐字不變。
 export const SIM_VERSION_RELEASE_FLAG = Object.freeze({ "moba-sim.v27": "mobaTacticExecV27" });
-export const RELEASE_FLAGS = Object.freeze([...new Set([...Object.values(LAYER_RELEASE_FLAG), ...Object.values(MATH_KERNEL_RELEASE_FLAG), ...Object.values(TACTICAL_DIRECTOR_RELEASE_FLAG), ...Object.values(JUNGLE_CAMP_RELEASE_FLAG), ...Object.values(SAFE_ROUTE_RELEASE_FLAG), ...Object.values(TASK_ARBITRATION_RELEASE_FLAG), ...Object.values(SIM_VERSION_RELEASE_FLAG)])]);
+//  moba-sim.v29（MOBA Modular Feature Recovery，2026-12-05；事前契約 review/modular-feature-recovery/01_盤點與事前契約.md §2）：
+//  一個程式版本，兩組互相獨立的規則集（各自的旗標、各自的驗收）。版本號 v28 保留給 Tactical Director Recovery 的研究候選（NO-GO，未發布），不重用。
+//   · heroRevive 層："off"＝現狀（英雄陣亡不寫 deathAt ⇒ revive-target 技能永遠找不到目標）；"v1"＝陣亡寫 deathAt、自然重生清除、
+//     復活檢查施放距離 rule.range、同一 tick 目標已被復活就不再施放。只在 career.v29／balanceTool.v29（＝v20 的層＋heroRevive）。
+//     正式旗標 mobaHeroReviveV29（預設 OFF；只在 v21 戰術旗標**關閉**時有意義：建在正式規則集 career.v20 上，不連帶任何 v21～v27 戰術）。
+//   · career.v29p／balanceTool.v29p＝v27 的層原樣＋taskCommit "v19push"（推進承諾；沒有 heroRevive）。正式旗標 mobaPushCommitV29
+//     （預設 OFF；只在 V21～V24＋mobaDetMathV26＋mobaTacticExecV27 都開時有意義）。v19push 的層旗標照舊是 mobaTacticExecV24（TD-TAC-79：不改拒絕原因）。
+//  v20～v27 規則集永不加 heroRevive 鍵；v20～v27 物件一個欄位都沒動（setup 雜湊不變）。
+export const HERO_REVIVES = Object.freeze(["off", "v1"]);
+export const DEFAULT_HERO_REVIVE = "off";
+/** 讀取 ruleset 的 heroRevive 層；缺少 ≡ "off"。 */
+export const heroReviveOf = (r) => r?.layers?.heroRevive ?? DEFAULT_HERO_REVIVE;
+export const HERO_REVIVE_RELEASE_FLAG = Object.freeze({ v1: "mobaHeroReviveV29" });
+//  以規則集 id 綁的正式旗標（同一個模擬版本 v29 有兩組規則集，不能用 SIM_VERSION_RELEASE_FLAG）。RS-1：正式規則集必須列它。
+export const RULESET_RELEASE_FLAG = Object.freeze({ "career.v29": "mobaHeroReviveV29", "career.v29p": "mobaPushCommitV29" });
+export const RELEASE_FLAGS = Object.freeze([...new Set([...Object.values(LAYER_RELEASE_FLAG), ...Object.values(MATH_KERNEL_RELEASE_FLAG), ...Object.values(TACTICAL_DIRECTOR_RELEASE_FLAG), ...Object.values(JUNGLE_CAMP_RELEASE_FLAG), ...Object.values(SAFE_ROUTE_RELEASE_FLAG), ...Object.values(TASK_ARBITRATION_RELEASE_FLAG), ...Object.values(SIM_VERSION_RELEASE_FLAG), ...Object.values(HERO_REVIVE_RELEASE_FLAG), ...Object.values(RULESET_RELEASE_FLAG)])]);
 const R = (o) => Object.freeze({ version: MATCH_RULESET_VERSION, ...o, layers: Object.freeze({ ...o.layers }), releaseRequirements: Object.freeze([...(o.releaseRequirements ?? [])]) });
 const BASE_RULESETS = Object.freeze({
   "career.v20": R({ rulesetId: "career.v20", kind: "production", simVersion: "moba-sim.v20",
@@ -223,10 +238,23 @@ const v27Of = (base, extraRequirements = []) => R({
   layers: { ...base.layers },
   releaseRequirements: [...base.releaseRequirements, ...extraRequirements],
 });
-export const MATCH_RULESETS = Object.freeze({
+const RULESETS_TO_V27 = Object.freeze({
   ...RULESETS_TO_V26,
   "career.v27": v27Of(RULESETS_TO_V26["career.v26"], [SIM_VERSION_RELEASE_FLAG["moba-sim.v27"]]),
   "balanceTool.v27": v27Of(RULESETS_TO_V26["balanceTool.v26"]),
+});
+//  moba-sim.v29（見上方 HERO_REVIVES 的說明）：兩組規則集都從既有物件逐欄衍生，只多各自的一個層值。
+const v29Of = (base, id, layers, extraRequirements = []) => R({
+  ...base, rulesetId: id, simVersion: "moba-sim.v29",
+  layers: { ...base.layers, ...layers },
+  releaseRequirements: [...base.releaseRequirements, ...extraRequirements],
+});
+export const MATCH_RULESETS = Object.freeze({
+  ...RULESETS_TO_V27,
+  "career.v29": v29Of(BASE_RULESETS["career.v20"], "career.v29", { heroRevive: "v1" }, [HERO_REVIVE_RELEASE_FLAG.v1]),
+  "balanceTool.v29": v29Of(BASE_RULESETS["balanceTool.v20"], "balanceTool.v29", { heroRevive: "v1" }),
+  "career.v29p": v29Of(RULESETS_TO_V27["career.v27"], "career.v29p", { taskCommit: "v19push" }, [RULESET_RELEASE_FLAG["career.v29p"]]),
+  "balanceTool.v29p": v29Of(RULESETS_TO_V27["balanceTool.v27"], "balanceTool.v29p", { taskCommit: "v19push" }),
 });
 export const rulesetById = (id) => MATCH_RULESETS[id] ?? null;
 //  戰術輸入的種類（Phase 3a T9）：每個 ruleset 接受哪幾種 `setup.tactic.<side>.kind`。
@@ -252,6 +280,10 @@ export const TACTIC_KINDS_BY_RULESET = Object.freeze({
   "balanceTool.v26": Object.freeze(["legacy", "std", "binding"]),
   "career.v27": Object.freeze(["legacy", "std", "binding"]),
   "balanceTool.v27": Object.freeze(["legacy", "std", "binding"]),
+  "career.v29": Object.freeze(["legacy", "std", "binding"]),
+  "balanceTool.v29": Object.freeze(["legacy", "std", "binding"]),
+  "career.v29p": Object.freeze(["legacy", "std", "binding"]),
+  "balanceTool.v29p": Object.freeze(["legacy", "std", "binding"]),
   //  T16：Challenge 雙方仍是快照裡選定的靜態模板（legacy）；不收 binding（自訂每時期戰術屬 3c）。
   "challenge.v21": Object.freeze(["legacy", "std"]),
 });
@@ -278,7 +310,11 @@ export function resolveRulesetForMode({ mode, flags }) {
   //  moba-sim.v27 後繼候選：mobaTacticExecV27 只在 V21～V24＋mobaDetMathV26 都開時有意義（career.v27）；其他任何組合與之前逐字相同
   //  （例如只開 V27 ⇒ career.v20；V21～V24＋V25＋V27、沒有 V26 ⇒ career.v25）。
   const tacticExec = route && on("mobaTacticExecV24");
-  const base = MATCH_RULESETS[director ? (jungle ? (route ? (tacticExec ? (on("mobaDetMathV26") ? (on("mobaTacticExecV27") ? "career.v27" : "career.v26") : on("mobaDetMathV25") ? "career.v25" : "career.v24") : "career.v23") : "career.v22") : "career.v21") : "career.v20"];
+  //  moba-sim.v29（Modular Feature Recovery）：兩個獨立分支，其他任何組合與之前逐字相同。
+  //   · mobaHeroReviveV29 只在 v21 旗標**關閉**時有意義（career.v29＝career.v20＋heroRevive）；v21 開著 ⇒ 照舊走 v21～v27 鏈，不帶復活。
+  //   · mobaPushCommitV29 只在 V21～V24＋V26＋V27 都開時有意義（career.v29p＝career.v27＋taskCommit v19push）。
+  const full27 = tacticExec && on("mobaDetMathV26") && on("mobaTacticExecV27");
+  const base = MATCH_RULESETS[director ? (jungle ? (route ? (tacticExec ? (on("mobaDetMathV26") ? (on("mobaTacticExecV27") ? (full27 && on("mobaPushCommitV29") ? "career.v29p" : "career.v27") : "career.v26") : on("mobaDetMathV25") ? "career.v25" : "career.v24") : "career.v23") : "career.v22") : "career.v21") : (on("mobaHeroReviveV29") ? "career.v29" : "career.v20")];
   const skills = on("heroSkillsV1");
   const newLayers = { ...base.layers, heroSkills: skills, heroPassives: skills, heroPowerCurve: skills,
     battleTalents: skills && on("heroBattleTalentsV1"), items: on("itemsV1") };
@@ -296,6 +332,10 @@ export function resolveRulesetForMode({ mode, flags }) {
   if (director && newLayers.mathKernel && MATH_KERNEL_RELEASE_FLAG[newLayers.mathKernel]) newReqs.push(MATH_KERNEL_RELEASE_FLAG[newLayers.mathKernel]);
   //  v27：正式旗標綁在模擬版本上（SIM_VERSION_RELEASE_FLAG）；只有 career.v27 有這一項 ⇒ v20～v26 的輸出逐字不變。
   if (director && SIM_VERSION_RELEASE_FLAG[base.simVersion]) newReqs.push(SIM_VERSION_RELEASE_FLAG[base.simVersion]);
+  //  v29：career.v29p 建在 v27 上 ⇒ 列 v27 的旗標＋自己的旗標；career.v29 列復活旗標。v20～v27 不走這兩行（輸出逐字不變）。
+  if (director && base.rulesetId === "career.v29p") newReqs.push(SIM_VERSION_RELEASE_FLAG["moba-sim.v27"]);
+  if (newLayers.heroRevive && HERO_REVIVE_RELEASE_FLAG[newLayers.heroRevive]) newReqs.push(HERO_REVIVE_RELEASE_FLAG[newLayers.heroRevive]);
+  if (RULESET_RELEASE_FLAG[base.rulesetId] && !newReqs.includes(RULESET_RELEASE_FLAG[base.rulesetId])) newReqs.push(RULESET_RELEASE_FLAG[base.rulesetId]);
 
   return R({ ...base, layers: newLayers, releaseRequirements: newReqs });
 }
@@ -328,6 +368,8 @@ export function validateRuleset(r) {
   if (r?.layers && "taskCommit" in r.layers && !TASK_COMMITS.includes(r.layers.taskCommit)) errors.push("taskCommit");
   if (r?.layers && "tacticExec" in r.layers && !TACTIC_EXECS.includes(r.layers.tacticExec)) errors.push("tacticExec");
   if (r?.layers && "mathKernel" in r.layers && !MATH_KERNELS.includes(r.layers.mathKernel)) errors.push("mathKernel");
+  //  moba-sim.v29：可選層 heroRevive（缺少 ≡ off）。
+  if (r?.layers && "heroRevive" in r.layers && !HERO_REVIVES.includes(r.layers.heroRevive)) errors.push("heroRevive");
   //  Phase 3a-B 第一階段：可選層 templateBalance——有這個鍵就必須是已登錄的修正表 id（缺少 ≡ 出貨版模板）。
   if (r?.layers && "templateBalance" in r.layers && !TEMPLATE_BALANCES.includes(r.layers.templateBalance)) errors.push("templateBalance");
 
@@ -380,6 +422,14 @@ export function validateRuleset(r) {
       const flag = MATH_KERNEL_RELEASE_FLAG[mk];
       if (!flag || !r.releaseRequirements?.includes(flag)) errors.push(`mathKernel ${mk} requires ${flag ?? "a release flag"}`);
     }
+    //  v29：heroRevive 非 off ⇒ 必須列層旗標；規則集 id 綁了旗標 ⇒ 必須列（v20～v27 沒有項目 ⇒ 不影響）。
+    const hr = heroReviveOf(r);
+    if (hr !== DEFAULT_HERO_REVIVE && HERO_REVIVES.includes(hr)) {
+      const flag = HERO_REVIVE_RELEASE_FLAG[hr];
+      if (!flag || !r.releaseRequirements?.includes(flag)) errors.push(`heroRevive ${hr} requires ${flag ?? "a release flag"}`);
+    }
+    const rf = Object.prototype.hasOwnProperty.call(RULESET_RELEASE_FLAG, String(r?.rulesetId)) ? RULESET_RELEASE_FLAG[r.rulesetId] : null;
+    if (rf && !r.releaseRequirements?.includes(rf)) errors.push(`ruleset ${r.rulesetId} requires ${rf}`);
     //  v27：simVersion 綁了正式旗標的正式規則集必須列它（v20～v26 沒有項目 ⇒ 不影響）。
     const svf = Object.prototype.hasOwnProperty.call(SIM_VERSION_RELEASE_FLAG, String(r?.simVersion)) ? SIM_VERSION_RELEASE_FLAG[r.simVersion] : null;
     if (svf && !r.releaseRequirements?.includes(svf)) errors.push(`simVersion ${r.simVersion} requires ${svf}`);

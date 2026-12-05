@@ -143,6 +143,8 @@ export class LogicEngine {
   static SUPPORTS_TACTIC_EXEC = true;
   //  moba-sim.v25 候選（C1）：configureMathKernel 認得 mathKernel "det.v1"；組裝器以此做能力檢查。
   static SUPPORTS_MATH_KERNEL = true;
+  //  moba-sim.v29（Modular Feature Recovery）：configureMatch 認得 `heroRevive`（v1）；組裝器以此做能力檢查。
+  static SUPPORTS_HERO_REVIVE = true;
   //  C3-1 laneFrame（TD-3A-23 §2.4-9）：這個引擎的 configureMatch 認得 `laneFrame` 並原樣交給 Director（轉換在 Director）。
   //  組裝器以此做能力檢查：規則集要求 teamRelative、引擎卻沒有宣告 ⇒ deps_missing（ESMO_BALANCE_ROOT 跨樹 A/B 不得默默照對調跑）。
   static SUPPORTS_LANE_FRAME = true;
@@ -452,7 +454,7 @@ export class LogicEngine {
   _asin(x) { return this._detMath ? detAsin(x) : Math.asin(x); }
   _powInt(x, n) { return this._detMath ? detPowInt(x, n) : x ** n; }
 
-  configureMatch({ blue = null, red = null, meta = null, identity = null, phases = null, laneFrame = null, jungleCamp = null, invasion = null, safeRoute = null, taskArbitration = null, taskCommit = null, tacticExec = null } = {}) {
+  configureMatch({ blue = null, red = null, meta = null, identity = null, phases = null, laneFrame = null, jungleCamp = null, invasion = null, safeRoute = null, taskArbitration = null, taskCommit = null, tacticExec = null, heroRevive = null } = {}) {
     if (this._simKernel?.det && currentSimKernel() !== this._simKernel) return withSimKernel(this._simKernel, () => this.configureMatch(...arguments));   // C2 det.v2
     if (!blue && !red) return;
     this.tacticOn = true;
@@ -555,6 +557,8 @@ export class LogicEngine {
       this._tac[side] = st;
     }
     if (this._tacExecV24) this.tacExec = createTacticExecState(this);
+    //  moba-sim.v29 heroRevive v1：只在組裝器傳了這個鍵時才建立欄位 ⇒ v20～v27 的引擎連鍵都不會多（stateDigest 走所有可列舉欄位）。
+    if (heroRevive === "v1") { this._reviveV29 = true; for (const p of this.players) p.deathAt = null; }
   }
   /**
    * 團戰參與率：依 hot 是否為龍/巴龍坑取對應 knob（原固定 0.6）。
@@ -2242,9 +2246,11 @@ export class LogicEngine {
           continue;
         }
         if (rule.mechanic === 'revive-target') {
-          const ally = this.players.filter((q) => q.dead && q.side === p.side && q.deathAt != null
+          let ally = this.players.filter((q) => q.dead && q.side === p.side && q.deathAt != null
             && this.t - q.deathAt <= rule.reviveWindow)
             .sort((a, b) => b.deathAt - a.deathAt || a.id.localeCompare(b.id))[0];
+          //  v29 heroRevive v1：施放距離＝rule.range（施放者到陣亡位置）；缺 range ⇒ 設定錯誤，不施放。
+          if (ally && this._reviveV29 && !(Number.isFinite(rule.range) && dist(p.pos, ally.pos) <= rule.range)) ally = null;
           if (ally) casts.push({ p, foe: ally, rule, slot, from: { ...p.pos }, target: { ...ally.pos },
             ux: 0, uy: 0, nearest: dist(p.pos, ally.pos) });
           continue;
@@ -2378,6 +2384,8 @@ export class LogicEngine {
     for (const c of casts) {
       const { p, foe, rule, slot, from, target, ux, uy, nearest } = c;
       if (p.dead || castThisTick.has(p.id)) continue;
+      //  v29 heroRevive v1：同一 tick 另一位施放者已經把目標救回來 ⇒ 這一次不施放（不進冷卻、不重設目標的血量與冷卻）。
+      if (this._reviveV29 && rule.mechanic === 'revive-target' && !foe?.dead) continue;
       //  Tactical AI Phase 1（v19）P0-2：大招保留——R 不再「冷卻好就放」。
       if (slot === 'R' && this.rules.ultHoldV19 && this._ultHoldV19(c)) continue;
       castThisTick.add(p.id);
@@ -5545,6 +5553,7 @@ export class LogicEngine {
       ? R.respawnBase + Math.min(this.t / R.respawnScaleT, R.respawnCap)
       : 6 + Math.min(this.t / 30, 20);
     foe.hp = 0;
+    if (this._reviveV29) foe.deathAt = this.t;   // v29 heroRevive v1：復活技能（revive-target）需要陣亡時間；v20～v27 不寫
     if (p.side === "blue") this.bK++; else this.rK++;
     p.k += 1; foe.d += 1; // Sprint04：個人統計（附加）
     // Milestone F：這一死算在哪一場團戰頭上（勝負判定的唯一輸入）。
@@ -7103,6 +7112,7 @@ export class LogicEngine {
         p.respawn -= dt;
         if (p.respawn <= 0) {
           p.dead = false; p.hp = p.maxHp; p.retreating = false; p.retreatDeep = false; p.hitBy.clear();
+          if (this._reviveV29) p.deathAt = null;   // v29 heroRevive v1：自然重生清除死亡時間
           const f = FOUNTAIN[p.side]; this._navTeleport(p, f); p.state = "回防";   // H.2：重生點投影到可走區
           if (this.itemsOn) this.items.shopWindow(p, "respawn", this.t, (q) => this._applyMatchLevel(q));
           // S29B1（v3）：復活鎖——RETURN 期間不得參團/追擊，必須先走回戰線

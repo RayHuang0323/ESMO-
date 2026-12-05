@@ -146,6 +146,27 @@ export const FEATURE_FLAGS = Object.freeze({
    * 只有 Owner 能決定打開。
    */
   mobaTacticExecV27: false,
+  /**
+   * moba-sim.v29 A（MOBA Modular Feature Recovery，事前契約 review/modular-feature-recovery/01_盤點與事前契約.md，2026-12-05）：
+   * 復活技能核心修正（heroRevive v1：陣亡寫 deathAt、復活檢查施放距離、同 tick 不重複復活），建在正式規則集 career.v20 上（career.v29）。
+   * **未核准發布，預設關閉。只在 mobaTacticalDirectorV21 關閉時生效**（v21～v27 戰術鏈不帶復活）。只有 Owner 能決定打開。
+   */
+  mobaHeroReviveV29: false,
+  /**
+   * B（同一契約）：賽後「團隊決策回顧」＝只讀的觀測器（不是規則集層、不進 setup 雜湊、引擎上是不可列舉的欄位 ⇒ stateDigest 不變）。
+   * 記錄打野的出發、接戰、逾時與野區事件，結算畫面顯示回顧與教練說明。**未核准發布，預設關閉。** 只有 Owner 能決定打開。
+   */
+  mobaTeamReviewV29: false,
+  /**
+   * C（同一契約）：推進承諾 taskCommit v19push，建在 career.v27 上（career.v29p，沒有復活）。
+   * **未核准發布，預設關閉。只在 V21～V24、mobaDetMathV26、mobaTacticExecV27 都開時生效。** 只有 Owner 能決定打開。
+   */
+  mobaPushCommitV29: false,
+  /**
+   * D（同一契約）：戰術頁的「AI 教練」賽前建議（coachAdvice.v1：陣容適性排名、選手定位、對手預計戰術、戰術說明）。
+   * 純畫面，不改任何戰術或引擎值、不進 setup 雜湊。**未核准發布，預設關閉。** 只有 Owner 能決定打開。
+   */
+  mobaCoachAdviceV29: false,
 });
 
 /** 單一查詢出口（呼叫端不直接讀物件，日後要改成遠端旗標也只動這裡）。 */
