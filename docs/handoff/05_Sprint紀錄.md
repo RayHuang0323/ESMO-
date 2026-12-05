@@ -27597,3 +27597,43 @@ Owner 指派：Codex 正在做 MOBA 技能優化與 100 位英雄 3D 模型，�
 **沒有動**：MOBA 技能、VFX、英雄模型、Codex 的任何 worktree 或分支；正式旗標；其他 CS 畫面。
 
 **未做**：真機；push、deploy、merge main（等 Owner）。
+
+### 2026-12-05　補記：新候選的 Release Gate 結果
+
+- 新候選 `95dc8e643fa4e7a69e50337353b81c5fcea8042f`（CS 320px 修正）上，11 個必要 gate 集中跑一次，全部 PASS，沒有重跑。`coaching_browser` 47/47。
+- Readiness：GO，阻擋 0 項。詳見 `review/foundation-recovery/07_整合候選與Release_Readiness.md` §8。
+- 本補記所在的純文件 commit 用 docs-carry 沿用收據。沒有 push、deploy，停在 Owner Review。
+
+## 2026-12-05　MOBA Tactical Director Recovery（本機完成，NO-GO，等 Owner Review）
+
+分支 `feature/moba-tactical-director-recovery`（worktree `D:\OneDrive\文件\GitHub\ESMO\.sprints\moba-tactical-director-recovery`），基底 main `95dc8e64`（Foundation 已正式發布）。F0 凍結點 `dd09f79b`。沒有 push、沒有 deploy、正式旗標 `mobaTeamDecisionV28` 預設關閉。
+
+**完成**
+- Phase 1：盤點與事前契約 r3（`review/tactical-director-recovery/01_盤點.md`、`02_事前契約.md`）。
+- Phase 2：moba-sim.v28 候選＝v27＋推進承諾 `v19push`＋復活修正 `heroRevive v1`＋團隊決策只記錄 `obs.v1`。指紋 `0afa0e0922fd1566`；v27 凍結於 95dc8e64（`91cef71dfc621472`，由 git 物件重算核對），並另錄 v27 逐 tick golden（19/19）。
+- td.v1（共同價值基準，TD-TAC-70）：開發兩輪後依 S-2 判 NOT_ELIGIBLE。每次 gank 的品質翻倍，但出發次數只剩 32%，整場效益沒有改善。研究狀態保存在本機 commit `33644f3b`，任何規則集都不啟用它。
+- Phase 3：結算畫面新增「團隊決策回顧」與教練說明，資料來自引擎的真實事件（obs.v1），不改變比賽（OBS_EQ 0；M9 逐 tick 相同）。戰術書維持現狀：D 類三個維度都沒有證實。
+- Phase 4：Codex 回報的 revive `deathAt` 根因已修（陣亡時沒寫 deathAt）。共用的技能／死亡／復活／Replay 契約與 Codex 交接文件在 `review/tactical-director-recovery/04_Codex交接_技能死亡復活契約.md`。沒有動 Codex 工作區。
+- Phase 5：
+  - F1 正式量測一次，10,770 場，0 錯誤。
+  - F2 不得回歸一次，單線。
+  - 結案報告：`review/tactical-director-recovery/06_結案報告.html`。
+
+**結果**
+- F1：
+  - P1 前後乒乓 −63%（IMPROVED）。
+  - G1、G3～G7 全部不劣；OBS_EQ 0、L1 0；復活每場施放 1.34 次（關閉時 0）。
+  - **G10 = 2（必須 0）⇒ NOT ELIGIBLE、NO-GO**（S-4）。
+  - 診斷：那兩個 tick 都是「承諾被記錄、從未套用」，量測定義比契約寬。但量測程式在 F0 就凍結了，判定照實維持 FAIL。
+- F2：
+  - build、v28 組 10/10、v20～v27 golden 與隔離、存檔與 Replay 8/8、verify active 7/7、regress／regress2、瀏覽器 7/7（v28 預覽桌機與 390px、正式 build 旗標關）全部通過。
+  - **新紅燈**：
+    - `tactical_director_3c` C5：v28 原始碼違反 G-AC2，`_tidOf` 的結果直接當參數傳出。
+    - 寫死版本的 Gate 有 4 支：`layer_isolation_v24`、`c1_isolation`、`c2_isolation`、`tdtac68_accept`。
+  - 依 S-5，候選 NO-GO，不改 src。
+  - `tactic_replication_3a` 在 95dc8e64 上就是 50/53，屬既有紅燈。
+  - 四引擎 NOT_RUN：工具寫死 v26。
+
+**未完成／不做**：正式啟用（本輪一律 NO-GO）；C5 修正（要改 src，等 Owner）；G10 重新定義（要重新登記、用新的正式 seeds）；四引擎。
+
+**已知風險**：見 `docs/09_技術債務清單.md` 2026-12-05 TDR 節（TD-TAC-75～79、TD-77～80）。

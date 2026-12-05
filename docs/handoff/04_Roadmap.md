@@ -3217,3 +3217,21 @@ Sprint 2A Recovery 以 NOT_ELIGIBLE 結案（`review/sprint2a-recovery/07_結案
 2. Codex Product Experience 在新的 main 上 rebase：6 份交接文件兩邊的節都保留，然後依 `02_Codex交叉核對.md` §3 重驗。
 3. Codex 整合後，才開下一個效能輪：先 TD-TAC-73（去掉重複的地形建造 → Web Worker），並重新量 F″ 的瀏覽器矩陣。
 4. 戰術研究、Sprint 2B、C3 繼續暫緩。
+
+## 2026-12-05　Tactical Director Recovery 之後的順序（建議，待 Owner 核准）
+
+v28 戰術候選 NO-GO（G10 FAIL＋F2 的 G-AC2 C5）。正式啟用仍受 v26 效能、v27 PB-2 等繼承阻擋。建議順序：
+
+1. **Owner 決定 G10 與 C5**（`review/tactical-director-recovery/06_結案報告.html` §6）。若核准：
+   - 先修 C5（一行、新指紋）；
+   - 把 G10 重新定義為「只算真的套用」並重新登記；
+   - 在新的正式 seeds 上只重量 G 類與 K 類；
+   - 再跑一次 F2。
+2. 要不要把**復活修正**與**賽後團隊決策回顧**拆成獨立候選、不含 v19push。這兩項在 F1／F2 都沒有問題，只是綁在 v28 上。
+3. 工具債（不動 src）：
+   - 寫死版本的 Gate 改成通用寫法（TD-77）；
+   - 登記 `tactic_replication_3a` 為已知紅（TD-78）；
+   - 四引擎工具可指定版本（TD-79）。
+   - 依本輪規則不擴大 Release Engineering 工具，要等 Owner 排。
+4. td.v1：擱置。要重做的話，另寫契約，重新設計估值模型（離開野區的成本與 gank 收益的比例）。
+5. 不變：不開 C3、不開第四輪入侵研究、不開 Sprint 2B，等 Owner 指示。
