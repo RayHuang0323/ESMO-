@@ -27637,3 +27637,38 @@ Owner 指派：Codex 正在做 MOBA 技能優化與 100 位英雄 3D 模型，�
 **未完成／不做**：正式啟用（本輪一律 NO-GO）；C5 修正（要改 src，等 Owner）；G10 重新定義（要重新登記、用新的正式 seeds）；四引擎。
 
 **已知風險**：見 `docs/09_技術債務清單.md` 2026-12-05 TDR 節（TD-TAC-75～79、TD-77～80）。
+
+## 2026-12-06　MOBA Modular Feature Recovery（本機完成，等 Owner Review）
+
+分支 `feature/moba-modular-feature-recovery`（worktree `D:\OneDrive\文件\GitHub\ESMO\.sprints\moba-modular-feature-recovery`），起點 a5fdf11e（最新 origin/main＋Foundation／TDR 文件）。F0 凍結點 `227ff032`。沒有 push、沒有 deploy，四個新旗標全部預設關閉。TDR 的 57994c3d、dd09f79b、33644f3b 與證據原樣保留。
+
+把 TDR 綁在 v28 一起的功能拆成獨立候選，各自版本、各自證據、各自判定。程式版本 `moba-sim.v29`（指紋 efc881e6d247816f）；v28 保留給 TDR 研究候選，不重用。
+
+**各線判定**
+
+| 線 | 內容 | 判定 | 可發布？ |
+|---|---|---|---|
+| A 復活 | career.v29＝**正式 v20**＋heroRevive v1（旗標 `mobaHeroReviveV29`） | **部分成立**：兩位英雄個別都會施放（聖光 1.30、時光 1.04 次／場），不變量 0、決定性 10/10、存檔／Replay 通過；**紅藍公平 K4 未判定**（事前降為只報告） | 技術上可隨旗標發布；建議等 Owner 決定冷卻／狀態選項與 K4 加量 |
+| B 賽後團隊決策回顧 | teamReview.v1 唯讀觀測器（旗標 `mobaTeamReviewV29`） | **GO 候選**：不改比賽（OBS_EQ 35/35，含正式 v20 ×20）、存檔最大 1,691 B、結算冪等、Replay、桌機＋390px 實測 | 是（旗標關閉中，等 Owner） |
+| C 推進承諾 | career.v29p＝v27＋taskCommit v19push（旗標 `mobaPushCommitV29`） | **ELIGIBLE**：乒乓降到 0.385 倍；G3～G7 不劣；G10 真正覆寫 0 | **否**：建在未發布的 v21～v27 鏈上 |
+| D AI 教練 | coachAdvice.v1 呈現層（旗標 `mobaCoachAdviceV29`） | **GO 候選**：用正式 8 張戰術卡同一公式，不估勝率、不宣稱克制；桌機＋390px 實測 | 是（旗標關閉中，等 Owner） |
+| E 工程收尾 | 寫死版本 Gate、TD-78 登記、四引擎工具參數、秒級 Gate 先跑、移除 v27 worktree | **完成** | — |
+
+**完成**
+- A：TDR 的復活修正移植到正式規則集（v20），沒有用 v21～v28。新增同 tick 防重（兩位復活者救同一人時第二位不施放），含陰性對照。開發時 K2＝125 是量測工具錯（同 tick 陣亡、技能等級放大的射程），引擎沒有錯，F0 前修好。
+- K3（冷卻重置與狀態殘留）只量測、提建議，沒有改任何數值：`review/modular-feature-recovery/03_Codex交接_技能死亡復活契約_v29.md` §5。
+- B：「戰術執行」與「團隊決策回顧」共用同一張計數名稱表；對手戰術顯示實際名稱。
+- C：G10 重新定義為建立／記錄／套用／真正覆寫。TDR 的原始失敗 tick 重播＝「建立、從未套用」；陰性對照突變引擎抓到 6 次／1 次。td.v1 維持 NOT_ELIGIBLE。
+- D：確認 coachAdviceV28 從未交付（57994c3d 的 src 沒有這個名稱，只出現在 TDR 兩份契約文件）。
+- E：8 處寫死版本的 Gate 改成「登記的 v27 後繼＋字面釘死歷史值」，不自我驗證；`tactic_replication_3a` 50/53 正式登記為 TD-78；四引擎工具接受 `--version`／`--fingerprint`／`--ruleset`；F0 前先跑完 10 段秒級 Gate；移除兩個暫時 worktree（先拆 junction，共用 node_modules 數量不變）。
+- F1 正式量測一次：10,552 場、0 錯誤（2026-12-05 19:12～23:31）。F2 不得回歸一次，單線（23:32～02:30）。
+
+**F2**：build ✓；v29 組 16/16；歷史組 13/13（TDR 時紅的 layer_isolation_v24、c1_isolation、c2_isolation、tdtac68 全綠；layer_isolation_v21 30/30，runner 因格式標 FAIL＝TD-83）；存檔／Replay 8/8；verify active 7/7、moba 18/19（唯一紅＝TD-78）、v21a、flow09、dash10 ✓；瀏覽器 7/7（兩支 v29 流程第一次因**我寫的量測腳本**引號錯誤中斷，修腳本後重跑 15/15）；已知紅 3/5、5/6、36/37、50/53 與登記相同。
+
+**四引擎（E3）**：見 `review/modular-feature-recovery/02_執行紀錄.md` §10。
+
+**未完成／不做**：K4 加量（需 Owner 同意，約 6,000 場、2.5 小時）；冷卻／狀態殘留改版；正式旗標；push／deploy；C3、新入侵研究、Sprint 2B；歷史 Golden 不動。
+
+**未經瀏覽器實測**：只開 B／D 旗標、不開 A 的組合（瀏覽器流程是三個一起開）；Firefox／WebKit 的 UI；真實手機。
+
+**證據**：`review/modular-feature-recovery/`（01 契約、02 執行紀錄、03 Codex 交接、06 結案報告 HTML、evidence/）；原始輸出 `C:\Users\ifikn\esmo-measure\mfr\`。

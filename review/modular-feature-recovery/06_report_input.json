@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-06",
+  "sha": { "f0": "227ff032", "final": "（包含本報告的 commit，見 git log）" },
+  "lines": [
+    { "k": "A 復活修正（正式 v20＋heroRevive）", "verdict": "PARTIAL", "verdictText": "部分成立", "d": "兩位英雄個別都會放（聖光 1.30、時光 1.04 次／場），不變量 0；紅藍公平 K4 未判定" },
+    { "k": "B 賽後團隊決策回顧", "verdict": "GO", "verdictText": "GO 候選", "d": "不改比賽（OBS_EQ 35/35），存檔 ≤1.7 KB，桌機＋390px 實測 15/15；旗標關閉中" },
+    { "k": "C 推進承諾（v27＋v19push）", "verdict": "ELIGIBLE", "verdictText": "ELIGIBLE", "d": "乒乓降到 0.385 倍，G3～G7 不劣，G10 真正覆寫 0；建在未發布的 v27 鏈上 ⇒ 不可發布" },
+    { "k": "D AI 教練", "verdict": "GO", "verdictText": "GO 候選", "d": "正式 8 張卡同一公式，不估勝率；桌機＋390px 實測；旗標關閉中" },
+    { "k": "E 工程收尾", "verdict": "DONE", "verdictText": "完成", "d": "寫死版本 Gate 已修且 F2 全綠；TD-78 登記；四引擎工具可指定版本" }
+  ],
+  "summary": "TDR 綁在一起的四件事拆開後各自判定：回顧（B）與 AI 教練（D）不改比賽、實測通過，是可以單獨開旗標發布的候選；復活修正（A）讓聖光復活與時光回溯真的會施放，不變量 0，但紅藍公平在事前上限的樣本下量不清楚，而且復活會連帶清掉被復活者的大招冷卻，這兩件事要 Owner 決定；推進承諾（C）的 Gate 全過、G10 為 0，但它建在未發布的 v27 鏈上，只有研究價值。F2 不得回歸全綠（只剩既有紅燈），TDR 時的 4 支紅 Gate 也修好了。",
+  "improvements": [
+    "賽後結算多一塊「團隊決策回顧」：這場 Gank 出發幾次、抵達並接戰幾次、打野先陣亡、清自家／對方野區幾次，數字都是引擎記到的真實事件，再加一句教練說明（不提勝率）。",
+    "「戰術執行」與「團隊決策回顧」用同一套名稱；對手戰術顯示對方實際用的戰術，不再一律寫「標準（預設）」。",
+    "戰術頁多一塊「AI 教練」：依目前主力的真實能力排出陣容適性前三名、標出選手定位、預告賽後會統計哪些執行項目。卡面上的適性分數和教練用的是同一個公式。",
+    "聖光（R 聖光復活）與時光（E 時光回溯）的復活技能真的會施放了：正式版每一場都是 0 次，修正後每場約 1～1.3 次。"
+  ],
+  "judge": { "f1": "review/modular-feature-recovery/evidence/f1/f1_judge.json" },
+  "heroNames": { "shengguang": "聖光（R 聖光復活）", "shiguang": "時光（E 時光回溯）" },
+  "gateNotes": {
+    "P1": "線上↔推進的來回切換（每英雄分鐘），越低越好；門檻 ≤ 0.75 倍",
+    "G3": "節奏（場時長差，分鐘），上界 < +1.5",
+    "G4": "結束率，下界 > −1pp",
+    "G5": "擊殺數比，±5%",
+    "G6": "藍方勝率差，±6pp",
+    "G7": "真實 Career 的紅藍偏差（crb），上界 < +4pp；正式反推需要 1,504 seeds > 計畫 1,256，判定不變（CI 已在門檻內）",
+    "G10": "真正覆寫（入侵承諾被推進承諾蓋掉並套用），必須 0",
+    "G10_ledger": "觀測器與引擎帳不一致，必須 0",
+    "G10_report": "入侵中建立承諾（只報告）",
+    "G10_old": "TDR 舊定義（只報告）：新 seeds 上也是 0",
+    "K1-D": "復活關（v20）施放次數，必須 0",
+    "K2": "不變量：施放時目標未陣亡、同 tick 兩次、超出當下規則的距離或窗口，必須 0",
+    "K1-shengguang": "每場施放，點 ≥ 0.25 且下界 > 0.10",
+    "K1-shiguang": "同上",
+    "K4-shengguang": "紅藍（藍方效果 − 紅方效果），±8pp；事前降為只報告（100 seeds 量不清楚，需要約 372）",
+    "K4-shiguang": "同上（需要約 238）"
+  },
+  "sections": [
+    {
+      "title": "2. 線 A　復活修正（balanceTool.v29 對 balanceTool.v20，每位英雄分開）",
+      "intro": "正式版從來不寫英雄的陣亡時間，所以兩招復活技能永遠找不到目標。v29 只在 heroRevive 層開啟時寫入，並要求施放者到陣亡位置在射程內，同一個 tick 已被救回的目標不會被第二位復活者再救一次（本輪新增，含陰性對照）。每位英雄分開判定，不用合計掩蓋。",
+      "gateGroups": [
+        { "title": "施放與不變量", "ids": ["K1-shengguang", "K1-shiguang", "K1-D", "K2"] },
+        { "title": "紅藍公平與勝率（只報告）", "ids": ["K4-shengguang", "K4-shiguang", "K5-shengguang-blue", "K5-shengguang-red", "K5-shiguang-blue", "K5-shiguang-red"] }
+      ],
+      "k3": true,
+      "after": "K3 顯示：幾乎每次復活都會清掉被復活者的技能冷卻（約 3/4 含大招，1/3 在 10 秒內就放出大招），約 3 成復活當下仍被死前的控制定住。本輪只量測、不改數值。選項：① 維持、② 不重置冷卻、③ 復活時清除負面狀態；建議採 ③，② 屬於玩法定位，要和 ③ 一起開新版本重測（Codex 交接 §5）。真實 Career（career.v29 對 v20）每場施放 1.04～1.36 次，v20 一律 0。"
+    },
+    {
+      "title": "3. 線 C　推進承諾（career.v29p 對 career.v27）",
+      "intro": "G10 依 Owner 指示重新定義為「建立／記錄／套用／真正覆寫」。TDR F1 那兩個 tick 在 dd09f79b 重播是「入侵中建立、從未套用」；故意讓推進覆寫入侵的突變引擎在原始案例抓到 6 次、開發 seeds 抓到 1 次，證明量測抓得到真的覆寫。",
+      "gateGroups": [
+        { "title": "主要與不劣 Gate", "ids": ["P1", "G3", "G4", "G5", "G6", "G7"] },
+        { "title": "G10（重新定義）", "ids": ["G10", "G10_ledger", "G10_report", "G10_old"] }
+      ],
+      "after": "結論 ELIGIBLE。但 career.v29p 建在 v21～v27 鏈上，那條鏈本身還有 v26 效能、v27 PB-2 等阻擋，所以不是可發布候選。td.v1 維持 NOT_ELIGIBLE。"
+    },
+    {
+      "title": "4. 線 B　賽後團隊決策回顧、線 D　AI 教練",
+      "intro": "兩條線都沒有統計 Gate：B 是只讀觀測器，D 是純呈現層。證據是「不改比賽」的逐 tick 對照、存檔大小、結算冪等、Replay 與瀏覽器實測。",
+      "tables": [
+        {
+          "title": "B／D 證據",
+          "head": ["項目", "結果", "判定"],
+          "badgeCol": 2,
+          "rows": [
+            ["B 不改比賽（OBS_EQ：觀測器開／關逐 tick 全狀態相同；career.v20 ×20、v29 ×10、v27 ×5）", "35/35", { "v": "PASS", "t": "通過" }],
+            ["B 存檔增量（每場 teamReview 欄位）", "最大 1,691 B、平均 1,104 B", { "v": "PASS", "t": "通過" }],
+            ["B 結算冪等、Replay、存檔（check_team_review）", "8/8", { "v": "PASS", "t": "通過" }],
+            ["D coachAdviceV28 是否曾交付", "57994c3d 的 src 沒有這個名稱，只在 TDR 兩份契約文件", { "v": "REPORT", "t": "確認未交付" }],
+            ["D 純函式檢查（8 張正式卡、同一公式、不估勝率）", "7/7", { "v": "PASS", "t": "通過" }],
+            ["瀏覽器 v29 預覽桌機（教練、對局、回顧、Replay、切 CS）", "15/15（r2）", { "v": "PASS", "t": "通過" }],
+            ["瀏覽器 v29 預覽 390px", "15/15（r2）", { "v": "PASS", "t": "通過" }],
+            ["瀏覽器正式 build（旗標關：沒有教練、沒有回顧）", "13/13", { "v": "PASS", "t": "通過" }]
+          ]
+        }
+      ],
+      "after": "未經瀏覽器實測：只開 B／D 旗標、不開 A 的組合（流程是三個旗標一起開）；Firefox／WebKit 的 UI；真實手機。"
+    }
+  ],
+  "f2": [
+    { "group": "build", "gate": "npm run build／正式 build／v29 預覽 build", "result": "built in ✓、exit 0 ×3", "verdict": "PASS", "verdictText": "通過" },
+    { "group": "v29", "gate": "16 支（sim_version_gate 109、match_ruleset 75、hero_revive 15、replay 4、coach 7、tdtac68 9、director 97、directive 61、registry 35、match_setup 153、determinism 10、team_review 8、v27_skeleton 23、golden_v27 19、c2/c1 versioned 13/9）", "result": "16/16", "verdict": "PASS", "verdictText": "通過" },
+    { "group": "歷史", "gate": "13 支（含 TDR 時紅的 layer_isolation_v24、c1_isolation、c2_isolation）", "result": "13/13", "verdict": "PASS", "verdictText": "通過", "note": "layer_isolation_v21 是 PASS 30/30，runner 只因格式正則標 FAIL（TD-83）" },
+    { "group": "存檔／Replay", "gate": "8 支（bp9_atomic 1464、bp9_slim 112、save_bundle 86、save_hardening 76、resume_guard 71…）", "result": "8/8", "verdict": "PASS", "verdictText": "通過" },
+    { "group": "verify", "gate": "v21a、active 7 段、flow09、dash10", "result": "全部 PASS", "verdict": "PASS", "verdictText": "通過" },
+    { "group": "verify", "gate": "moba 19 段", "result": "18/19", "verdict": "KNOWN_RED", "verdictText": "既有紅燈", "note": "唯一紅＝tactic_replication_3a（TD-78，main 就是 50/53）；TDR 時紅的 tactical_director_3c、moba_v24_isolation 這次綠" },
+    { "group": "瀏覽器", "gate": "7 支（v29 預覽桌機／390px、正式 build、續玩桌機／手機、exit_flush、戰術格窄容器）", "result": "7/7", "verdict": "PASS", "verdictText": "通過", "note": "兩支 v29 流程第一次因量測腳本引號錯誤中斷（產品沒錯），修腳本後重跑 15/15" },
+    { "group": "已知紅", "gate": "career_golden_v21、challenge_golden_v21、tactic_truth_3a、tactic_replication_3a", "result": "3/5、5/6、36/37、50/53", "verdict": "KNOWN_RED", "verdictText": "與登記相同" },
+    { "group": "四引擎（E3）", "gate": "開發探針 4 項 × Chrome／Firefox／WebKit 對 Node：v26 預設、v29p（det.v2）", "result": "12/12、12/12 IDENTICAL", "verdict": "PASS", "verdictText": "一致", "note": "v29 原生數學 0/12（原生 Math，TD-TAC-63；未做 v20 對照）。正式 80 項四引擎沒有跑（TD-79）" }
+  ],
+  "risks": [
+    "TD-81：復活紅藍公平（K4）在 100 seeds／cell 量不清楚（±8pp 需要約 372／238）；不能宣稱公平通過。",
+    "TD-82：復活會清掉被復活者全部技能冷卻（約 3/4 含大招），且不清死前負面狀態（約 3 成）。不改版本就發布 A 等於把這個強度一起發布。",
+    "v29 語意檔已登記指紋 efc881e6d247816f；再改要重新登記並重跑 golden_v27、c2_versioned_scope、v29_determinism。",
+    "TD-79：本輪四引擎只跑開發探針；正式 80 項四引擎沒有跑。",
+    "TD-83：F2 runner 用格式正則判 PASS，layer_isolation_v21 會被誤標 FAIL。",
+    "Codex 的 hero-combat 工作區仍缺 deathAt；整合時以本分支為單一來源，不要兩邊各修。"
+  ],
+  "decisions": [
+    "B 賽後團隊決策回顧、D AI 教練：要不要開旗標發布？（建議先補一次只開 B／D 的瀏覽器流程）",
+    "A 復活：冷卻重置 ②、狀態殘留 ③ 要不要改？建議採 ③，② 一起考慮；改就開新版本、新 seeds 重測。",
+    "K4 紅藍公平要不要加量（約 372／238 seeds／cell，約 6,000 場、2.5 小時）？",
+    "C 推進承諾：維持研究狀態，或等 v27 鏈可發布再談？"
+  ],
+  "links": [
+    { "label": "事前契約", "path": "D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-modular-feature-recovery\\review\\modular-feature-recovery\\01_盤點與事前契約.md" },
+    { "label": "執行紀錄（含 F1、F2、E3 表）", "path": "D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-modular-feature-recovery\\review\\modular-feature-recovery\\02_執行紀錄.md" },
+    { "label": "Codex 交接：復活契約 v29", "path": "D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-modular-feature-recovery\\review\\modular-feature-recovery\\03_Codex交接_技能死亡復活契約_v29.md" },
+    { "label": "F1 判定（repo 內副本）", "path": "D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-modular-feature-recovery\\review\\modular-feature-recovery\\evidence\\f1\\f1_judge.md" },
+    { "label": "F1／F2／E3 原始輸出", "path": "C:\\Users\\ifikn\\esmo-measure\\mfr\\" },
+    { "label": "瀏覽器截圖（v29 預覽）", "path": "C:\\Users\\ifikn\\esmo-measure\\mfr\\f2\\moba-v29-desktop-r2\\、C:\\Users\\ifikn\\esmo-measure\\mfr\\f2\\moba-v29-390-r2\\" }
+  ]
+}

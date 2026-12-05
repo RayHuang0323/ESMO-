@@ -1,0 +1,298 @@
+{
+ "ruleset": "balanceTool.v29p",
+ "sim": "moba-sim.v29",
+ "fingerprint": "efc881e6d247816f",
+ "node": "v24.18.0",
+ "items": [
+  {
+   "id": "D1",
+   "seed": 142227,
+   "blue": "v2.jungle_invasion",
+   "red": "v2.jungle_invasion"
+  },
+  {
+   "id": "D2",
+   "seed": 153001,
+   "blue": "classic.m2",
+   "red": "classic.m5"
+  },
+  {
+   "id": "D3",
+   "seed": 142243,
+   "blue": "v2.jungle_invasion",
+   "red": "classic.m7"
+  },
+  {
+   "id": "D4",
+   "seed": 146045,
+   "blue": "classic.m7",
+   "red": "v2.jungle_invasion"
+  }
+ ],
+ "results": [
+  {
+   "id": "D1",
+   "seed": 142227,
+   "engine": "chrome",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 2744,
+    "winner": "red",
+    "endT": 1372,
+    "final": "c3d7bdecfc1c57ba"
+   },
+   "engineRun": {
+    "ticks": 2744,
+    "winner": "red",
+    "endT": 1372,
+    "final": "c3d7bdecfc1c57ba"
+   },
+   "ms": 25198
+  },
+  {
+   "id": "D2",
+   "seed": 153001,
+   "engine": "chrome",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 2440,
+    "winner": "blue",
+    "endT": 1220,
+    "final": "deb9d91df94bbb1d"
+   },
+   "engineRun": {
+    "ticks": 2440,
+    "winner": "blue",
+    "endT": 1220,
+    "final": "deb9d91df94bbb1d"
+   },
+   "ms": 18386
+  },
+  {
+   "id": "D3",
+   "seed": 142243,
+   "engine": "chrome",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 1766,
+    "winner": "red",
+    "endT": 883,
+    "final": "d8ba7fb5752421cb"
+   },
+   "engineRun": {
+    "ticks": 1766,
+    "winner": "red",
+    "endT": 883,
+    "final": "d8ba7fb5752421cb"
+   },
+   "ms": 13525
+  },
+  {
+   "id": "D4",
+   "seed": 146045,
+   "engine": "chrome",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 1927,
+    "winner": "red",
+    "endT": 963.5,
+    "final": "c7e85507f54e86dd"
+   },
+   "engineRun": {
+    "ticks": 1927,
+    "winner": "red",
+    "endT": 963.5,
+    "final": "c7e85507f54e86dd"
+   },
+   "ms": 16212
+  },
+  {
+   "id": "D1",
+   "seed": 142227,
+   "engine": "firefox",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 2744,
+    "winner": "red",
+    "endT": 1372,
+    "final": "c3d7bdecfc1c57ba"
+   },
+   "engineRun": {
+    "ticks": 2744,
+    "winner": "red",
+    "endT": 1372,
+    "final": "c3d7bdecfc1c57ba"
+   },
+   "ms": 14974
+  },
+  {
+   "id": "D2",
+   "seed": 153001,
+   "engine": "firefox",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 2440,
+    "winner": "blue",
+    "endT": 1220,
+    "final": "deb9d91df94bbb1d"
+   },
+   "engineRun": {
+    "ticks": 2440,
+    "winner": "blue",
+    "endT": 1220,
+    "final": "deb9d91df94bbb1d"
+   },
+   "ms": 9849
+  },
+  {
+   "id": "D3",
+   "seed": 142243,
+   "engine": "firefox",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 1766,
+    "winner": "red",
+    "endT": 883,
+    "final": "d8ba7fb5752421cb"
+   },
+   "engineRun": {
+    "ticks": 1766,
+    "winner": "red",
+    "endT": 883,
+    "final": "d8ba7fb5752421cb"
+   },
+   "ms": 7464
+  },
+  {
+   "id": "D4",
+   "seed": 146045,
+   "engine": "firefox",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 1927,
+    "winner": "red",
+    "endT": 963.5,
+    "final": "c7e85507f54e86dd"
+   },
+   "engineRun": {
+    "ticks": 1927,
+    "winner": "red",
+    "endT": 963.5,
+    "final": "c7e85507f54e86dd"
+   },
+   "ms": 8160
+  },
+  {
+   "id": "D1",
+   "seed": 142227,
+   "engine": "webkit",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 2744,
+    "winner": "red",
+    "endT": 1372,
+    "final": "c3d7bdecfc1c57ba"
+   },
+   "engineRun": {
+    "ticks": 2744,
+    "winner": "red",
+    "endT": 1372,
+    "final": "c3d7bdecfc1c57ba"
+   },
+   "ms": 14698
+  },
+  {
+   "id": "D2",
+   "seed": 153001,
+   "engine": "webkit",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 2440,
+    "winner": "blue",
+    "endT": 1220,
+    "final": "deb9d91df94bbb1d"
+   },
+   "engineRun": {
+    "ticks": 2440,
+    "winner": "blue",
+    "endT": 1220,
+    "final": "deb9d91df94bbb1d"
+   },
+   "ms": 9614
+  },
+  {
+   "id": "D3",
+   "seed": 142243,
+   "engine": "webkit",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 1766,
+    "winner": "red",
+    "endT": 883,
+    "final": "d8ba7fb5752421cb"
+   },
+   "engineRun": {
+    "ticks": 1766,
+    "winner": "red",
+    "endT": 883,
+    "final": "d8ba7fb5752421cb"
+   },
+   "ms": 7466
+  },
+  {
+   "id": "D4",
+   "seed": 146045,
+   "engine": "webkit",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "bundleSim": "moba-sim.v29",
+   "identical": true,
+   "firstDifferentTick": -1,
+   "node": {
+    "ticks": 1927,
+    "winner": "red",
+    "endT": 963.5,
+    "final": "c7e85507f54e86dd"
+   },
+   "engineRun": {
+    "ticks": 1927,
+    "winner": "red",
+    "endT": 963.5,
+    "final": "c7e85507f54e86dd"
+   },
+   "ms": 9343
+  }
+ ]
+}

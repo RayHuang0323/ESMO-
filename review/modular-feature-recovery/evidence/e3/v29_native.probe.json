@@ -1,0 +1,734 @@
+{
+ "ruleset": "balanceTool.v29",
+ "sim": "moba-sim.v29",
+ "fingerprint": "efc881e6d247816f",
+ "node": "v24.18.0",
+ "items": [
+  {
+   "id": "D1",
+   "seed": 142227,
+   "blue": "v2.jungle_invasion",
+   "red": "v2.jungle_invasion"
+  },
+  {
+   "id": "D2",
+   "seed": 153001,
+   "blue": "classic.m2",
+   "red": "classic.m5"
+  },
+  {
+   "id": "D3",
+   "seed": 142243,
+   "blue": "v2.jungle_invasion",
+   "red": "classic.m7"
+  },
+  {
+   "id": "D4",
+   "seed": 146045,
+   "blue": "classic.m7",
+   "red": "v2.jungle_invasion"
+  }
+ ],
+ "results": [
+  {
+   "id": "D1",
+   "seed": 142227,
+   "engine": "chrome",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 682,
+   "node": {
+    "ticks": 1803,
+    "winner": "blue",
+    "endT": 901.5,
+    "final": "1ca848ede5d6fafb"
+   },
+   "engineRun": {
+    "ticks": 1803,
+    "winner": "blue",
+    "endT": 901.5,
+    "final": "1ca848ede5d6fafb"
+   },
+   "ms": 24200,
+   "differingLeaves": 4,
+   "firstLeaves": [
+    {
+     "path": "e.neutrals.list[3].pos.x",
+     "node": "101.89351526790536",
+     "engine": "101.89351526790534"
+    },
+    {
+     "path": "e.neutrals.list[3].members[0].pos.x",
+     "node": "104.09351526790536",
+     "engine": "104.09351526790535"
+    },
+    {
+     "path": "e.neutrals.list[3].members[1].pos.x",
+     "node": "99.69351526790535",
+     "engine": "99.69351526790534"
+    },
+    {
+     "path": "e.neutrals.list[3].members[2].pos.x",
+     "node": "99.69351526790535",
+     "engine": "99.69351526790534"
+    }
+   ]
+  },
+  {
+   "id": "D2",
+   "seed": 153001,
+   "engine": "chrome",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 682,
+   "node": {
+    "ticks": 1590,
+    "winner": "red",
+    "endT": 795,
+    "final": "6562d9ea4e2d81b6"
+   },
+   "engineRun": {
+    "ticks": 1590,
+    "winner": "red",
+    "endT": 795,
+    "final": "6562d9ea4e2d81b6"
+   },
+   "ms": 15714,
+   "differingLeaves": 4,
+   "firstLeaves": [
+    {
+     "path": "e.neutrals.list[3].pos.x",
+     "node": "101.89351526790536",
+     "engine": "101.89351526790534"
+    },
+    {
+     "path": "e.neutrals.list[3].members[0].pos.x",
+     "node": "104.09351526790536",
+     "engine": "104.09351526790535"
+    },
+    {
+     "path": "e.neutrals.list[3].members[1].pos.x",
+     "node": "99.69351526790535",
+     "engine": "99.69351526790534"
+    },
+    {
+     "path": "e.neutrals.list[3].members[2].pos.x",
+     "node": "99.69351526790535",
+     "engine": "99.69351526790534"
+    }
+   ]
+  },
+  {
+   "id": "D3",
+   "seed": 142243,
+   "engine": "chrome",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 957,
+   "node": {
+    "ticks": 1947,
+    "winner": "red",
+    "endT": 973.5,
+    "final": "27f88bd9d5f5f16b"
+   },
+   "engineRun": {
+    "ticks": 1947,
+    "winner": "red",
+    "endT": 973.5,
+    "final": "27f88bd9d5f5f16b"
+   },
+   "ms": 14860,
+   "differingLeaves": 4,
+   "firstLeaves": [
+    {
+     "path": "e.neutrals.list[4].pos.y",
+     "node": "231.05934818012958",
+     "engine": "231.0593481801296"
+    },
+    {
+     "path": "e.neutrals.list[4].members[0].pos.y",
+     "node": "231.05934818012958",
+     "engine": "231.0593481801296"
+    },
+    {
+     "path": "e.neutrals.list[4].members[1].pos.y",
+     "node": "228.3593481801296",
+     "engine": "228.35934818012962"
+    },
+    {
+     "path": "e.neutrals.list[4].members[2].pos.y",
+     "node": "233.75934818012956",
+     "engine": "233.7593481801296"
+    }
+   ]
+  },
+  {
+   "id": "D4",
+   "seed": 146045,
+   "engine": "chrome",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 682,
+   "node": {
+    "ticks": 1750,
+    "winner": "blue",
+    "endT": 875,
+    "final": "f3ce232ddd2c8967"
+   },
+   "engineRun": {
+    "ticks": 1750,
+    "winner": "blue",
+    "endT": 875,
+    "final": "f3ce232ddd2c8967"
+   },
+   "ms": 12438,
+   "differingLeaves": 4,
+   "firstLeaves": [
+    {
+     "path": "e.neutrals.list[3].pos.x",
+     "node": "101.89351526790536",
+     "engine": "101.89351526790534"
+    },
+    {
+     "path": "e.neutrals.list[3].members[0].pos.x",
+     "node": "104.09351526790536",
+     "engine": "104.09351526790535"
+    },
+    {
+     "path": "e.neutrals.list[3].members[1].pos.x",
+     "node": "99.69351526790535",
+     "engine": "99.69351526790534"
+    },
+    {
+     "path": "e.neutrals.list[3].members[2].pos.x",
+     "node": "99.69351526790535",
+     "engine": "99.69351526790534"
+    }
+   ]
+  },
+  {
+   "id": "D1",
+   "seed": 142227,
+   "engine": "firefox",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 0,
+   "node": {
+    "ticks": 1803,
+    "winner": "blue",
+    "endT": 901.5,
+    "final": "1ca848ede5d6fafb"
+   },
+   "engineRun": {
+    "ticks": 2565,
+    "winner": "red",
+    "endT": 1282.5,
+    "final": "0c78f6f793903ac3"
+   },
+   "ms": 10350,
+   "differingLeaves": 8,
+   "firstLeaves": [
+    {
+     "path": "e.towers.blue_top_2.pos.x",
+     "node": "84.13842534213047",
+     "engine": "84.13842534213049"
+    },
+    {
+     "path": "e.towers.blue_top_2.pos.y",
+     "node": "127.29236198680428",
+     "engine": "127.29236198680425"
+    },
+    {
+     "path": "e.towers.red_top_1.pos.x",
+     "node": "172.11419826434815",
+     "engine": "172.1141982643482"
+    },
+    {
+     "path": "e.towers.red_top_2.pos.x",
+     "node": "129.85900984901372",
+     "engine": "129.85900984901377"
+    },
+    {
+     "path": "e.towers.blue_bot_1.pos.x",
+     "node": "157.88580173565185",
+     "engine": "157.8858017356518"
+    },
+    {
+     "path": "e.towers.blue_bot_2.pos.x",
+     "node": "200.14099015098628",
+     "engine": "200.14099015098623"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.x",
+     "node": "245.86157465786954",
+     "engine": "245.8615746578695"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.y",
+     "node": "202.70763801319572",
+     "engine": "202.70763801319575"
+    }
+   ]
+  },
+  {
+   "id": "D2",
+   "seed": 153001,
+   "engine": "firefox",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 0,
+   "node": {
+    "ticks": 1590,
+    "winner": "red",
+    "endT": 795,
+    "final": "6562d9ea4e2d81b6"
+   },
+   "engineRun": {
+    "ticks": 2321,
+    "winner": "red",
+    "endT": 1160.5,
+    "final": "b8ed0cc57b703327"
+   },
+   "ms": 7939,
+   "differingLeaves": 8,
+   "firstLeaves": [
+    {
+     "path": "e.towers.blue_top_2.pos.x",
+     "node": "84.13842534213047",
+     "engine": "84.13842534213049"
+    },
+    {
+     "path": "e.towers.blue_top_2.pos.y",
+     "node": "127.29236198680428",
+     "engine": "127.29236198680425"
+    },
+    {
+     "path": "e.towers.red_top_1.pos.x",
+     "node": "172.11419826434815",
+     "engine": "172.1141982643482"
+    },
+    {
+     "path": "e.towers.red_top_2.pos.x",
+     "node": "129.85900984901372",
+     "engine": "129.85900984901377"
+    },
+    {
+     "path": "e.towers.blue_bot_1.pos.x",
+     "node": "157.88580173565185",
+     "engine": "157.8858017356518"
+    },
+    {
+     "path": "e.towers.blue_bot_2.pos.x",
+     "node": "200.14099015098628",
+     "engine": "200.14099015098623"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.x",
+     "node": "245.86157465786954",
+     "engine": "245.8615746578695"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.y",
+     "node": "202.70763801319572",
+     "engine": "202.70763801319575"
+    }
+   ]
+  },
+  {
+   "id": "D3",
+   "seed": 142243,
+   "engine": "firefox",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 0,
+   "node": {
+    "ticks": 1947,
+    "winner": "red",
+    "endT": 973.5,
+    "final": "27f88bd9d5f5f16b"
+   },
+   "engineRun": {
+    "ticks": 1673,
+    "winner": "red",
+    "endT": 836.5,
+    "final": "12e909dbf5fb969b"
+   },
+   "ms": 5900,
+   "differingLeaves": 8,
+   "firstLeaves": [
+    {
+     "path": "e.towers.blue_top_2.pos.x",
+     "node": "84.13842534213047",
+     "engine": "84.13842534213049"
+    },
+    {
+     "path": "e.towers.blue_top_2.pos.y",
+     "node": "127.29236198680428",
+     "engine": "127.29236198680425"
+    },
+    {
+     "path": "e.towers.red_top_1.pos.x",
+     "node": "172.11419826434815",
+     "engine": "172.1141982643482"
+    },
+    {
+     "path": "e.towers.red_top_2.pos.x",
+     "node": "129.85900984901372",
+     "engine": "129.85900984901377"
+    },
+    {
+     "path": "e.towers.blue_bot_1.pos.x",
+     "node": "157.88580173565185",
+     "engine": "157.8858017356518"
+    },
+    {
+     "path": "e.towers.blue_bot_2.pos.x",
+     "node": "200.14099015098628",
+     "engine": "200.14099015098623"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.x",
+     "node": "245.86157465786954",
+     "engine": "245.8615746578695"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.y",
+     "node": "202.70763801319572",
+     "engine": "202.70763801319575"
+    }
+   ]
+  },
+  {
+   "id": "D4",
+   "seed": 146045,
+   "engine": "firefox",
+   "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:155.0) Gecko/20100101 Firefox/155.0",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 0,
+   "node": {
+    "ticks": 1750,
+    "winner": "blue",
+    "endT": 875,
+    "final": "f3ce232ddd2c8967"
+   },
+   "engineRun": {
+    "ticks": 1774,
+    "winner": "blue",
+    "endT": 887,
+    "final": "b259f8d84b794008"
+   },
+   "ms": 6437,
+   "differingLeaves": 8,
+   "firstLeaves": [
+    {
+     "path": "e.towers.blue_top_2.pos.x",
+     "node": "84.13842534213047",
+     "engine": "84.13842534213049"
+    },
+    {
+     "path": "e.towers.blue_top_2.pos.y",
+     "node": "127.29236198680428",
+     "engine": "127.29236198680425"
+    },
+    {
+     "path": "e.towers.red_top_1.pos.x",
+     "node": "172.11419826434815",
+     "engine": "172.1141982643482"
+    },
+    {
+     "path": "e.towers.red_top_2.pos.x",
+     "node": "129.85900984901372",
+     "engine": "129.85900984901377"
+    },
+    {
+     "path": "e.towers.blue_bot_1.pos.x",
+     "node": "157.88580173565185",
+     "engine": "157.8858017356518"
+    },
+    {
+     "path": "e.towers.blue_bot_2.pos.x",
+     "node": "200.14099015098628",
+     "engine": "200.14099015098623"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.x",
+     "node": "245.86157465786954",
+     "engine": "245.8615746578695"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.y",
+     "node": "202.70763801319572",
+     "engine": "202.70763801319575"
+    }
+   ]
+  },
+  {
+   "id": "D1",
+   "seed": 142227,
+   "engine": "webkit",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 0,
+   "node": {
+    "ticks": 1803,
+    "winner": "blue",
+    "endT": 901.5,
+    "final": "1ca848ede5d6fafb"
+   },
+   "engineRun": {
+    "ticks": 2565,
+    "winner": "red",
+    "endT": 1282.5,
+    "final": "5d0b255f02889c93"
+   },
+   "ms": 10942,
+   "differingLeaves": 8,
+   "firstLeaves": [
+    {
+     "path": "e.towers.blue_top_2.pos.x",
+     "node": "84.13842534213047",
+     "engine": "84.13842534213049"
+    },
+    {
+     "path": "e.towers.blue_top_2.pos.y",
+     "node": "127.29236198680428",
+     "engine": "127.29236198680425"
+    },
+    {
+     "path": "e.towers.red_top_1.pos.x",
+     "node": "172.11419826434815",
+     "engine": "172.1141982643482"
+    },
+    {
+     "path": "e.towers.red_top_2.pos.x",
+     "node": "129.85900984901372",
+     "engine": "129.85900984901377"
+    },
+    {
+     "path": "e.towers.blue_bot_1.pos.x",
+     "node": "157.88580173565185",
+     "engine": "157.8858017356518"
+    },
+    {
+     "path": "e.towers.blue_bot_2.pos.x",
+     "node": "200.14099015098628",
+     "engine": "200.14099015098623"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.x",
+     "node": "245.86157465786954",
+     "engine": "245.8615746578695"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.y",
+     "node": "202.70763801319572",
+     "engine": "202.70763801319575"
+    }
+   ]
+  },
+  {
+   "id": "D2",
+   "seed": 153001,
+   "engine": "webkit",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 0,
+   "node": {
+    "ticks": 1590,
+    "winner": "red",
+    "endT": 795,
+    "final": "6562d9ea4e2d81b6"
+   },
+   "engineRun": {
+    "ticks": 2321,
+    "winner": "red",
+    "endT": 1160.5,
+    "final": "8e02037af66b7a20"
+   },
+   "ms": 7844,
+   "differingLeaves": 8,
+   "firstLeaves": [
+    {
+     "path": "e.towers.blue_top_2.pos.x",
+     "node": "84.13842534213047",
+     "engine": "84.13842534213049"
+    },
+    {
+     "path": "e.towers.blue_top_2.pos.y",
+     "node": "127.29236198680428",
+     "engine": "127.29236198680425"
+    },
+    {
+     "path": "e.towers.red_top_1.pos.x",
+     "node": "172.11419826434815",
+     "engine": "172.1141982643482"
+    },
+    {
+     "path": "e.towers.red_top_2.pos.x",
+     "node": "129.85900984901372",
+     "engine": "129.85900984901377"
+    },
+    {
+     "path": "e.towers.blue_bot_1.pos.x",
+     "node": "157.88580173565185",
+     "engine": "157.8858017356518"
+    },
+    {
+     "path": "e.towers.blue_bot_2.pos.x",
+     "node": "200.14099015098628",
+     "engine": "200.14099015098623"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.x",
+     "node": "245.86157465786954",
+     "engine": "245.8615746578695"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.y",
+     "node": "202.70763801319572",
+     "engine": "202.70763801319575"
+    }
+   ]
+  },
+  {
+   "id": "D3",
+   "seed": 142243,
+   "engine": "webkit",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 0,
+   "node": {
+    "ticks": 1947,
+    "winner": "red",
+    "endT": 973.5,
+    "final": "27f88bd9d5f5f16b"
+   },
+   "engineRun": {
+    "ticks": 1673,
+    "winner": "red",
+    "endT": 836.5,
+    "final": "02fcc02bf3b0dbe1"
+   },
+   "ms": 5469,
+   "differingLeaves": 8,
+   "firstLeaves": [
+    {
+     "path": "e.towers.blue_top_2.pos.x",
+     "node": "84.13842534213047",
+     "engine": "84.13842534213049"
+    },
+    {
+     "path": "e.towers.blue_top_2.pos.y",
+     "node": "127.29236198680428",
+     "engine": "127.29236198680425"
+    },
+    {
+     "path": "e.towers.red_top_1.pos.x",
+     "node": "172.11419826434815",
+     "engine": "172.1141982643482"
+    },
+    {
+     "path": "e.towers.red_top_2.pos.x",
+     "node": "129.85900984901372",
+     "engine": "129.85900984901377"
+    },
+    {
+     "path": "e.towers.blue_bot_1.pos.x",
+     "node": "157.88580173565185",
+     "engine": "157.8858017356518"
+    },
+    {
+     "path": "e.towers.blue_bot_2.pos.x",
+     "node": "200.14099015098628",
+     "engine": "200.14099015098623"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.x",
+     "node": "245.86157465786954",
+     "engine": "245.8615746578695"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.y",
+     "node": "202.70763801319572",
+     "engine": "202.70763801319575"
+    }
+   ]
+  },
+  {
+   "id": "D4",
+   "seed": 146045,
+   "engine": "webkit",
+   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+   "bundleSim": "moba-sim.v29",
+   "identical": false,
+   "firstDifferentTick": 0,
+   "node": {
+    "ticks": 1750,
+    "winner": "blue",
+    "endT": 875,
+    "final": "f3ce232ddd2c8967"
+   },
+   "engineRun": {
+    "ticks": 1774,
+    "winner": "blue",
+    "endT": 887,
+    "final": "c667b4093505e783"
+   },
+   "ms": 5560,
+   "differingLeaves": 8,
+   "firstLeaves": [
+    {
+     "path": "e.towers.blue_top_2.pos.x",
+     "node": "84.13842534213047",
+     "engine": "84.13842534213049"
+    },
+    {
+     "path": "e.towers.blue_top_2.pos.y",
+     "node": "127.29236198680428",
+     "engine": "127.29236198680425"
+    },
+    {
+     "path": "e.towers.red_top_1.pos.x",
+     "node": "172.11419826434815",
+     "engine": "172.1141982643482"
+    },
+    {
+     "path": "e.towers.red_top_2.pos.x",
+     "node": "129.85900984901372",
+     "engine": "129.85900984901377"
+    },
+    {
+     "path": "e.towers.blue_bot_1.pos.x",
+     "node": "157.88580173565185",
+     "engine": "157.8858017356518"
+    },
+    {
+     "path": "e.towers.blue_bot_2.pos.x",
+     "node": "200.14099015098628",
+     "engine": "200.14099015098623"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.x",
+     "node": "245.86157465786954",
+     "engine": "245.8615746578695"
+    },
+    {
+     "path": "e.towers.red_bot_2.pos.y",
+     "node": "202.70763801319572",
+     "engine": "202.70763801319575"
+    }
+   ]
+  }
+ ]
+}
