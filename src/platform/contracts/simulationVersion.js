@@ -69,11 +69,15 @@ export const SIMULATION_VERSION_SCHEMA = "SimulationVersion.v1";
 //   moba-sim.v27（後繼候選，2026-11-27，Sprint 2A Recovery 事前契約 §2.1；未發布、正式旗標 mobaTacticExecV27 預設關）：骨架＝career.v26／balanceTool.v26
 //   的層原樣（det.v2、tacticExec "adaptive.v1.3"），逐 tick 與 v26 相同，只有版本身分不同（只在 career.v27／balanceTool.v27）。之後的效能與戰術候選
 //   只能經由 v27 進入。TD-TAC-68 選項 A：detMath.js、detHypot.js、simMathContext.js 從這一版起進語意清單（v26 的值不動，凍結於 dcb54cd7）。
-export const MOBA_SIMULATION_VERSION = "moba-sim.v27";
+//   moba-sim.v29（候選，2026-12-05，MOBA Modular Feature Recovery 事前契約 review/modular-feature-recovery/01_盤點與事前契約.md §2；未發布）：
+//   一個程式版本、兩組獨立規則集——career.v29／balanceTool.v29＝v20 的層＋heroRevive "v1"（旗標 mobaHeroReviveV29），
+//   career.v29p／balanceTool.v29p＝v27 的層＋taskCommit "v19push"（旗標 mobaPushCommitV29）。v27 以正式 main 95dc8e64 為凍結點。
+//   版本號 v28 保留給 Tactical Director Recovery 的研究候選（本機 dd09f79b，NO-GO，從未發布）⇒ 不在已知清單、不重用。
+export const MOBA_SIMULATION_VERSION = "moba-sim.v29";
 
 /** 已知版本。歷史 Challenge 帶的版本若不在其中 ⇒ 不明版本，一律不可重播。 */
 //  ⚠ 舊版本**留著不刪**：它是歷史挑戰「當初用哪一版跑的」的憑據。
-export const KNOWN_SIMULATION_VERSIONS = Object.freeze(["moba-sim.v1", "moba-sim.v2", "moba-sim.v3", "moba-sim.v4", "moba-sim.v5", "moba-sim.v6", "moba-sim.v7", "moba-sim.v8", "moba-sim.v9", "moba-sim.v10", "moba-sim.v11", "moba-sim.v12", "moba-sim.v13", "moba-sim.v14", "moba-sim.v15", "moba-sim.v16", "moba-sim.v17", "moba-sim.v18", "moba-sim.v19", "moba-sim.v20", "moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", "moba-sim.v26", MOBA_SIMULATION_VERSION]);
+export const KNOWN_SIMULATION_VERSIONS = Object.freeze(["moba-sim.v1", "moba-sim.v2", "moba-sim.v3", "moba-sim.v4", "moba-sim.v5", "moba-sim.v6", "moba-sim.v7", "moba-sim.v8", "moba-sim.v9", "moba-sim.v10", "moba-sim.v11", "moba-sim.v12", "moba-sim.v13", "moba-sim.v14", "moba-sim.v15", "moba-sim.v16", "moba-sim.v17", "moba-sim.v18", "moba-sim.v19", "moba-sim.v20", "moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", "moba-sim.v26", "moba-sim.v27", MOBA_SIMULATION_VERSION]);
 
 /**
  * **決定模擬語意的檔案清單**（Slice 2 的版本閘門）。
@@ -750,7 +754,10 @@ export const SIMULATION_SEMANTICS_FINGERPRINTS = Object.freeze({
   //  2026-12-01 MOBA Foundation Recovery（F″ 效能候選，Owner 核准「一次有 profile 證據的結構性最佳化」，同版號重新登記）：LogicEngine.js 的 _navMove、
   //  _safeRouteBlockedV23、_exitLeadsHomeV23、_retreatCrossV23 在 _perfV27 下改呼叫 findPathV27（同一個 A*、同一個結果）。上一個值 fbf11b32bf9169d1＝第 2 階段。
   //  不綁任何戰術候選（Sprint 2A Recovery 的 C1／C2 已淘汰，沒有整合）。
+  //  ★ 2026-12-05 起凍結：v27＝正式 main 95dc8e64 的值（之後 LogicEngine.js 的改動只登記到 v29）。這一行的值不得再改。
   "moba-sim.v27": "91cef71dfc621472",
+  //  v29 候選（2026-12-05，Modular Feature Recovery）：未凍結；凍結時在這裡記下 commit。
+  "moba-sim.v29": "efc881e6d247816f",
 });
 
 export const isKnownSimulationVersion = (v) =>

@@ -43,10 +43,14 @@ const M = await modules(), C = await careerContext();
   const c = pair("career.v24", "career.v25"), t = pair("balanceTool.v24", "balanceTool.v25");
   const valid = ["career.v25", "balanceTool.v25"].map((id) => RS.validateRuleset(RS.MATCH_RULESETS[id]));
   const rs1 = RS.validateRuleset({ ...RS.MATCH_RULESETS["career.v25"], releaseRequirements: RS.MATCH_RULESETS["career.v25"].releaseRequirements.filter((f) => f !== "mobaDetMathV25") });
+  //  E1（MFR 2026-12-05）：v27 之後帶 mathKernel 的規則集只認 tools 登記、且逐欄驗證過的衍生規則集（from 本身帶 mathKernel）；歷史清單維持字面。
+  const VSD = await import("./lib/mobaVersionedScope.mjs"), DRV = VSD.derivedRulesets(RS.MATCH_RULESETS);
+  const derivedMK = DRV.ids.filter((id) => "mathKernel" in RS.MATCH_RULESETS[VSD.REGISTERED_DERIVED_RULESETS[id].from].layers);
+  const withMKHist = withMK.filter((id) => !derivedMK.includes(id));
   //  C2（2026-11-23）：明確登記 v26 的兩個規則集（det.v2，逐欄檢查在 check_c2_isolation.mjs）；清單以外的規則集帶 mathKernel 仍然 FAIL。
   //  Sprint 2A Recovery（2026-11-27）：v27 後繼候選從 v26 衍生（det.v2 原樣），一樣明確登記（逐欄檢查在 check_c2_isolation I1 與 tools/s2ar/check_v27_skeleton.mjs）。
   ck("K1 v25＝v24 逐欄＋恰好一個新鍵 mathKernel \"det.v1\"；除了登記的 v26／v27（det.v2）其他規則集都沒有 mathKernel；v25 驗證通過；career.v25 少列 mobaDetMathV25 ⇒ RS-1 拒絕",
-    J(withMK) === J(["career.v25", "balanceTool.v25", "career.v26", "balanceTool.v26", "career.v27", "balanceTool.v27"]) && [c, t].every((p) => J(p.extra) === J(["mathKernel"]) && p.same && p.top && p.mk === "det.v1" && p.sim === "moba-sim.v25")
+    J(withMKHist) === J(["career.v25", "balanceTool.v25", "career.v26", "balanceTool.v26", "career.v27", "balanceTool.v27"]) && DRV.ok && [c, t].every((p) => J(p.extra) === J(["mathKernel"]) && p.same && p.top && p.mk === "det.v1" && p.sim === "moba-sim.v25")
     && J(c.reqExtra) === J(["mobaDetMathV25"]) && J(t.reqExtra) === J([]) && valid.every((v) => v.ok) && !rs1.ok && rs1.errors.some((e) => /mathKernel det\.v1 requires mobaDetMathV25/.test(e)),
     J({ withMathKernel: withMK, career: c, tool: t, rs1: rs1.errors }));
 }

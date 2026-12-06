@@ -130,7 +130,12 @@ function buildV24(kind, tb, tr, seed, tier) {
   //  2026-11-24（C2）：v26 規則集同樣是 v24 逐欄衍生（＋mathKernel "det.v2"）⇒ 同樣不算舊規則集；逐欄檢查在 tools/check_c2_isolation.mjs I1。
   //  2026-11-27（Sprint 2A Recovery 第 1 階段）：v27 規則集是 v26 逐欄衍生（layers 完全相同）⇒ 同樣不算舊規則集；逐欄檢查在 tools/s2ar/check_v27_skeleton.mjs S1。
   //  條件對 v20～v23 一個字都沒改。
-  const old = Object.values(RS.MATCH_RULESETS).filter((r) => !r.rulesetId.endsWith(".v24") && !r.rulesetId.endsWith(".v25") && !r.rulesetId.endsWith(".v26") && !r.rulesetId.endsWith(".v27"));
+  //  E1（MFR 2026-12-05）：v27 之後的規則集只認 tools/lib/mobaVersionedScope.mjs 登記、且逐欄驗證過的衍生規則集；衍生自 v24 鏈的（v29p）與 v24～v27 一樣不算舊規則集，
+  //  衍生自 v20 的（v29）仍算舊規則集、照樣不得帶 v24 的層。未登記或驗證失敗的新規則集 ⇒ 算舊規則集（會被這一條抓到）。
+  const VSD = await import("./lib/mobaVersionedScope.mjs");
+  const DR = VSD.derivedRulesets(RS.MATCH_RULESETS);
+  const fromV24Chain = new Set(DR.ids.filter((id) => /\.v2[4-7]$/.test(VSD.REGISTERED_DERIVED_RULESETS[id].from)));
+  const old = Object.values(RS.MATCH_RULESETS).filter((r) => !r.rulesetId.endsWith(".v24") && !r.rulesetId.endsWith(".v25") && !r.rulesetId.endsWith(".v26") && !r.rulesetId.endsWith(".v27") && !fromV24Chain.has(r.rulesetId));
   const leaked = old.filter((r) => V24_KEYS.some((k) => k in r.layers)).map((r) => r.rulesetId);
   const pair = (a, b) => {
     const A = RS.MATCH_RULESETS[a], B = RS.MATCH_RULESETS[b];

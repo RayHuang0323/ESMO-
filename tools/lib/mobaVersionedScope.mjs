@@ -42,13 +42,21 @@ import { pathToFileURL } from "node:url";
 import { evaluateMobaIntegrationScope, inspectMobaIntegrationScope, CS_INTEGRATION_SOURCE_PATHS } from "./mobaIntegrationScope.mjs";
 
 export const LEGACY_GOLDEN_SOURCE = "053fd582";
-export const FROZEN_HISTORICAL_FINGERPRINTS = Object.freeze({ "moba-sim.v24": "9727c0b4ae8beb3d", "moba-sim.v23": "69237cce78edf2be", "moba-sim.v25": "15a8c67f3bcea44a", "moba-sim.v26": "360474218ca774b9" });
+export const FROZEN_HISTORICAL_FINGERPRINTS = Object.freeze({ "moba-sim.v24": "9727c0b4ae8beb3d", "moba-sim.v23": "69237cce78edf2be", "moba-sim.v25": "15a8c67f3bcea44a", "moba-sim.v26": "360474218ca774b9",
+  //  2026-12-05：v27 隨 Foundation 發布，凍結於 95dc8e64（由 git 物件重算＝91cef71dfc621472）。
+  "moba-sim.v27": "91cef71dfc621472" });
 /** B7 (TD-TAC-68 option B): semantic hash (esbuild-normalised, sha256 hex) of the math files each frozen version's fingerprint does NOT cover. */
 export const FROZEN_SEMANTIC_FILE_PINS = Object.freeze({
   "moba-sim.v25": Object.freeze({
     "src/battle/moba/sim/detMath.js": "366584e5209da8347b6d7673c892ebebaae5bdacc866cd2ace02506d321bf6ca",
   }),
   "moba-sim.v26": Object.freeze({
+    "src/battle/moba/sim/detMath.js": "366584e5209da8347b6d7673c892ebebaae5bdacc866cd2ace02506d321bf6ca",
+    "src/battle/moba/sim/detHypot.js": "c9e3b5d8f3a653d3cc68567e53cfe4c736e8a5a67cd8f36f5a29a58bb3cb518b",
+    "src/battle/moba/sim/simMathContext.js": "9e6b7c92bb0d638fef1ebd111306218c125380a57fae6dc452a61f21e0ba825b",
+  }),
+  //  v27（凍結於 95dc8e64）：三支數學檔在那個 commit 的語意雜湊與 v26 相同（由 git 物件重算）。
+  "moba-sim.v27": Object.freeze({
     "src/battle/moba/sim/detMath.js": "366584e5209da8347b6d7673c892ebebaae5bdacc866cd2ace02506d321bf6ca",
     "src/battle/moba/sim/detHypot.js": "c9e3b5d8f3a653d3cc68567e53cfe4c736e8a5a67cd8f36f5a29a58bb3cb518b",
     "src/battle/moba/sim/simMathContext.js": "9e6b7c92bb0d638fef1ebd111306218c125380a57fae6dc452a61f21e0ba825b",
@@ -90,6 +98,19 @@ export const REGISTERED_SUCCESSORS = Object.freeze({
       "src/battle/battleResult.js", "src/battle/ui/BattleEndScreen.jsx", "src/battle/moba/tactics/teamReviewObserver.js",
       "src/battle/moba/tactics/teamReviewReport.js", "src/screens/moba/coachAdvice.js", "src/screens/moba/CoachAdvicePanel.jsx",
       "src/screens/moba/TacticScreenV20.jsx"]),
+    //  2026-12-05：v27 隨 Foundation 發布凍結於 95dc8e64；它的逐 tick Golden＝在那個 commit 的乾淨樹上錄的 16 場
+    //  （tools/fixtures/tdr_v27_golden_95dc8e64.json；tools/tdr/golden_v27.mjs --json）。
+    frozenAt: "95dc8e64", golden: "tools/tdr/golden_v27.mjs",
+  }),
+  //  版本號 moba-sim.v28 保留給 Tactical Director Recovery 的研究候選（本機 dd09f79b，NO-GO，從未發布）⇒ 不登記、不重用。
+  "moba-sim.v29": Object.freeze({
+    fingerprint: "efc881e6d247816f", registeredAt: "MFR F0（未凍結）", base: LEGACY_GOLDEN_SOURCE, parent: "moba-sim.v27",
+    approval: "Owner 2026-12-05（MOBA Modular Feature Recovery 長任務核准；事前契約 review/modular-feature-recovery/01_盤點與事前契約.md）——本機候選，未發布、旗標關閉",
+    //  相對 parent 凍結點 95dc8e64 新增或修改的每一個 src 檔案（git diff 95dc8e64 -- src）。
+    changedSrc: Object.freeze(["src/LogicEngine.js", "src/battle/battleResult.js", "src/battle/moba/matchAssembler.js",
+      "src/battle/moba/tactics/teamReviewObserver.js", "src/battle/moba/tactics/teamReviewReport.js", "src/battle/ui/BattleEndScreen.jsx",
+      "src/featureFlags.js", "src/platform/contracts/matchRuleset.js", "src/platform/contracts/simulationVersion.js", "src/useLocalServer.js",
+      "src/screens/moba/coachAdvice.js", "src/screens/moba/CoachAdvicePanel.jsx", "src/screens/moba/TacticScreenV20.jsx"]),
   }),
 });
 /** The registered chain of a version, current first (stops at an unknown parent). */
@@ -235,4 +256,32 @@ export function patchAppliesAt(root, patchPath, commit) {
     execFileSync("git", ["apply", "--cached", "--check", patchPath], { cwd: root, env, stdio: "ignore" });
     return true;
   } catch { return false; }
+}
+
+//  E1（MOBA Modular Feature Recovery 契約 §7-1，2026-12-05）：v27 之後的規則集一律登記成「某個既有規則集＋恰好這些新層值」。
+//  寫死規則集清單的歷史 Gate（layer_isolation_v24 I5、c1_isolation K1、c2_isolation I1）保留原本的字面清單，另外只接受這張表裡、
+//  而且**逐欄驗證確實是這樣衍生**的規則集（derivedRulesets 不信任登記：from 的層＋addedLayers 必須逐鍵等於實際物件）。
+export const REGISTERED_DERIVED_RULESETS = Object.freeze({
+  "career.v29": Object.freeze({ from: "career.v20", simVersion: "moba-sim.v29", addedLayers: Object.freeze({ heroRevive: "v1" }) }),
+  "balanceTool.v29": Object.freeze({ from: "balanceTool.v20", simVersion: "moba-sim.v29", addedLayers: Object.freeze({ heroRevive: "v1" }) }),
+  "career.v29p": Object.freeze({ from: "career.v27", simVersion: "moba-sim.v29", addedLayers: Object.freeze({ taskCommit: "v19push" }) }),
+  "balanceTool.v29p": Object.freeze({ from: "balanceTool.v27", simVersion: "moba-sim.v29", addedLayers: Object.freeze({ taskCommit: "v19push" }) }),
+});
+/** Verify every registered derived ruleset against the real MATCH_RULESETS. Returns { ok, ids (verified), problems }. */
+export function derivedRulesets(MATCH_RULESETS, registry = REGISTERED_DERIVED_RULESETS) {
+  const ids = [], problems = [];
+  const J = (o) => JSON.stringify(o);
+  for (const [id, d] of Object.entries(registry)) {
+    const A = MATCH_RULESETS[d.from], B = MATCH_RULESETS[id];
+    if (!A || !B) { problems.push(`${id}: missing ${!A ? d.from : id}`); continue; }
+    const want = { ...A.layers, ...d.addedLayers };
+    const keysOk = J(Object.keys(B.layers).sort()) === J(Object.keys(want).sort()) && Object.keys(want).every((k) => B.layers[k] === want[k]);
+    const added = Object.keys(d.addedLayers).every((k) => !(k in A.layers) || A.layers[k] !== d.addedLayers[k]);
+    const top = Object.keys(A).filter((k) => !["layers", "rulesetId", "simVersion", "releaseRequirements"].includes(k)).every((k) => J(A[k]) === J(B[k]));
+    const reqOk = A.releaseRequirements.every((f) => B.releaseRequirements.includes(f));
+    if (keysOk && added && top && reqOk && B.simVersion === d.simVersion && B.rulesetId === id) ids.push(id);
+    else problems.push(`${id}: ${J({ keysOk, added, top, reqOk, sim: B.simVersion })}`);
+  }
+  //  any ruleset that is neither historical (≤ v27 / challenge) nor registered here is a problem for the callers to report
+  return { ok: problems.length === 0, ids, problems };
 }

@@ -32,7 +32,10 @@ const V24_CHAIN = Object.freeze({ mobaTacticalDirectorV21: true, mobaJungleV22: 
 //  Sprint 2A Recovery（2026-11-27）：新增 career.v27 鍵＝career.v26 的旗標＋mobaTacticExecV27（既有四個鍵一字不改）。
 export const FLAG_SETS = (G) => ({ "career.v20": Object.freeze({ ...G.featureFlags }), "career.v21": Object.freeze({ ...G.featureFlags, mobaTacticalDirectorV21: true }),
   "career.v24": Object.freeze({ ...G.featureFlags, ...V24_CHAIN }), "career.v26": Object.freeze({ ...G.featureFlags, ...V24_CHAIN, mobaDetMathV26: true }),
-  "career.v27": Object.freeze({ ...G.featureFlags, ...V24_CHAIN, mobaDetMathV26: true, mobaTacticExecV27: true }) });
+  "career.v27": Object.freeze({ ...G.featureFlags, ...V24_CHAIN, mobaDetMathV26: true, mobaTacticExecV27: true }),
+  //  MOBA Modular Feature Recovery（2026-12-05）：career.v29＝正式旗標＋mobaHeroReviveV29；career.v29p＝career.v27 的旗標＋mobaPushCommitV29（既有鍵一字不改）。
+  "career.v29": Object.freeze({ ...G.featureFlags, mobaHeroReviveV29: true }),
+  "career.v29p": Object.freeze({ ...G.featureFlags, ...V24_CHAIN, mobaDetMathV26: true, mobaTacticExecV27: true, mobaPushCommitV29: true }) });
 
 /**
  * @param {object} a

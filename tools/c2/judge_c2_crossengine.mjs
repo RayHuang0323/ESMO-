@@ -9,18 +9,22 @@
 //  Environment: every raw record carries the same HEAD, a clean src, moba-sim.v26 and the registered v26 fingerprint (--fingerprint).
 //  Overall PASS ⇔ chrome, firefox and webkit 80/80, repeatability 8/8 on all four, environment ok. Anything else ⇒ FAIL.
 //  Usage: node tools/c2/judge_c2_crossengine.mjs --plan=<plan> --data=<formal dir> --repeatPlan=<plan> --repeat=<repeat dir> --fingerprint=<v26> [--out=<json>]
+//         [--version=moba-sim.v26] [--ruleset=<id>]
+//  E3（MOBA Modular Feature Recovery，2026-12-05）：--version（預設 moba-sim.v26＝歷史行為逐字相同）與 --ruleset（給了才檢查：每筆 raw 的 env.ruleset
+//  都必須等於它）讓同一支 judge 能判其他版本／規則集；指紋一直都是 --fingerprint 明確給的。
 // ============================================================================
 import fs from "node:fs";
 import path from "node:path";
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
 const plan = JSON.parse(fs.readFileSync(arg("plan"), "utf8")), rplan = JSON.parse(fs.readFileSync(arg("repeatPlan"), "utf8"));
 const DATA = arg("data"), REP = arg("repeat"), FP = arg("fingerprint"), ENGINES = ["chrome", "firefox", "webkit"];
+const SIM = arg("version", "moba-sim.v26"), RULESET = arg("ruleset", null);
 const load = (base, dir, id) => { const f = path.join(base, dir, `${id}.json`); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : null; };
 const firstDiff = (a, b) => { const n = Math.max(a.length, b.length); for (let k = 0; k < n; k++) if (a[k] !== b[k]) return k; return -1; };
 const J = (o) => JSON.stringify(o);
 
 const node = Object.fromEntries(plan.items.map((it) => [it.id, load(DATA, "node", it.id)]));
-const out = { planId: plan.planId, fingerprint: FP, engines: {}, repeat: {}, env: {} };
+const out = { planId: plan.planId, fingerprint: FP, version: SIM, ruleset: RULESET, engines: {}, repeat: {}, env: {} };
 const envs = [];
 for (const e of ENGINES) {
   const rows = plan.items.map((it) => {
@@ -53,8 +57,9 @@ for (const who of ["node", ...ENGINES]) {
 for (const it of plan.items) if (node[it.id]) envs.push(node[it.id].env);
 for (const who of ["node", ...ENGINES]) for (const it of rplan.items) { const r = load(REP, who, it.id); if (r) envs.push(r.env); }
 const heads = [...new Set(envs.map((x) => x?.head))], fps = [...new Set(envs.map((x) => x?.fingerprint))], sims = [...new Set(envs.map((x) => x?.sim))];
-out.env = { records: envs.length, heads, fingerprints: fps, sims, anyDirty: envs.some((x) => x?.srcDirty !== false),
-  ok: heads.length === 1 && J(fps) === J([FP]) && J(sims) === J(["moba-sim.v26"]) && !envs.some((x) => x?.srcDirty !== false) };
+const rulesets = [...new Set(envs.map((x) => x?.ruleset ?? null))];
+out.env = { records: envs.length, heads, fingerprints: fps, sims, rulesets, anyDirty: envs.some((x) => x?.srcDirty !== false),
+  ok: heads.length === 1 && J(fps) === J([FP]) && J(sims) === J([SIM]) && !envs.some((x) => x?.srcDirty !== false) && (RULESET == null || J(rulesets) === J([RULESET])) };
 //  Summary of explicitly compared fields
 out.winners = { blue: Object.values(node).filter((n) => n?.winner === "blue").length, red: Object.values(node).filter((n) => n?.winner === "red").length,
   none: Object.values(node).filter((n) => n && !n.winner).length };

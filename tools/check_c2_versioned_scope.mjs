@@ -35,11 +35,19 @@ const results = []; const ck = (name, ok, info = "") => { results.push({ name, o
 const J = (o) => JSON.stringify(o);
 const OK = { ok: true, ticksCompared: 1, rows: [] }, BAD = { ok: false, rows: [{ id: "V1", identical: false, firstDifferentTick: 7 }] };
 const BASE = "feed38c1";
-const V27 = REGISTERED_SUCCESSORS["moba-sim.v27"], V26 = REGISTERED_SUCCESSORS["moba-sim.v26"], V25 = REGISTERED_SUCCESSORS["moba-sim.v25"];
+//  E1（MOBA Modular Feature Recovery 契約 §7-1，2026-12-05）：不再寫死「目前版本是 vNN」。目前版本 CUR 取自 src，但它必須是 tools 登記表裡
+//  parent＝v27 的後繼（字面），而歷史鏈 v27→v26→v25 與它們的凍結點、指紋都是下面的字面釘點（不從同一份登記表讀回來自我驗證）。
+const { MOBA_SIMULATION_VERSION: CUR } = await import("../src/platform/contracts/simulationVersion.js");
+const HIST_CHAIN = ["moba-sim.v27", "moba-sim.v26", "moba-sim.v25"];
+const HIST_PINS = { "moba-sim.v27": ["95dc8e64", "91cef71dfc621472"], "moba-sim.v26": ["dcb54cd7", "360474218ca774b9"], "moba-sim.v25": ["eb28fbb9", "15a8c67f3bcea44a"] };
+const VC = REGISTERED_SUCCESSORS[CUR], V27 = REGISTERED_SUCCESSORS["moba-sim.v27"], V26 = REGISTERED_SUCCESSORS["moba-sim.v26"], V25 = REGISTERED_SUCCESSORS["moba-sim.v25"];
+ck(`C0 目前版本 ${CUR} 是 v27 的登記後繼；v27／v26／v25 的凍結點與指紋＝字面釘點`,
+  !!VC && VC.parent === "moba-sim.v27" && CUR !== "moba-sim.v27" && HIST_CHAIN.every((v) => REGISTERED_SUCCESSORS[v]?.frozenAt === HIST_PINS[v][0] && REGISTERED_SUCCESSORS[v]?.fingerprint === HIST_PINS[v][1] && FROZEN_HISTORICAL_FINGERPRINTS[v] === HIST_PINS[v][1]),
+  J({ CUR, parent: VC?.parent ?? null }));
 const run = (opts) => inspectVersionedScope(BASE, ROOT, { goldenResult: OK, ancestorGoldenResult: OK, ...opts });
 
 const c1 = await run({});
-ck("C1 登記的 v27→v26→v25 鏈＋所有 Golden 一致 ⇒ ok", c1.ok && J(c1.current.chain) === J(["moba-sim.v27", "moba-sim.v26", "moba-sim.v25"]) && c1.current.B5 && c1.current.B6 && c1.current.B7,
+ck(`C1 登記的 ${CUR}→v27→v26→v25 鏈＋所有 Golden 一致 ⇒ ok`, c1.ok && J(c1.current.chain) === J([CUR, ...HIST_CHAIN]) && c1.current.B5 && c1.current.B6 && c1.current.B7,
   J({ mode: c1.mode, chain: c1.current.chain, B1: c1.current.B1, B2: c1.current.B2, B5: c1.current.B5, B7: c1.current.B7, outside: c1.current.outsideRegistered, anc: c1.current.ancestors.fingerprints }));
 const c2 = await run({ ancestorGoldenResult: BAD });
 ck("C2 祖先 v25 的 Golden 有一個 tick 不同 ⇒ 拒絕（B6）", !c2.ok && c2.current.B6 === false, J({ B6: c2.current.B6 }));
@@ -47,25 +55,26 @@ const c3 = await run({ successors: { ...REGISTERED_SUCCESSORS, "moba-sim.v25": {
 ck("C3 祖先登記的指紋與 frozenAt 的 git 物件重算值不符 ⇒ 拒絕（B5）", !c3.ok && c3.current.B5 === false, J({ B5: c3.current.B5 }));
 const c4 = await run({ frozen: { ...FROZEN_HISTORICAL_FINGERPRINTS, "moba-sim.v25": "deadbeefdeadbeef" } });
 ck("C4 凍結表的 v25 被改 ⇒ 拒絕（B3 與 B5）", !c4.ok && c4.current.B3 === false && c4.current.B5 === false, J({ B3: c4.current.B3, B5: c4.current.B5 }));
-//  v27（2026-11-27）：步進檢查改看 v27→v26 這一步。matchRuleset.js 在 dcb54cd7 之後改過，而且登記在 v26／v25（累積檢查放行）；只要 v27 自己沒登記就必須被拒。
+//  步進檢查看「目前版本 → v27」這一步：matchRuleset.js 在 v27 凍結點 95dc8e64 之後又改過、祖先 v27 登記過它；只要目前版本自己沒登記就必須被拒。
 const C5_FILE = "src/platform/contracts/matchRuleset.js";
-const c5 = await run({ successors: { ...REGISTERED_SUCCESSORS, "moba-sim.v27": { ...V27, changedSrc: V27.changedSrc.filter((f) => f !== C5_FILE) } } });
-ck("C5 祖先（v26／v25）登記過、v27 沒登記的檔案（matchRuleset.js）在 v26 凍結後又被改 ⇒ 步進檢查拒絕（B2）",
-  !c5.ok && c5.current.B2 === false && c5.current.outsideRegistered.includes(C5_FILE) && V26.changedSrc.includes(C5_FILE), J({ outside: c5.current.outsideRegistered }));
+const c5 = await run({ successors: { ...REGISTERED_SUCCESSORS, [CUR]: { ...VC, changedSrc: (VC?.changedSrc ?? []).filter((f) => f !== C5_FILE) } } });
+ck(`C5 祖先（v27）登記過、${CUR} 沒登記的檔案（matchRuleset.js）在 v27 凍結後又被改 ⇒ 步進檢查拒絕（B2）`,
+  !c5.ok && c5.current.B2 === false && c5.current.outsideRegistered.includes(C5_FILE) && V27.changedSrc.includes(C5_FILE), J({ outside: c5.current.outsideRegistered }));
 const c6 = await run({ successors: { ...REGISTERED_SUCCESSORS, "moba-sim.v26": { ...V26, parent: "moba-sim.v99" } } });
 ck("C6 v26 的 parent 沒有登記（鏈斷掉）⇒ 拒絕", !c6.ok && c6.current.B2 === false, J({ chain: c6.current.chain, B2: c6.current.B2, B5: c6.current.B5 }));
 const { frozenAt: _drop, ...V25NoFreeze } = V25;
 const c7 = await run({ successors: { ...REGISTERED_SUCCESSORS, "moba-sim.v25": V25NoFreeze } });
 ck("C7 祖先沒有 frozenAt ⇒ 拒絕", !c7.ok && c7.current.B5 === false, J({ B5: c7.current.B5, B2: c7.current.B2 }));
-const { "moba-sim.v27": _v27, ...noV27 } = REGISTERED_SUCCESSORS;
-const c8 = await run({ successors: { ...noV27, "moba-sim.v28": { ...V27, parent: "moba-sim.v26" } } });
-ck("C8 目前版本（v27）沒有登記、只有別的版本（v28）接在鏈上 ⇒ 拒絕（不自動放行未知版本）", !c8.ok && c8.current.B1 === false, J({ B1: c8.current.B1, chain: c8.current.chain }));
+const { [CUR]: _cur, ...noCur } = REGISTERED_SUCCESSORS;
+const c8 = await run({ successors: { ...noCur, "moba-sim.v99": { ...VC, parent: "moba-sim.v27" } } });
+ck(`C8 目前版本（${CUR}）沒有登記、只有別的版本（v99）接在鏈上 ⇒ 拒絕（不自動放行未知版本）`, !c8.ok && c8.current.B1 === false, J({ B1: c8.current.B1, chain: c8.current.chain }));
 
 //  ── B7 凍結檔案語意釘點（TD-TAC-68 選項 B）──
 {
   const real = await checkFrozenFilePins(ROOT);
-  const want = [["moba-sim.v25", "src/battle/moba/sim/detMath.js"], ["moba-sim.v26", "src/battle/moba/sim/detMath.js"], ["moba-sim.v26", "src/battle/moba/sim/detHypot.js"], ["moba-sim.v26", "src/battle/moba/sim/simMathContext.js"]];
-  ck("C9 B7 正向：v25 釘 detMath.js、v26 釘三支；每個釘值＝frozenAt 的 git 物件重算＝目前檔案；v25／v26 規則集都還在登記表（active）",
+  const want = [["moba-sim.v25", "src/battle/moba/sim/detMath.js"], ["moba-sim.v26", "src/battle/moba/sim/detMath.js"], ["moba-sim.v26", "src/battle/moba/sim/detHypot.js"], ["moba-sim.v26", "src/battle/moba/sim/simMathContext.js"],
+    ["moba-sim.v27", "src/battle/moba/sim/detMath.js"], ["moba-sim.v27", "src/battle/moba/sim/detHypot.js"], ["moba-sim.v27", "src/battle/moba/sim/simMathContext.js"]];
+  ck("C9 B7 正向：v25 釘 detMath.js、v26／v27 各釘三支；每個釘值＝frozenAt 的 git 物件重算＝目前檔案；v25／v26 規則集都還在登記表（active）",
     real.ok && J(real.rows.map((r) => [r.version, r.file])) === J(want) && real.rows.every((r) => r.active && r.historicalOk && r.currentOk) && c1.current.B7 === true,
     J(real.rows.map((r) => `${r.version}:${r.file.split("/").pop()}:${r.frozenAt}:${r.ok ? "ok" : "BAD"}`)));
   const TARGET = "src/battle/moba/sim/detHypot.js", ANCHOR = 'DET_HYPOT_VERSION = "DetHypot.v1"';
@@ -80,8 +89,8 @@ ck("C8 目前版本（v27）沒有登記、只有別的版本（v28）接在鏈�
   const repoSame = Buffer.compare(fs.readFileSync(path.join(ROOT, TARGET)), repoBefore) === 0 && execFileSync("git", ["status", "--porcelain", "--", TARGET], { cwd: ROOT, encoding: "utf8" }).trim() === "";
   fs.rmSync(tmpDir, { recursive: true, force: true });
   const bad = neg.rows.filter((r) => !r.ok).map((r) => `${r.version}:${r.file}`);
-  ck("C10 B7 負向：暫存複本的 detHypot.js 改一個字元（\"DetHypot.v1\"→\"v2\"）⇒ 拒絕且指出 v26／detHypot.js；版本化範圍 B7＝false；repo 檔逐位元未動",
-    anchorOk && !neg.ok && J(bad) === J([`moba-sim.v26:${TARGET}`]) && !negScope.ok && negScope.current.B7 === false && repoSame, J({ anchorOk, bad, scopeB7: negScope.current.B7, repoSame }));
+  ck("C10 B7 負向：暫存複本的 detHypot.js 改一個字元（\"DetHypot.v1\"→\"v2\"）⇒ 拒絕且指出 v26／v27 的 detHypot.js；版本化範圍 B7＝false；repo 檔逐位元未動",
+    anchorOk && !neg.ok && J(bad) === J([`moba-sim.v26:${TARGET}`, `moba-sim.v27:${TARGET}`]) && !negScope.ok && negScope.current.B7 === false && repoSame, J({ anchorOk, bad, scopeB7: negScope.current.B7, repoSame }));
   const madeUp = { ...FROZEN_SEMANTIC_FILE_PINS, "moba-sim.v25": { "src/battle/moba/sim/detMath.js": "0".repeat(64) } };
   const neg2 = await checkFrozenFilePins(ROOT, { pins: madeUp });
   const r25 = neg2.rows.find((r) => r.version === "moba-sim.v25");

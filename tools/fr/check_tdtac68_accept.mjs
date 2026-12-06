@@ -29,8 +29,13 @@ ck("A1 三支決定性數學檔在語意清單、不在 KNOWN_TRANSITIVE_GAPS",
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const base = new Map(SV.SIMULATION_SEMANTICS_FILES.map((f) => [f, read(f)]));
 const fp0 = await fingerprintOfSources(base);
-const reg = SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v27"];
-ck("A2 工作目錄指紋＝登記的 moba-sim.v27", fp0 === reg, `computed ${fp0} registered ${reg}`);
+//  E1（MOBA Modular Feature Recovery 契約 §7-1，2026-12-05）：不寫死目前版本。目前版本必須是 v27 本身，或 tools 登記表裡 parent＝v27 的後繼；
+//  v27 的登記值字面釘死（91cef71dfc621472），工作目錄指紋必須等於「目前版本」的登記值（v27 之後的版本同樣涵蓋三支數學檔，A1 照驗）。
+const { REGISTERED_SUCCESSORS } = await import(pathToFileURL(path.join(ROOT, "tools/lib/mobaVersionedScope.mjs")).href);
+const CUR = SV.MOBA_SIMULATION_VERSION;
+const curOk = CUR === "moba-sim.v27" || REGISTERED_SUCCESSORS[CUR]?.parent === "moba-sim.v27";
+const reg = SV.SIMULATION_SEMANTICS_FINGERPRINTS[CUR];
+ck(`A2 工作目錄指紋＝登記的 ${CUR}（v27 或其登記後繼）；v27 登記值仍是 91cef71dfc621472`, curOk && fp0 === reg && SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v27"] === "91cef71dfc621472", `computed ${fp0} registered ${reg} cur ${CUR}`);
 
 for (const f of DET) {
   const src = base.get(f);
