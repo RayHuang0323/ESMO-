@@ -36,6 +36,9 @@ const CHECKPOINT = arg("checkpoint");
 const OUT = arg("out");
 //  --url=https://rayhuang0323.github.io/ESMO-/ 打正式站。Chrome 每次都是全新的 user-data-dir，碰不到真實玩家的存檔。
 const EXTERNAL = arg("url");
+//  Hero Revive v2 Final Release (2026-12-06): the normal case's receipt check expects rs = the release's live ruleset. Default career.v20
+//  (unchanged); the release tree with mobaHeroReviveV30 on passes --expect-rs=career.v30.
+const EXPECT_RS = arg("expect-rs") ?? "career.v20";
 if (!CASE || (!CHECKPOINT && CASE !== "probe") || (!EXTERNAL && !fs.existsSync("dist/index.html"))) { console.error("需要 --case、--checkpoint，且要先 build（或給 --url）"); process.exit(2); }
 const freePort = () => new Promise((res, rej) => { const s = createServer(); s.once("error", rej); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => res(port)); }); });
 const port = EXTERNAL ? null : await freePort();
@@ -311,7 +314,7 @@ const result = await runGate({
       ck("沒有隔離檔、沒有歷史異常紀錄", s2.disk.corrupt.length === 0 && !s2.disk.audit, `${s2.disk.corrupt} ${s2.disk.audit}`);
       //  MOBA Foundation Recovery (2026-12-01): settlement receipts carry the ruleset tag rs (Sprint 2A Recovery phase 0, 3e8d7ad0)
       const rsOf = (d, k) => (d.settleRs && d.settleRs[k]) || 0;
-      ck("結算收據帶 rs：這一場多一筆 rs＝career.v20（旗標全關的正式規則集），重新整理後不變", rsOf(s1.disk, "career.v20") === rsOf(s0.disk, "career.v20") + 1 && rsOf(s2.disk, "career.v20") === rsOf(s1.disk, "career.v20"), JSON.stringify([s0.disk.settleRs, s1.disk.settleRs, s2.disk.settleRs]));
+      ck(`結算收據帶 rs：這一場多一筆 rs＝${EXPECT_RS}（本場的正式規則集；預設 career.v20＝旗標全關），重新整理後不變`, rsOf(s1.disk, EXPECT_RS) === rsOf(s0.disk, EXPECT_RS) + 1 && rsOf(s2.disk, EXPECT_RS) === rsOf(s1.disk, EXPECT_RS), JSON.stringify([s0.disk.settleRs, s1.disk.settleRs, s2.disk.settleRs]));
     }
 
     if (CASE === "fault") {
