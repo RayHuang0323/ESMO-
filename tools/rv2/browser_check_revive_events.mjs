@@ -147,9 +147,14 @@ async function runUi() {
   let done = null;
   for (let attempt = 1; attempt <= ATTEMPTS && !done; attempt++) {
     const A = { attempt }; evidence.attempts.push(A);
+    //  Amendment 07-A2 (2026-12-06): every attempt starts from the SAME fixture save. A world day holds 3 competitive matches, so without
+    //  this the 4th attempt is refused by the daily cap (ui-firefox-shengguang run1: 3 matches without a revive, then 「今天的競技場次已用滿
+    //  （3/3 場）」 ⇒ HARNESS_FAIL 0/0). Attempt 1 already started from it; the product rule (daily cap) is untouched.
+    if (attempt > 1) await page.evaluate((s) => localStorage.setItem("esmo.profile.v1", s), JSON.stringify(save));
     await page.goto(URL0, { waitUntil: "load", timeout: 120000 });
     await wait(() => !!document.querySelector('[data-testid="home-mode-moba"]'), 90000, "home");
     const before = await read();
+    A.startHash = hash(before).slice(0, 16); A.sameStartAsAttempt1 = attempt === 1 ? true : A.startHash === evidence.attempts[0].startHash;
     await click('[data-testid="home-mode-moba"]');
     await wait(() => !!document.querySelector('[data-testid="prep-primary-action"]'), 30000, "prep");
     for (let n = 0; n < 15; n++) {
