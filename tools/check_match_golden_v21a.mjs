@@ -192,7 +192,12 @@ function vCaseProblems(entry, rec) {
   if (JSON.stringify(rec.calls.map(({ m, h }) => ({ m, h }))) !== JSON.stringify(e.calls)) out.push("configure calls != expected");
   return out;
 }
-const VAPPLY = flagsOffApplies(FEATURE_FLAGS);
+//  Hero Revive v2 Final Release（2026-12-07，修正案 07-A3）：套用條件在「發布前的旗標」（mobaHeroReviveV30: false）上判定。
+//  這 40 案由 goldenLiveInputs 以 v20 golden 錄下的 featureFlags 解析規則集（不讀現在的 FEATURE_FLAGS），發布旗標碰不到它們；
+//  但旗標打開後 live 規則集是 career.v30，原條件「live＝career.v20」就不成立，表會被略過而改與 V21 開啟的 fixture 比 ⇒ 假紅。
+//  預期表、fixture、PINNED_* 與比對方式一個都不改；正式站預設（career.v30）由 tools/rv2/check_rv2_release_contract.mjs R5 斷言。
+const VFLAGS = { ...FEATURE_FLAGS, mobaHeroReviveV30: false };
+const VAPPLY = flagsOffApplies(VFLAGS);
 const vById = new Map(FLAGSOFF.cases.map((c) => [c.id, c]));
 const tableSha = createHash("sha256").update(FLAGSOFF_TEXT).digest("hex");
 ck("V0 旗標關閉預期表：schema、指向這份 fixture、條件＝mobaTacticalDirectorV21 false／career.v20、基準＝main 053fd582、恰好 40 案＝3a-B 登記的 40 個 id、每案是 live binding 案且表內的 fixture 副本＝fixture",
@@ -200,7 +205,7 @@ ck("V0 旗標關閉預期表：schema、指向這份 fixture、條件＝mobaTact
 ck("V1 預期表內容雜湊＝本檔釘死的 PINNED_FLAGSOFF_TABLE_SHA256（任何改動都要看得見地改常數）", tableSha === PINNED_FLAGSOFF_TABLE_SHA256, tableSha);
 ck("V2 預期值的三項獨立證據：40 案 digest＝3a-B 旗標關閉紀錄（79cc4276）、同 seed 所有變體四項全同、有 std 紀錄的 seed 四項＝fixture std 紀錄",
   vEvidenceProblems(FLAGSOFF, fixture, CLASSIFICATION).length === 0, vEvidenceProblems(FLAGSOFF, fixture, CLASSIFICATION).slice(0, 3).join(" | "));
-console.log(`ℹ V 狀態：mobaTacticalDirectorV21=${FEATURE_FLAGS.mobaTacticalDirectorV21}、live 規則集=${resolveRulesetForMode({ mode: LIVE_RULESET_MODE, flags: FEATURE_FLAGS }).rulesetId} ⇒ ${VAPPLY ? "40 案依旗標關閉預期比對" : "旗標不是關閉狀態：40 案依原 fixture 比對（原契約）"}。v21 啟用驗證：本次未執行。`);
+console.log(`ℹ V 狀態：mobaTacticalDirectorV21=${FEATURE_FLAGS.mobaTacticalDirectorV21}、live 規則集=${resolveRulesetForMode({ mode: LIVE_RULESET_MODE, flags: FEATURE_FLAGS }).rulesetId}（判定用發布前旗標：${resolveRulesetForMode({ mode: LIVE_RULESET_MODE, flags: VFLAGS }).rulesetId}） ⇒ ${VAPPLY ? "40 案依旗標關閉預期比對" : "旗標不是關閉狀態：40 案依原 fixture 比對（原契約）"}。v21 啟用驗證：本次未執行。`);
 
 // ── C：逐案重跑 ─────────────────────────────────────────────────────────────
 const observed = [];
@@ -250,12 +255,12 @@ ck(`V3 ${VAPPLY ? "旗標關閉：表上 40 案的實際結果全部＝版本化
   const recOf = (id) => observed.find((o) => o.id === id);
   const v0 = FLAGSOFF.cases[0], rec0 = recOf(v0.id);
   //  ① 旗標錯誤：V21 開啟、旗標缺漏、旗標是字串 "false" ⇒ 不套用；V21 開啟時用真的結果走原契約 ⇒ 40 案會被報出
-  const onApplies = flagsOffApplies({ ...FEATURE_FLAGS, mobaTacticalDirectorV21: true });
-  const missing = { ...FEATURE_FLAGS }; delete missing.mobaTacticalDirectorV21;
+  const onApplies = flagsOffApplies({ ...VFLAGS, mobaTacticalDirectorV21: true });
+  const missing = { ...VFLAGS }; delete missing.mobaTacticalDirectorV21;
   const cmpOn = L.compareToFixture(fixture, observed.map((o) => vSubstitute(false, o)));
   const flaggedOn = FLAGSOFF.cases.filter((e) => cmpOn.problems.some((p) => p.startsWith(`${e.id}:`))).length;
   ck("VN1 反向：旗標錯誤（V21 開、旗標缺漏、字串 \"false\"）⇒ 不套用；V21 開時以原 fixture 比對，40 案全部被擋",
-    !onApplies && !flagsOffApplies(missing) && !flagsOffApplies({ ...FEATURE_FLAGS, mobaTacticalDirectorV21: "false" }) && flaggedOn === 40, `擋下 ${flaggedOn}/40`);
+    !onApplies && !flagsOffApplies(missing) && !flagsOffApplies({ ...VFLAGS, mobaTacticalDirectorV21: "false" }) && flaggedOn === 40, `擋下 ${flaggedOn}/40`);
   //  ② 未知案例：表外的案結果不同 ⇒ 照樣報出；表多列一個未登記的案 ⇒ 結構不成立
   const outsider = fixture.cases.find((c) => c.group === "v20" && c.path === "live");
   const tamperedOutsider = observed.map((o) => (o.id === outsider.id ? { ...o, digest: "0.0:x:0:0:0:0" } : o)).map((o) => vSubstitute(true, o));
