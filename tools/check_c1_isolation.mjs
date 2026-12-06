@@ -56,7 +56,9 @@ const M = await modules(), C = await careerContext();
 }
 // ── K2 ──
 {
-  const base = { ...FF.FEATURE_FLAGS }, four = { ...base, mobaTacticalDirectorV21: true, mobaJungleV22: true, mobaSafeRouteV23: true, mobaTacticExecV24: true };
+  //  Hero Revive v2 Final Release（2026-12-06）：這裡驗的是歷史旗標矩陣，基準釘在發布前的旗標（mobaHeroReviveV30: false）。
+  //  正式站預設（career.v30）由 tools/rv2/check_rv2_release_contract.mjs R5 斷言；本檢查原有的期望值一個都不改。
+  const base = { ...FF.FEATURE_FLAGS, mobaHeroReviveV30: false }, four = { ...base, mobaTacticalDirectorV21: true, mobaJungleV22: true, mobaSafeRouteV23: true, mobaTacticExecV24: true };
   const r = (flags) => RS.resolveRulesetForMode({ mode: "career", flags }).rulesetId;
   const got = { off: r(base), four: r(four), five: r({ ...four, mobaDetMathV25: true }), onlyDet: r({ ...base, mobaDetMathV25: true }), challenge: RS.resolveRulesetForMode({ mode: "challenge", flags: { ...four, mobaDetMathV25: true } }).rulesetId };
   ck("K2 旗標 mobaDetMathV25 預設關；五個都開 ⇒ career.v25；只開 v24 四個 ⇒ career.v24；只開 det ⇒ career.v20；Challenge 不受影響",

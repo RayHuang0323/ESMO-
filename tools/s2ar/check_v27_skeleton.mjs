@@ -67,7 +67,9 @@ const VS = await import("../lib/mobaVersionedScope.mjs");   // E1：目前版本
 }
 // ── S2 ──
 {
-  const base = { ...FF.FEATURE_FLAGS }, four = { ...base, mobaTacticalDirectorV21: true, mobaJungleV22: true, mobaSafeRouteV23: true, mobaTacticExecV24: true };
+  //  Hero Revive v2 Final Release（2026-12-06）：這裡驗的是歷史旗標矩陣，基準釘在發布前的旗標（mobaHeroReviveV30: false）。
+  //  正式站預設（career.v30）由 tools/rv2/check_rv2_release_contract.mjs R5 斷言；本檢查原有的期望值一個都不改。
+  const base = { ...FF.FEATURE_FLAGS, mobaHeroReviveV30: false }, four = { ...base, mobaTacticalDirectorV21: true, mobaJungleV22: true, mobaSafeRouteV23: true, mobaTacticExecV24: true };
   const res = (flags) => RS.resolveRulesetForMode({ mode: "career", flags });
   const full = res({ ...four, mobaDetMathV26: true, mobaTacticExecV27: true }), v26 = res({ ...four, mobaDetMathV26: true });
   const got = { off: res(base).rulesetId, v26: v26.rulesetId, v27: full.rulesetId, v27noV26: res({ ...four, mobaTacticExecV27: true }).rulesetId, onlyV27: res({ ...base, mobaTacticExecV27: true }).rulesetId };

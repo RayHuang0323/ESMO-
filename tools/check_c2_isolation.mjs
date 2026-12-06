@@ -76,7 +76,9 @@ const geoBefore = nativeGeo();
 }
 // ── I2 ──
 {
-  const base = { ...FF.FEATURE_FLAGS }, four = { ...base, mobaTacticalDirectorV21: true, mobaJungleV22: true, mobaSafeRouteV23: true, mobaTacticExecV24: true };
+  //  Hero Revive v2 Final Release（2026-12-06）：這裡驗的是歷史旗標矩陣，基準釘在發布前的旗標（mobaHeroReviveV30: false）。
+  //  正式站預設（career.v30）由 tools/rv2/check_rv2_release_contract.mjs R5 斷言；本檢查原有的期望值一個都不改。
+  const base = { ...FF.FEATURE_FLAGS, mobaHeroReviveV30: false }, four = { ...base, mobaTacticalDirectorV21: true, mobaJungleV22: true, mobaSafeRouteV23: true, mobaTacticExecV24: true };
   const r = (flags) => RS.resolveRulesetForMode({ mode: "career", flags }).rulesetId;
   const got = { off: r(base), four: r(four), v25: r({ ...four, mobaDetMathV25: true }), v26: r({ ...four, mobaDetMathV26: true }), both: r({ ...four, mobaDetMathV25: true, mobaDetMathV26: true }),
     onlyV26: r({ ...base, mobaDetMathV26: true }), challenge: RS.resolveRulesetForMode({ mode: "challenge", flags: { ...four, mobaDetMathV26: true } }).rulesetId,
