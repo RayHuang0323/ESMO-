@@ -2,7 +2,7 @@
 //  tools/rv2/vite.v30-preview.config.mjs — local, isolated Owner Preview of the Hero Revive v2 candidate (moba-sim.v30; 2026-12-06; NOT released)
 //  （由 tools/mfr/vite.v29-preview.config.mjs 改寫：B 賽後團隊決策回顧、D AI 教練已隨 main fe211c53 正式發布、預設就開；
 //    這裡只多翻一個旗標 mobaHeroReviveV30 ⇒ 生涯對局解析成 career.v30。port 5653；獨立 cache／標語 rv2-v30。
-//    hook 沿用 tools/fr/fr_preview_hook.js（唯讀的除錯全域）。）
+//    hook：tools/rv2/rv2_preview_hook.js（fr hook 原樣＋唯讀的復活事件探針；TD-85）。）
 //
 //  【狀態】未核准發布：正式規則集 career.v20 ＋ 復活 v2（heroRevive "v2"：不重置冷卻、清除上一個生命週期的負面狀態）。
 //          只給 Owner 在自己的電腦上看；正式 build 與 deploy.yml 都不會讀它。
@@ -23,7 +23,8 @@ const FLAG_FILE = /\/src\/featureFlags\.js(\?.*)?$/;
 const LIVE_FILE = /\/src\/useLocalServer\.js(\?.*)?$/;
 const MAIN_FILE = /\/src\/main\.jsx(\?.*)?$/;
 const LIVE_CALL = "const prepared = prepareLiveMatch(liveInputs);";
-const HOOK = join(dirname(fileURLToPath(import.meta.url)), "../fr/fr_preview_hook.js").replace(/\\/g, "/");
+//  TD-85（2026-12-06）：hook 改為 tools/rv2/rv2_preview_hook.js（＝fr hook 原樣＋唯讀的復活事件探針 window.__esmoRv2）。
+const HOOK = join(dirname(fileURLToPath(import.meta.url)), "rv2_preview_hook.js").replace(/\\/g, "/");
 const FLIPS = ["mobaHeroReviveV30"];
 const PORT = 5653;
 const OUTSIDE = join(tmpdir(), "esmo-rv2-v30-owner-preview");
