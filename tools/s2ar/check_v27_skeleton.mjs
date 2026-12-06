@@ -60,7 +60,7 @@ const VS = await import("../lib/mobaVersionedScope.mjs");   // E1：目前版本
     && !rs1.ok && rs1.errors.some((e) => /moba-sim\.v27 requires mobaTacticExecV27/.test(e))
     && RS.TACTIC_KINDS_BY_RULESET["career.v27"] && RS.TACTIC_KINDS_BY_RULESET["balanceTool.v27"] && RS.RELEASE_FLAGS.includes("mobaTacticExecV27")
     //  E1（MFR 2026-12-05）：目前版本可以是 v27 本身或 tools 登記表裡 parent＝v27 的後繼；v27 必須仍在已知清單且登記值是凍結值 91cef71dfc621472。
-    && (SV.MOBA_SIMULATION_VERSION === "moba-sim.v27" || (VS.REGISTERED_SUCCESSORS[SV.MOBA_SIMULATION_VERSION]?.parent === "moba-sim.v27" && SV.KNOWN_SIMULATION_VERSIONS.includes("moba-sim.v27") && SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v27"] === "91cef71dfc621472"))
+    && (SV.MOBA_SIMULATION_VERSION === "moba-sim.v27" || (VS.successorChain(SV.MOBA_SIMULATION_VERSION).some((c) => c.version === "moba-sim.v27") /* Hero Revive v2 2026-12-06：v27 的登記後代（可多步） */ && SV.KNOWN_SIMULATION_VERSIONS.includes("moba-sim.v27") && SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v27"] === "91cef71dfc621472"))
     && SV.KNOWN_SIMULATION_VERSIONS.includes("moba-sim.v26") && SV.SIMULATION_SEMANTICS_FINGERPRINTS["moba-sim.v26"] === "360474218ca774b9";
   ck("S1 career.v27／balanceTool.v27＝v26 逐欄（layers 完全相同：det.v2、adaptive.v1.3），只差 rulesetId／simVersion；career.v27 多列恰好 mobaTacticExecV27；驗證通過；少列 ⇒ RS-1 拒絕；v26 登記值不變",
     ok, J({ career: c, tool: t, rs1: rs1.errors }));

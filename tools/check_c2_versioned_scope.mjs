@@ -28,7 +28,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { inspectVersionedScope, checkFrozenFilePins, REGISTERED_SUCCESSORS, FROZEN_HISTORICAL_FINGERPRINTS, FROZEN_SEMANTIC_FILE_PINS } from "./lib/mobaVersionedScope.mjs";
+import { inspectVersionedScope, checkFrozenFilePins, REGISTERED_SUCCESSORS, FROZEN_HISTORICAL_FINGERPRINTS, FROZEN_SEMANTIC_FILE_PINS, successorChain } from "./lib/mobaVersionedScope.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const results = []; const ck = (name, ok, info = "") => { results.push({ name, ok: !!ok }); console.log(`${ok ? "✅" : "❌"} ${name}${info ? "　" + info : ""}`); };
@@ -41,13 +41,15 @@ const { MOBA_SIMULATION_VERSION: CUR } = await import("../src/platform/contracts
 const HIST_CHAIN = ["moba-sim.v27", "moba-sim.v26", "moba-sim.v25"];
 const HIST_PINS = { "moba-sim.v27": ["95dc8e64", "91cef71dfc621472"], "moba-sim.v26": ["dcb54cd7", "360474218ca774b9"], "moba-sim.v25": ["eb28fbb9", "15a8c67f3bcea44a"] };
 const VC = REGISTERED_SUCCESSORS[CUR], V27 = REGISTERED_SUCCESSORS["moba-sim.v27"], V26 = REGISTERED_SUCCESSORS["moba-sim.v26"], V25 = REGISTERED_SUCCESSORS["moba-sim.v25"];
-ck(`C0 目前版本 ${CUR} 是 v27 的登記後繼；v27／v26／v25 的凍結點與指紋＝字面釘點`,
-  !!VC && VC.parent === "moba-sim.v27" && CUR !== "moba-sim.v27" && HIST_CHAIN.every((v) => REGISTERED_SUCCESSORS[v]?.frozenAt === HIST_PINS[v][0] && REGISTERED_SUCCESSORS[v]?.fingerprint === HIST_PINS[v][1] && FROZEN_HISTORICAL_FINGERPRINTS[v] === HIST_PINS[v][1]),
+//  Hero Revive v2（2026-12-06）：版本鏈可以多於一步（v30→v29→v27）。改為「v27 在目前版本的登記鏈上」；v27／v26／v25 的字面釘點不變。
+const CHAIN_NOW = successorChain(CUR).map((c) => c.version);
+ck(`C0 目前版本 ${CUR} 是 v27 的登記後代（鏈 ${CHAIN_NOW.join("→")}）；v27／v26／v25 的凍結點與指紋＝字面釘點`,
+  !!VC && CHAIN_NOW.includes("moba-sim.v27") && CUR !== "moba-sim.v27" && HIST_CHAIN.every((v) => REGISTERED_SUCCESSORS[v]?.frozenAt === HIST_PINS[v][0] && REGISTERED_SUCCESSORS[v]?.fingerprint === HIST_PINS[v][1] && FROZEN_HISTORICAL_FINGERPRINTS[v] === HIST_PINS[v][1]),
   J({ CUR, parent: VC?.parent ?? null }));
 const run = (opts) => inspectVersionedScope(BASE, ROOT, { goldenResult: OK, ancestorGoldenResult: OK, ...opts });
 
 const c1 = await run({});
-ck(`C1 登記的 ${CUR}→v27→v26→v25 鏈＋所有 Golden 一致 ⇒ ok`, c1.ok && J(c1.current.chain) === J([CUR, ...HIST_CHAIN]) && c1.current.B5 && c1.current.B6 && c1.current.B7,
+ck(`C1 登記的 ${CUR}→…→v27→v26→v25 鏈＋所有 Golden 一致 ⇒ ok`, c1.ok && c1.current.chain[0] === CUR && J(c1.current.chain.slice(-HIST_CHAIN.length)) === J(HIST_CHAIN) && c1.current.B5 && c1.current.B6 && c1.current.B7,
   J({ mode: c1.mode, chain: c1.current.chain, B1: c1.current.B1, B2: c1.current.B2, B5: c1.current.B5, B7: c1.current.B7, outside: c1.current.outsideRegistered, anc: c1.current.ancestors.fingerprints }));
 const c2 = await run({ ancestorGoldenResult: BAD });
 ck("C2 祖先 v25 的 Golden 有一個 tick 不同 ⇒ 拒絕（B6）", !c2.ok && c2.current.B6 === false, J({ B6: c2.current.B6 }));
