@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOBA Product Release & Hero Lifecycle Recovery 結案報告</title>
+<style>
+:root{--ink:#1d1d1f;--ink2:#5b5b60;--line:#e4e4e7;--bg:#f6f6f8;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:20px;margin:34px 0 10px;padding-top:8px;border-top:1px solid var(--line)}h3{font-size:16px;margin:20px 0 8px}
+.sub{color:var(--ink2);margin:0 0 18px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-left:6px solid var(--c,#c9c9cf)}
+.tile .k{color:var(--ink2);font-size:12.5px}.tile .v{font-size:22px;font-weight:800;margin-top:2px}.tile .d{font-size:12.5px;color:var(--ink2)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:99px;border:1.5px solid var(--c);color:var(--ink);white-space:nowrap}
+.badge b{color:var(--c)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card);font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:middle}th{background:#fafafa;font-weight:700;color:var(--ink2);font-size:12.5px}
+svg.ci .bar{stroke:#3a3a40;stroke-width:2;stroke-linecap:round}svg.ci .margin{stroke:#9a9aa0;stroke-dasharray:3 3;stroke-width:1}svg.ci .null{stroke:#c9c9cf;stroke-width:1}
+svg.ci .ref{font-size:9px;fill:#6b6b70;text-anchor:middle}
+code{background:#f0f0f3;padding:1px 5px;border-radius:4px;font-size:12.5px}.path{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;word-break:break-all}
+ul,ol{margin:6px 0 6px 20px;padding:0}li{margin:3px 0}
+@media (max-width:640px){main{padding:18px 12px}.tile .v{font-size:19px}}
+</style></head><body><main>
+<h1>MOBA Product Release &amp; Hero Lifecycle Recovery 結案報告</h1>
+<p class="sub">2026-12-06 · Phase 1 已發布；Phase 2 本機候選，結論 PARTIAL；Phase 3 保存。<b>停 Owner Review</b>：沒有額外 push、deploy 或開正式旗標。</p>
+<div class="hero">
+<div class="tile" style="--c:#1f8a4c"><div class="k">Phase 1　B／D 發布</div><div class="v">已上線</div><div class="d">main fe211c53 · Pages 47594760048 · smoke 12/12</div></div>
+<div class="tile" style="--c:#b7791f"><div class="k">Phase 2　復活 v2（moba-sim.v30）</div><div class="v">PARTIAL</div><div class="d">時光 K4 NI；聖光 K4 事前降為只報告</div></div>
+<div class="tile" style="--c:#1f8a4c"><div class="k">零容忍門檻（6,000 場）</div><div class="v">全部 0</div><div class="d">K1-D · K2 · V1 殘留狀態 · V2 冷卻歸零</div></div>
+<div class="tile" style="--c:#6b6b70"><div class="k">Phase 3</div><div class="v">保存</div><div class="d">C ELIGIBLE · td.v1 NOT_ELIGIBLE</div></div>
+</div>
+
+<h2>Phase 1：B／D 正式發布</h2>
+<div class="card"><ul>
+<li>賽後團隊決策回顧（B）＋戰術頁 AI 教練（D）。正式站：<a href="https://rayhuang0323.github.io/ESMO-/">https://rayhuang0323.github.io/ESMO-/</a></li>
+<li>main <code>95dc8e64</code> → <code>fe211c53</code>，fast-forward；Pages run 47594760048 成功；正式站 bundle 與本機 CI 等價 build 581/581 逐位元相同。</li>
+<li>Production Smoke 12/12；push 後 assert 24 個 Gate 全部 PASS。模擬版本仍是 moba-sim.v27、career.v20。</li>
+<li>過程中 <code>prr-browser</code> 曾因複製來的設定還指著舊埠而 18/19。修正後在新的證據資料夾重跑 19/19，FAIL 收據保留。</li>
+<li>未驗證：真機（不是既有的強制門檻，照實保留）；只開 B 或只開 D 的組合只在 Chrome 桌機實測。</li>
+<li>完整紀錄：<span class="path">C:\Users\ifikn\esmo-measure\prr\release\PRR_Release_fe211c53.md</span></li>
+</ul></div>
+
+<h2>Phase 2：復活 v2</h2>
+<h3>Owner 決策與實作</h3>
+<div class="card"><ul>
+<li><b>不重置冷卻</b>；<b>清除上一個生命週期的負面狀態</b>；<b>不清除復活後施加的效果</b>；deathAt、距離、窗口、同 tick 防重、技能數值、自然重生、其他英雄都不變；不給無敵。</li>
+<li>新層值 <code>heroRevive "v2"</code>，規則集 <code>career.v30</code>／<code>balanceTool.v30</code>（＝v20 的層＋v2）；版本 <code>moba-sim.v30</code>＝<code>9f09fddf391df1ff</code>；旗標 <code>mobaHeroReviveV30</code>＝<b>false</b>。</li>
+<li>v29 凍結於 23266eb4，未改動；它的逐 tick Golden 在 v30 樹上 30/30 不變。</li>
+<li><b>清除範圍</b>：
+  <ul>
+    <li>Owner 明列的控制、沉默、定身、緩速、持續傷害。</li>
+    <li>依「負面狀態」字義另外加入：嘲諷、標記增傷、點燃減療、裝備重傷。<b>這部分請 Owner 確認。</b></li>
+    <li>不清飛行中的投射物與地面區域效果：它們在復活後才命中，屬於「復活後施加」。</li>
+  </ul></li>
+</ul></div>
+
+<h3>正式量測（921001 起 375 seeds × 8 cell × 2 臂＝6,000 場，0 錯誤）</h3>
+<p class="sub">樣本規則事前登記：dev 量出聖光需要 437 seeds、時光需要 331 seeds，上限 375 seeds（6,000 場）。因此正式量測採 375 seeds，聖光 K4 在跑之前就降為只報告。下圖虛線為 ±8pp，點為點估計，橫線為 95% CI。</p>
+<div class="tbl"><table><thead><tr><th>門檻</th><th>點估計</th><th>95% CI</th><th>圖</th><th>判定</th></tr></thead><tbody>
+<tr><td>K4 時光：藍方效果 − 紅方效果</td><td>−0.027</td><td>[−0.069, +0.016]</td><td><svg class="ci" width="260" height="30" viewBox="0 0 260 30" role="img" aria-label="95% CI -0.069 to 0.016, point -0.027">
+<line class="null" x1="130" x2="130" y1="4" y2="20"/><line class="margin" x1="66" x2="66" y1="4" y2="20"/><line class="margin" x1="194" x2="194" y1="4" y2="20"/>
+<line class="bar" x1="74.53333333333336" x2="142.79999999999998" y1="12" y2="12"/><circle cx="108.66666666666666" cy="12" r="4" fill="#3a3a40" stroke="#fff" stroke-width="2"/>
+<text class="ref" x="66" y="29">−8pp</text><text class="ref" x="130" y="29">0</text><text class="ref" x="194" y="29">+8pp</text></svg></td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>NI</span></td></tr>
+<tr><td>K4 聖光：藍方效果 − 紅方效果</td><td>−0.003</td><td>[−0.048, +0.044]</td><td><svg class="ci" width="260" height="30" viewBox="0 0 260 30" role="img" aria-label="95% CI -0.048 to 0.044, point -0.003">
+<line class="null" x1="130" x2="130" y1="4" y2="20"/><line class="margin" x1="66" x2="66" y1="4" y2="20"/><line class="margin" x1="194" x2="194" y1="4" y2="20"/>
+<line class="bar" x1="91.59999999999997" x2="165.2" y1="12" y2="12"/><circle cx="127.86666666666667" cy="12" r="4" fill="#3a3a40" stroke="#fff" stroke-width="2"/>
+<text class="ref" x="66" y="29">−8pp</text><text class="ref" x="130" y="29">0</text><text class="ref" x="194" y="29">+8pp</text></svg></td><td><span class="badge" style="--c:#6b6b70"><b>●</b>只報告（事前降級）</span></td></tr>
+<tr><td>K5 時光 藍方（B−D 隊伍勝率）</td><td>+0.011</td><td>[−0.020, +0.040]</td><td><svg class="ci" width="260" height="30" viewBox="0 0 260 30" role="img" aria-label="95% CI -0.020 to 0.040, point 0.011">
+<line class="null" x1="130" x2="130" y1="4" y2="20"/>
+<line class="bar" x1="114.00000000000003" x2="162.00000000000003" y1="12" y2="12"/><circle cx="138.53333333333333" cy="12" r="4" fill="#3a3a40" stroke="#fff" stroke-width="2"/>
+<text class="ref" x="66" y="29">−8pp</text><text class="ref" x="130" y="29">0</text><text class="ref" x="194" y="29">+8pp</text></svg></td><td><span class="badge" style="--c:#6b6b70"><b>●</b>只報告</span></td></tr>
+<tr><td>K5 時光 紅方</td><td>+0.037</td><td>[+0.008, +0.065]</td><td><svg class="ci" width="260" height="30" viewBox="0 0 260 30" role="img" aria-label="95% CI 0.008 to 0.065, point 0.037">
+<line class="null" x1="130" x2="130" y1="4" y2="20"/>
+<line class="bar" x1="136.40000000000003" x2="182.26666666666668" y1="12" y2="12"/><circle cx="159.86666666666667" cy="12" r="4" fill="#3a3a40" stroke="#fff" stroke-width="2"/>
+<text class="ref" x="66" y="29">−8pp</text><text class="ref" x="130" y="29">0</text><text class="ref" x="194" y="29">+8pp</text></svg></td><td><span class="badge" style="--c:#6b6b70"><b>●</b>只報告</span></td></tr>
+<tr><td>K5 聖光 藍方</td><td>+0.011</td><td>[−0.023, +0.045]</td><td><svg class="ci" width="260" height="30" viewBox="0 0 260 30" role="img" aria-label="95% CI -0.023 to 0.045, point 0.011">
+<line class="null" x1="130" x2="130" y1="4" y2="20"/>
+<line class="bar" x1="111.86666666666667" x2="166.26666666666665" y1="12" y2="12"/><circle cx="138.53333333333333" cy="12" r="4" fill="#3a3a40" stroke="#fff" stroke-width="2"/>
+<text class="ref" x="66" y="29">−8pp</text><text class="ref" x="130" y="29">0</text><text class="ref" x="194" y="29">+8pp</text></svg></td><td><span class="badge" style="--c:#6b6b70"><b>●</b>只報告</span></td></tr>
+<tr><td>K5 聖光 紅方</td><td>+0.013</td><td>[−0.020, +0.045]</td><td><svg class="ci" width="260" height="30" viewBox="0 0 260 30" role="img" aria-label="95% CI -0.020 to 0.045, point 0.013">
+<line class="null" x1="130" x2="130" y1="4" y2="20"/>
+<line class="bar" x1="114.00000000000003" x2="166.26666666666665" y1="12" y2="12"/><circle cx="140.66666666666666" cy="12" r="4" fill="#3a3a40" stroke="#fff" stroke-width="2"/>
+<text class="ref" x="66" y="29">−8pp</text><text class="ref" x="130" y="29">0</text><text class="ref" x="194" y="29">+8pp</text></svg></td><td><span class="badge" style="--c:#6b6b70"><b>●</b>只報告</span></td></tr>
+</tbody></table></div>
+<p class="sub">K5 的「明顯異常」事前定義為：任一格 CI 下界 &gt; +0.10，或上界 &lt; 0。沒有一格觸發。時光紅方下界 0.008 &gt; 0，代表有復活的紅方隊伍略多贏，是正常的增益方向。</p>
+
+<div class="tbl"><table><thead><tr><th>門檻</th><th>聖光 shengguang:R</th><th>時光 shiguang:E</th><th>判定</th></tr></thead><tbody>
+<tr><td>K1 每場施放次數（點估計 ≥ 0.25，且下界 &gt; 0.10）</td><td>1.347 [1.287, 1.407]</td><td>1.048 [0.986, 1.111]</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>PASS</span></td></tr>
+<tr><td>K1-D 復活層關閉時的施放次數</td><td colspan="2">0</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>PASS</span></td></tr>
+<tr><td>K2 不變量（復活到活人、同 tick 兩次、超出距離、超出窗口）</td><td colspan="2">0</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>PASS</span></td></tr>
+<tr><td>V1 復活當下仍有負面狀態</td><td colspan="2">0／3,592 次復活</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>PASS</span></td></tr>
+<tr><td>V2 復活把仍在跑的冷卻歸零</td><td colspan="2">0</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>PASS</span></td></tr>
+<tr><td>被清掉上一個生命週期負面狀態的比例</td><td>19.5%</td><td>24.0%</td><td><span class="badge" style="--c:#6b6b70"><b>●</b>只報告</span></td></tr>
+<tr><td>有冷卻在跑而被保留（其中大招）</td><td>97.3%（75.5%）</td><td>97.5%（72.2%）</td><td><span class="badge" style="--c:#6b6b70"><b>●</b>只報告</span></td></tr>
+<tr><td>復活後 10 秒內放大招（v1：35.8%／29.3%）</td><td>8.4%</td><td>6.0%</td><td><span class="badge" style="--c:#6b6b70"><b>●</b>只報告</span></td></tr>
+<tr><td>復活後 10 秒內再陣亡（v1：21.3%／19.0%，種子不同，不做檢定）</td><td>19.1%</td><td>16.2%</td><td><span class="badge" style="--c:#6b6b70"><b>●</b>只報告</span></td></tr>
+</tbody></table></div>
+
+<h3>驗收（全部實際執行）</h3>
+<div class="tbl"><table><thead><tr><th>群組</th><th>結果</th></tr></thead><tbody>
+<tr><td>復活 v2 單元（兩位英雄各自：生命週期、冷卻、清除、不殘留、復活後效果保留、不誤清、重複復活；另含共用規則）</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>24/24</span></td></tr>
+<tr><td>v30 生命週期（Replay 死亡旗標 1→0、BattleResult 不變、同 seed 決定性 6 場、恢復守門、結算標記）</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>15/15</span></td></tr>
+<tr><td>v30 架構群組 20 項（版本 109/109、規則集 78/78、v29 Golden 30/30、v27 Golden 19/19、版本化範圍 c2 13/13、c1 9/9 等）</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>19 PASS</span> <span class="badge" style="--c:#6b6b70"><b>●</b>1 不適用</span></td></tr>
+<tr><td>history 13 項、save 8 項</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>21/21</span></td></tr>
+<tr><td>runners（v21a、active 7 段、moba 19 段、flow09、dash10）</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>全過</span>；moba 18/19，只紅已知 TD-78（與 MFR 相同）</td></tr>
+<tr><td>knownred 4 支</td><td>分數與 MFR 完全相同（3/5、5/6、36/37、50/53）</td></tr>
+<tr><td>build：npm run build、正式、v30 隔離預覽</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>built in ✓</span></td></tr>
+<tr><td>瀏覽器 7 支（v30 桌面 15/15、v30 390px 15/15、正式 build 桌面 15/15、恢復守門 ×2、離開存檔、戰術格窄螢幕）</td><td><span class="badge" style="--c:#1f8a4c"><b>●</b>7/7</span></td></tr>
+<tr><td>四引擎：v30 與純 v20 對照（931101～931107）</td><td>兩邊逐項同形：Chromium 1/4 相同，Firefox／WebKit 從 tick 0 分歧。分歧屬原生數學（TD-TAC-63），不是 v30 造成的</td></tr>
+</tbody></table></div>
+
+<h3>未驗證範圍</h3>
+<div class="card"><ul>
+<li>真機（手機、平板）。390px 只是桌面 Chrome 的視窗寬度。</li>
+<li>瀏覽器上「實際發生復活」的對局：流程不斷言施放；四引擎的 4 場可能沒有施放（TD-85）。復活行為的證據來自 Node 單元檢查與 6,000 場量測。</li>
+<li>Career 真實輸入的 v30 施放率與勝率（只做了決定性 4 場）。</li>
+<li>清除範圍中依字義加入的部分，見上方「清除範圍」。</li>
+</ul></div>
+
+<h2>Phase 3：保存</h2>
+<div class="card"><ul>
+<li>C 推進承諾（career.v29p）：ELIGIBLE，沒有改動也沒有重測，v27 鏈旗標全部關閉。v29p 的 8 個 Golden 項目在 v30 樹上逐 tick 不變。</li>
+<li>td.v1：NOT_ELIGIBLE；moba-sim.v28 保留不用。</li>
+</ul></div>
+
+<h2>等 Owner 決定</h2>
+<div class="card"><ol>
+<li>確認清除範圍的解讀。</li>
+<li>聖光 K4 擇一：
+  <ul>
+    <li>(a) 接受現況，以 PARTIAL 進入發布評估；</li>
+    <li>(b) 事前登記一次只量聖光的 K4，約 656 seeds、5,250 場、1 小時 40 分；需要放寬上限並使用新種子；</li>
+    <li>(c) 維持不開。</li>
+  </ul></li>
+<li>是否另開「復活 v2 發布 Phase」：流程同 Phase 1，只開 <code>mobaHeroReviveV30</code>。</li>
+</ol></div>
+
+<h2>預覽與位置</h2>
+<div class="card"><ul>
+<li>隔離預覽：在 worktree 內執行 <code>node node_modules/vite/bin/vite.js preview --config tools/rv2/vite.v30-preview.config.mjs --outDir C:\Users\ifikn\esmo-measure\rv2\g0\dist-v30</code>，再開 <code>http://127.0.0.1:5653/ESMO-/</code>（左下角有黃色「v30 預覽」標語）。</li>
+<li>worktree：<span class="path">D:\OneDrive\文件\GitHub\ESMO\.sprints\moba-hero-revive-v2</span>（分支 feature/moba-hero-revive-v2）</li>
+<li>文件：<span class="path">review\product-release-hero-lifecycle\</span> 下的 02 事前契約、03 Codex 契約 v30、04 執行紀錄、05 Phase 3、evidence\</li>
+<li>原始輸出：<span class="path">C:\Users\ifikn\esmo-measure\rv2\</span></li>
+</ul></div>
+</main></body></html>

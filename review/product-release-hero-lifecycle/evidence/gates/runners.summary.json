@@ -1,0 +1,57 @@
+[
+  {
+    "id": "v21a",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 307389,
+    "status": "PASS",
+    "tail": "history, q5_history, q6_playoffs, q7a_safety, q7b_season_state_v2, m2_season_state_v2_sealing, hero_skills_round2, hero_skills_phase1, hero_presentation_l, pacing29b1, presentation29b2, controls29b3, fairness_p0a, fairness_p0b, fairness_p0c, map_topology_final, tactical_ai_p1, tactical_ai_p2, fairness_p0d, simulation_version, live_setup_3a, match_setup_3a, tactic_registry_3a, tactic_truth_3a, tactic_indicators_3a, tactic_save_3a, tactic_book_view_3a, tactic_replication_3a, tactical_directive_3c, tactical_director_3c, c3_phase_skeleton, laneframe_c3, moba_integration_scope, moba_v23_freeze, moba_v24_tactic, moba_v24_isolation, moba_v24_s2, moba_v24_preflight, moba_v24_parity, build）\n狀態檔：D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-hero-revive-v2\\tools\\.verify-state.json　（--resume 續跑、--list 查看）\n",
+    "stderr": ""
+  },
+  {
+    "id": "active",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 1286705,
+    "status": "PASS",
+    "tail": "s, regress2, q4_history, q5_history, q6_playoffs, q7a_safety, q7b_season_state_v2, m2_season_state_v2_sealing, hero_skills_round2, hero_skills_phase1, hero_presentation_l, pacing29b1, presentation29b2, controls29b3, fairness_p0a, fairness_p0b, fairness_p0c, map_topology_final, tactical_ai_p1, tactical_ai_p2, fairness_p0d, simulation_version, live_setup_3a, tactic_registry_3a, tactic_truth_3a, tactic_indicators_3a, tactic_save_3a, tactic_book_view_3a, tactic_replication_3a, tactical_directive_3c, tactical_director_3c, c3_phase_skeleton, laneframe_c3, moba_integration_scope, moba_v23_freeze, moba_v24_tactic, moba_v24_isolation, moba_v24_s2, moba_v24_preflight, moba_v24_parity, build）\n狀態檔：D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-hero-revive-v2\\tools\\.verify-state.json　（--resume 續跑、--list 查看）\n",
+    "stderr": ""
+  },
+  {
+    "id": "moba",
+    "code": 1,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 4226975,
+    "status": "FAIL",
+    "tail": "readiness_r17, cs_positioning_measurement_r20, cs_apm_measurement_r21, cs_local_causal_framework_r22, cs_courage_measurement_r23, cs_accuracy_measurement_r24, cs_accuracy_semantics_r25, cs_decision_measurement_r26, cs_decision_semantics_r27, cs_focus_measurement_r28, growth_p0, ability_p02, quality_p03, growth_ui_p1, q4_history, q5_history, q6_playoffs, q7a_safety, q7b_season_state_v2, m2_season_state_v2_sealing, hero_skills_round2, hero_skills_phase1, hero_presentation_l, pacing29b1, controls29b3, fairness_p0a, fairness_p0b, fairness_p0c, map_topology_final, tactical_ai_p1, tactical_ai_p2, fairness_p0d, tactic_truth_3a, tactic_indicators_3a, c3_phase_skeleton, laneframe_c3, build）\n狀態檔：D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-hero-revive-v2\\tools\\.verify-state.json　（--resume 續跑、--list 查看）\n",
+    "stderr": ""
+  },
+  {
+    "id": "flow09",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 10599,
+    "status": "PASS",
+    "tail": "seed 1 ① BattleResult 欄位完整: ✅\n  ② 快照↔Result↔Timeline 一致（含擊殺事件數=14=比分和）: ✅\n  ③ players.heroId 全在英雄資料庫: ✅\nseed 42 ① BattleResult 欄位完整: ✅\n  ② 快照↔Result↔Timeline 一致（含擊殺事件數=9=比分和）: ✅\n  ③ players.heroId 全在英雄資料庫: ✅\nseed 777 ① BattleResult 欄位完整: ✅\n  ② 快照↔Result↔Timeline 一致（含擊殺事件數=9=比分和）: ✅\n  ③ players.heroId 全在英雄資料庫: ✅\n⑤ standings 勝場和==場數: ✅ | analytics 場均殺×場數==總殺: ✅ | ranking b3 生涯K==逐場和: ✅\n   榜首: 德國海豹 3勝 | 選手榜首: b1 Kaiser avgRating 29.1\n⑥ Hero Progress 等級（3 場後）: ironclad:Lv6 duskblade:Lv4 bingshuang:Lv4\n",
+    "stderr": ""
+  },
+  {
+    "id": "dash10",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 14870,
+    "status": "PASS",
+    "tail": "① Dashboard 戰績摘要來自 season 唯一來源: ✅ (藍 3勝0敗 勝率100%)\n② 選手面板數據源一致（b3 生涯K==逐場和）: ✅ Lv4 14RTG\n③ HeroStrip 真資料欄位齊備(hp/lv/kda/gold/state): ✅ | Mana/技能CD/Buff/裝備=保留位置(snapshot 無此欄，符合規範)\n④ 101 英雄擴充（僅新增 Hero Data）: ✅ Engine/UI/Result/Progress/Season 皆不需改\n⑤ MOBA 模型 Player→Hero 對接 CHAMPIONS_100: ✅ | CS Player→Weapon 為 Legacy 獨立模型（未混用）\n",
+    "stderr": ""
+  }
+]

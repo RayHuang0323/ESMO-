@@ -27690,3 +27690,45 @@ Owner 指派：Codex 正在做 MOBA 技能優化與 100 位英雄 3D 模型，�
 **未完成**：Release Gate、push、Pages、Production Smoke 在這個 commit 之後依序進行；結果記在 repo 外 `C:\Users\ifikn\esmo-measure\prr\` 與 Phase 2 分支的文件。
 
 **已知風險**：真機沒有驗證（手機只有 Chrome 390px 與 Firefox／WebKit 390px 視窗）；只開 B 或只開 D 的組合只在 Chrome 桌機跑。
+## 2026-12-06　Sprint PRR Phase 2／3：復活 v2（moba-sim.v30）＋保存
+
+**Phase 1 的結果**（補記；發布 commit 本身不能記錄自己的發布結果）：
+- push：main `95dc8e64` → `fe211c53`，fast-forward。
+- Pages run 47594760048 成功；正式站 bundle 與本機 CI 等價 build 581/581 相同。
+- Production Smoke 12/12；push 後 assert 24 個 Gate 全部 PASS。
+- 發布過程中 `prr-browser` 曾因複製來的 job 設定還指著舊埠 5675 而 18/19。修正後在新的證據資料夾重跑 19/19；FAIL 收據保留。
+
+**完成（Phase 2，分支 `feature/moba-hero-revive-v2`，本機）**：
+
+| commit | 內容 |
+|---|---|
+| `23266eb4` | 合併 MFR 的 A/C/E 與 v29，起點是已發布的 fe211c53 |
+| `19d8c45f` | 在乾淨樹錄 v29 逐 tick Golden；4 支 v27 Gate 改為接受多步版本鏈 |
+| `df0f37fb`（F0） | heroRevive `"v2"`、`career.v30`／`balanceTool.v30`、旗標 `mobaHeroReviveV30`（false）、版本 v30（`9f09fddf391df1ff`）、v29 凍結 |
+| `da2a860c` | 事前契約、判定工具、隔離預覽設定 |
+| `3e2bca64` | 種子區段修正（與歷史重疊；在判讀前修正） |
+| `e95a8304` | 正式計畫：375 seeds＝6,000 場；K4-聖光事前降為只報告 |
+| `658da488` | 正式結果 |
+
+驗收結果：
+- **單元與架構**：復活 v2 單元 24/24、v30 生命週期 15/15、v29 Golden 30/30、版本化範圍 c2 13/13、c1 9/9，其餘 v30 群組全過。`check_bd_release_contract` 只適用於 B/D 發布樹，記為不適用。
+- **量測**：
+  - dev 640 場、正式 6,000 場，0 錯誤；
+  - K1 兩位 PASS；K1-D、K2、V1、V2 都是 0；
+  - 時光 K4 −0.027 [−0.069, 0.016] **NI**；
+  - 聖光 K4 −0.003 [−0.048, 0.044]，只報告；
+  - K5 無異常。
+- **回歸**：history 13/13、save 8/8、runners 全過（moba 18/19 只紅 TD-78）、knownred 與 MFR 逐項相同。
+- **瀏覽器 7/7**：v30 桌面與 390px 各 15/15，含實際對局＝career.v30。
+- **四引擎**：v30 與純 v20 對照逐項同形，證明分歧來自原生數學（TD-TAC-63）。
+- **Phase 3**：C、td.v1 不動，記錄在 `05_Phase3_保存與結案狀態.md`。
+
+**未完成**：
+- 聖光 K4 沒有正式判定（事前降級）。
+- 沒有 push、deploy、開旗標（依指示）。
+
+**已知風險**：
+- 真機沒有驗證。
+- 瀏覽器上沒有斷言「一定發生了復活」；四引擎探測的 4 場可能沒有施放（TD-85）。
+- 「負面狀態」範圍含解讀，需 Owner 確認。
+- 詳細：`review/product-release-hero-lifecycle/04_Phase2_執行紀錄.md`。

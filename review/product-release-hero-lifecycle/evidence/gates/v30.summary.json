@@ -1,0 +1,222 @@
+[
+  {
+    "id": "sim_version_gate",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "df0f37fb6ff25b87c51a8687b7717b901539145b",
+    "ms": 2021,
+    "status": "PASS",
+    "tail": "1\n✅ §C2 識別名改動也會被偵測（沒有開 minifyIdentifiers）\n✅ §G0 gameData.js 已納入語意清單\n✅ §G1 gameData 只加註解 ⇒ 指紋不變（不要求 bump）\n✅ §G2 gameData 只改空白／縮排 ⇒ 指紋不變\n✅ §G3 探針錨點仍存在（自我測試沒有失效）　maxX: 220 * RIFT_EXTENT_RATIO\n✅ §G4 gameData 真語意改動（地圖範圍）⇒ 指紋改變（要求 bump）　9f09fddf391df1ff → 80126a6edb6d6e79\n✅ §G5 riftMapMetrics 也在清單裡（否則改比例值會繞過閘門）\n✅ §G6 改 RIFT_EXTENT_RATIO ⇒ 指紋改變　9f09fddf391df1ff → 1c5346d9ad0420e8\n✅ §D0 推導得出下一個版號　moba-sim.v30 → moba-sim.v31\n✅ §D 開新版號並替新版號登記指紋 ⇒ 恢復通過　舊版本指紋仍保留\n✅ §D2 只 bump 版號但不登記指紋 ⇒ 仍然不通過\n✅ §H 舊版本仍留在已知清單裡（歷史憑據不刪）\n✅ §H 以 moba-sim.v1 記錄的挑戰**不可重播**　這場使用 moba-sim.v1 的模擬語意，目前是 moba-sim.v30，不可重播\n✅ §H 拒絕理由明講是版本不符（不是靜默重算）　這場使用 moba-sim.v1 的模擬語意，目前是 moba-sim.v30，不可重播\n✅ §H 目前版本自己可重播\n✅ ChallengeInstance 會記錄 simulationVersion\n✅ 雙方快照版本不一致時拒絕建立 challenge\n✅ 跨版本一律拒絕重播（不做相容性推測）\n\nsimulationVersion Gate：109/109 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "match_ruleset",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "df0f37fb6ff25b87c51a8687b7717b901539145b",
+    "ms": 164,
+    "status": "PASS",
+    "tail": "15d 只接受 static 與 core.v1（模式清單凍結）\n✅ R16 career.v20 與變更前逐字相同（未加 tacticalDirector）\n✅ R16 challenge.v20 與變更前逐字相同（未加 tacticalDirector）\n✅ R16 balanceTool.v20 與變更前逐字相同（未加 tacticalDirector）\n✅ R17 resolveRulesetForMode（career 8 種旗標組合＋challenge＋無旗標）輸出與變更前相同\n✅ R18 challenge.v21＝正式架構 §3 補充 1 的表：技能／被動／曲線 ON、天賦 OFF、裝備 OFF、佈局 bySeed、雙方素質、Live 順序、Director core.v1、laneFrame teamRelative；只收 legacy／std\n✅ R19' challenge 模式：旗標關 ⇒ challenge.v20（同一個物件）；Director＋技能＋Challenge 三個旗標都開 ⇒ challenge.v21；第一階段（Challenge 未開）或技能關 ⇒ 仍是 challenge.v20\n✅ R20' 每場挑戰的規則集由記下的版本凍結：v20 ⇒ challenge.v20、v21 ⇒ challenge.v21、其他 ⇒ null；正式旗標與第一階段旗標下新挑戰記 moba-sim.v20，三者都開才記 v21\n✅ R22 career.v21 逐字釘住\n✅ R22 challenge.v21 逐字釘住\n✅ R21 career.v21 的紅方是 AI 教練（redTactic aiCoachV1）；career.v20 仍是 styleTemplate（R16 已逐字釘住）\n\nMatch Ruleset 3a：78/78 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "hero_revive_v2",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "df0f37fb6ff25b87c51a8687b7717b901539145b",
+    "ms": 2164,
+    "status": "PASS",
+    "tail": "ange ⇒ not revived (range unchanged)\n✅ S3 shiguang:E window 2 s: 2.0 s inside fires, 3.0 s does not (window unchanged)\n✅ S4 natural respawn (no reviver) on v30: deathAt cleared, statuses NOT cleared (respawn path unchanged)\n✅ S5 v1 contrast (balanceTool.v29, same scenario): cooldowns reset to {}, debuffs left in place — v29 unchanged, no _reviveV30\n✅ S6 layer off (balanceTool.v20): no deathAt key, no _reviveV29 / _reviveV30\n✅ S7 only career.v30／balanceTool.v30 carry heroRevive v2 (sim v30); v29 still v1; v20／v27／v29p none; mobaHeroReviveV30 = false; V30 ⇒ career.v30, V29+V30 ⇒ v30, V21+V30 ⇒ v21, none ⇒ v20\n✅ S8 assembler: engine without SUPPORTS_HERO_REVIVE_V2 ⇒ refused (deps.LogicEngine.SUPPORTS_HERO_REVIVE_V2); the real engine assembles with _reviveV30\n\ncheck_hero_revive_v2: 24/24 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "v30_lifecycle",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "df0f37fb6ff25b87c51a8687b7717b901539145b",
+    "ms": 106691,
+    "status": "PASS",
+    "tail": "tical (ticks 2444, red, moba-sim.v30, kernel native, v2 true)\n✅ K6 career.v30 611305 shiguang:blue: two runs per-tick identical (ticks 2397, red, moba-sim.v30, kernel native, v2 true)\n✅ K6 career.v30 611307 shiguang:red: two runs per-tick identical (ticks 2404, blue, moba-sim.v30, kernel native, v2 true)\n✅ K6 balanceTool.v30 611309 shengguang:blue:STANDARD: two runs per-tick identical (ticks 2195, blue, moba-sim.v30, kernel native, v2 true)\n✅ K6 balanceTool.v30 611311 shiguang:red:SWAPPED: two runs per-tick identical (ticks 2977, red, moba-sim.v30, kernel native, v2 true)\n✅ S1 resume: persisted career.v30 resumes as itself with the v30 flag on and off; relabelled to v29 ⇒ refused\n✅ S2 settlement tag: career.v30 recorded and shown verbatim (rs = career.v30)\n\ncheck_v30_lifecycle: 15/15 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "hero_revive_v29",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "df0f37fb6ff25b87c51a8687b7717b901539145b",
+    "ms": 2102,
+    "status": "PASS",
+    "tail": " skill fx (ability hero:<slot>, skillId, targetId)\n✅ R5 out of range ⇒ not revived\n✅ R6 outside the window ⇒ not revived\n✅ R7 E window 2s: 2.0 s inside fires, 3.0 s does not\n✅ R8 simultaneous deaths ⇒ most recent first, tie broken by id (b3 before b4)\n✅ R9 rule without range ⇒ never cast\n✅ R11 two revive casters, one dead ally, same tick ⇒ exactly one revive\n   R11b mutant (guard removed): revive casts on the same ally in one tick = 2\n✅ R11b negative control: with only the guard removed the same tick produces 2 casts on one ally (mutant deleted afterwards)\n✅ R12 (report) revived hero's cooldowns are reset — unchanged v20 behaviour; a change needs Owner approval (contract §3.4)\n✅ R13 only career.v29／balanceTool.v29 carry heroRevive v1; v20／v27／v29p do not\n\ncheck_hero_revive_v29: 15/15 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "replay_v29",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "df0f37fb6ff25b87c51a8687b7717b901539145b",
+    "ms": 8886,
+    "status": "PASS",
+    "tail": "✅ P1 Replay frame: revived hero dead 1 → 0 (balanceTool.v29)\n✅ P2 balanceTool.v20: the hero stays dead in the next frame\n✅ P5 frame per-player shape identical with and without heroRevive\n✅ P6 full match: BattleResult key set identical v29 vs v20 (v29 adds no result field)\n\ncheck_replay_v29: 4/4 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "v29_determinism",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 154489,
+    "status": "PASS",
+    "tail": "revive true, push false)\n✅ balanceTool.v29 611209 shengguang:blue:STANDARD: two runs per-tick identical (ticks 2619, red, kernel native, revive true, push false)\n✅ balanceTool.v29 611211 shiguang:red:SWAPPED: two runs per-tick identical (ticks 1808, blue, kernel native, revive true, push false)\n✅ career.v29p 611213 mid: two runs per-tick identical (ticks 1549, red, kernel det.v2, revive false, push true)\n✅ career.v29p 611215 high: two runs per-tick identical (ticks 2259, blue, kernel det.v2, revive false, push true)\n✅ balanceTool.v29p 611217 STANDARD: two runs per-tick identical (ticks 2035, red, kernel det.v2, revive false, push true)\n✅ balanceTool.v29p 611219 SWAPPED: two runs per-tick identical (ticks 2097, red, kernel det.v2, revive false, push true)\n\ncheck_v29_determinism: 10/10 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "golden_v29",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 202120,
+    "status": "PASS",
+    "tail": "ANDARD: per-tick stream identical to 23266eb4　ticks 2619/2619 red/red stream 52d1601c3808/52d1601c3808\n✅ R611211 balanceTool.v29 shiguang:red:SWAPPED: per-tick stream identical to 23266eb4　ticks 1808/1808 blue/blue stream 51fb81252e60/51fb81252e60\n✅ R611213 career.v29p mid: per-tick stream identical to 23266eb4　ticks 1549/1549 red/red stream 4f5b74033ca0/4f5b74033ca0\n✅ R611215 career.v29p high: per-tick stream identical to 23266eb4　ticks 2259/2259 blue/blue stream 2e14e38978f9/2e14e38978f9\n✅ R611217 balanceTool.v29p STANDARD: per-tick stream identical to 23266eb4　ticks 2035/2035 red/red stream 78caf8599609/78caf8599609\n✅ R611219 balanceTool.v29p SWAPPED: per-tick stream identical to 23266eb4　ticks 2097/2097 red/red stream 518b39d77ee9/518b39d77ee9\n\nrv2 v29 golden: 30/30　RESULT=PASS（202 秒）\n",
+    "stderr": ""
+  },
+  {
+    "id": "golden_v27",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 134907,
+    "status": "PASS",
+    "tail": "e64　ticks=2306 red final=d3e823fbe2a22339\n✅ V27GL2 career.v27 seed=263113: per-tick identical to 95dc8e64　ticks=2516 red final=bd25c6ff8c81e3a5\n✅ V27GL3 career.v27 seed=263115: per-tick identical to 95dc8e64　ticks=2047 blue final=58a8e5362b4c742c\n✅ V27GL4 career.v27 seed=263117: per-tick identical to 95dc8e64　ticks=1890 red final=d6025edd3cedcbc5\n✅ V27GL5 career.v27 seed=263119: per-tick identical to 95dc8e64　ticks=1617 blue final=d76f11fe7b70aca4\n✅ V27GL6 career.v27 seed=263121: per-tick identical to 95dc8e64　ticks=2461 red final=305f996d55c2376b\n✅ V27GL7 career.v27 seed=263123: per-tick identical to 95dc8e64　ticks=2499 red final=ee2d041ad6498f9a\n✅ V27GL8 career.v27 seed=263125: per-tick identical to 95dc8e64　ticks=2350 red final=dc250e411be942ef\n\ntdr v27 golden: 19/19　RESULT=PASS（135 秒）\n",
+    "stderr": ""
+  },
+  {
+    "id": "tdtac68_accept",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 1324,
+    "status": "PASS",
+    "tail": "✅ A1 三支決定性數學檔在語意清單、不在 KNOWN_TRANSITIVE_GAPS　{\"gaps\":[]}\n✅ A2 工作目錄指紋＝登記的 moba-sim.v30（v27 或其登記後繼）；v27 登記值仍是 91cef71dfc621472　computed 9f09fddf391df1ff registered 9f09fddf391df1ff cur moba-sim.v30\n✅ A3 detMath.js 改一個語意記號 ⇒ v27 指紋改變　9f09fddf391df1ff → 6804a8b02d67a674\n✅ A4 detMath.js 只加註解 ⇒ 指紋不變　9f09fddf391df1ff\n✅ A3 detHypot.js 改一個語意記號 ⇒ v27 指紋改變　9f09fddf391df1ff → 6a9dcf1eacb12d79\n✅ A4 detHypot.js 只加註解 ⇒ 指紋不變　9f09fddf391df1ff\n✅ A3 simMathContext.js 改一個語意記號 ⇒ v27 指紋改變　9f09fddf391df1ff → 34a0a4c6413c1fb0\n✅ A4 simMathContext.js 只加註解 ⇒ 指紋不變　9f09fddf391df1ff\n✅ repo 檔逐位元未動\n\ncheck_tdtac68_accept：9/9 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "tactical_director_3c",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 2903,
+    "status": "PASS",
+    "tail": "，那些名稱不出現在屬性指派／物件值／push／set\n✅ C6 this.t 只在建構子（= 0）與 tick（+= dt）寫入；tick 在 `this.t += dt` 之前不讀 Director ⇒ 同一 tick 內時期固定　this.t = 0; this.over = false; this.winner = null; ｜ this.t += dt;\n✅ CN1 植入 `this._kc = this.director.knobs(\"blue\");` ⇒ C5 轉紅\n✅ CN2 植入 `const K = this.director.knobs(side); this._tac.blue.K = K;` ⇒ C5 轉紅\n✅ CN3 植入 `const I = this._tidOf(side); this._memo = { id: I };` ⇒ C5 轉紅\n✅ CN3b 植入物件簡寫 `this._memo = { K };` ⇒ C5 轉紅\n✅ CN3c 植入三元 `this._kk = side ? K : null;` ⇒ C5 轉紅\n✅ CN3d 植入陣列 `this._ks = [K];`、`Object.assign(this._o, K)` ⇒ C5 轉紅\n✅ CN3e 植入 `const I = this.director.identityOfKnobs(K); this._m = I;` ⇒ C5 轉紅（identityOfKnobs 的結果也被追蹤）\n✅ CN4 植入 `this.t = 5;` ⇒ C6 轉紅\n✅ CN5 對照：只在註解裡的 `this._kc = this.director.knobs(\"blue\")`、`this.t = 5` ⇒ C5／C6 不紅\n\nTactical Director 3c：97/97 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "tactical_directive_3c",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 1703,
+    "status": "PASS",
+    "tail": " 欄位 ⇒ 拒絕　identity 缺欄位 engageBias\n✅ N 多餘 identity 欄位 ⇒ 拒絕　identity 多餘欄位 extra\n✅ N identity 型別錯 ⇒ 拒絕　identity.phaseEngage 型別不合法\n✅ N 未知 side ⇒ 拒絕　side\n✅ N 未知 phase ⇒ 拒絕　phase\n✅ N phase 為字串 ⇒ 拒絕　phase\n✅ N schema 錯 ⇒ 拒絕　schema\n✅ N 頂層多餘欄位 ⇒ 拒絕　多餘欄位 mode\n✅ N 缺 identity（undefined ≠ null） ⇒ 拒絕　identity 不是純物件\n✅ N knobs 非物件 ⇒ 拒絕　knobs 不是純物件\n✅ N 非純物件（null）⇒ 拒絕\n✅ N 非純物件（陣列）⇒ 拒絕\n✅ N 非純物件（字串）⇒ 拒絕\n✅ N 非純物件（undefined）⇒ 拒絕\n✅ N 非純物件（class 實例）⇒ 拒絕\n✅ N staticDirective 收到無效輸入 ⇒ 丟錯\n✅ F1 staticDirective 不改輸入\n✅ F2 輸出深凍結\n✅ F3 輸出與輸入脫鉤（之後改輸入不影響 directive）\n✅ F4 嘗試改輸出無效\n✅ B1 src 內 import tacticalDirective 的恰好只有 battle/moba/tactics/tacticalDirector.js（C2 接線點；多一個、少一個都紅）　src\\battle\\moba\\tactics\\tacticalDirector.js\n✅ B2 不在 SIMULATION_SEMANTICS_FILES（只供 directive() 契約視圖，不在引擎熱路徑上 ⇒ C2 不改指紋）\n\nTactical Directive 3c：61/61 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "tactic_registry_3a",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 2672,
+    "status": "PASS",
+    "tail": "cticTruthSim 認得的指標\n✅ G2 宣稱的選擇都在該列的 choices 裡；direction 只有 up／down／rank；ownIn 的成員也都是該列的選擇\n✅ G3 direction 為 rank 的宣稱，該列有 rank 且 rank 涵蓋這些宣稱的選擇\n✅ G4 每個維度在 std 上提供的每個非本來選擇，都有一條事前登記的宣稱（沒有沒登記就上線的選擇）\n✅ G5 事前登記的名次（rank）與旋鈕一致：沿 rank 往上，deltaFields 的旋鈕值單調不減（tempo 的抓人間隔反向）\n✅ G5b 對照組：把 rank 反過來 ⇒ 單調檢查必須抓到（至少有一個維度被抓到）\n✅ G6 事前登記門檻：seeds 1–40、z ≥ 2、邊緣 < 3\n\n§U UI 選項清單與別名\n✅ U1' tacticBookOptions(模板) ＝ 每個 live 維度的 offeredChoices ⊆ Registry choices；＝（結構上提供 ∖ 量測排除表 ∖ 複驗撤下清單）；在出貨版或任一張修正表下結構上提供的選擇 createTacticPlan 接受、都沒提供的拒絕（21 模板；聯集合法性）\n✅ U2 UI 清單只含 live 維度（design 維度永遠不會出現）\n✅ U5 v20（static，預設）下 UI 清單＝live 列扣掉需要 Director 的每時期型（旗標關閉時看不到、也送不出每時期選擇）\n✅ U3 CAPABILITIES 是同一份列（別名）；liveCapabilities() ＝ liveRows()；v20 上沒有任何 live 列\n✅ U4 isLiveChoice 三參數：v21 ⇒ 可用；v20、亂字串 ⇒ 不可用；兩參數的舊行為不變\n\nCapability Registry 3a：35/35 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "match_setup_3a",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 208948,
+    "status": "PASS",
+    "tail": "v1–v20 共 20 個版本都在已知清單，且 v20 指紋仍是已發布的 050b3f66620f0f57\n✅ V2 v1–v20 指紋表逐格不變（整表雜湊釘死；只有 moba-sim.v21 候選可以重新登記）　fc777868 vs fc777868\n✅ V3 目前版本（moba-sim.v30）是 v27 或其登記後繼（v27 登記值釘死 91cef71dfc621472）；v27 有指紋；v21 仍是 620196ccea5a8249、v22 仍是 c2b507e0cc723382、v23 仍是凍結值 69237cce78edf2be、v24 仍是 9727c0b4ae8beb3d、v25 仍是 15a8c67f3bcea44a、v26 仍是 360474218ca774b9；v20～v26 都仍在已知清單\n✅ V4 組裝入口模組（7 支）的每一條相對 import（30 個模組）都在 SIMULATION_SEMANTICS_FILES，或是有理由的例外\n✅ V4b 入口模組自己都在清單（matchAssembler／DepsCore／Deps／liveMatchSetup／challengeMatchSetup／matchSetup／matchRuleset）\n✅ V4c 例外沒有死項：每個例外都真的被入口模組 import；heroDatabase 確實在 KNOWN_TRANSITIVE_GAPS\n✅ V5 Task 7 補進清單的 7 支（items 引擎 adapter／出裝策略準備／出裝策略詞彙、名單 adapter、Live builder、Live deps、MatchSetup 契約）\n✅ V6 清單沒有重複項、沒有呈現層（heroImages／render／screens）；每支都存在\n\nMatch Setup 3a：153/153 PASS\n",
+    "stderr": " G-A2 32/39 runner-early-7 88s\n  G-A2 33/39 runner-early-10 89s\n  G-A2 34/39 runner-early-14 91s\n  G-A2 35/39 runner-counter-6 95s\n  G-A2 36/39 runner-counter-15 98s\n  G-A2 37/39 live-notactic-13 100s\n  G-A2 38/39 live-noplayers-17 103s\n  G-A2 39/39 live-noroster-21 105s\n  A1 career.v20 seed 3 ok\n  A1 career.v20 seed 7 ok\n  A1 career.v20 seed 11 ok\n  A1 career.v20 seed 19 ok\n  A1 career.v20 seed 23 ok\n  A1 career.v20 seed 29 ok\n  A1 challenge.v20 seed 3 ok\n  A1 challenge.v20 seed 7 ok\n  A1 challenge.v20 seed 11 ok\n  A1 challenge.v20 seed 19 ok\n  A1 challenge.v20 seed 23 ok\n  A1 challenge.v20 seed 29 ok\n  A1 balanceTool.v20 seed 3 ok\n  A1 balanceTool.v20 seed 7 ok\n  A1 balanceTool.v20 seed 11 ok\n  A1 balanceTool.v20 seed 19 ok\n  A1 balanceTool.v20 seed 23 ok\n  A1 balanceTool.v20 seed 29 ok\n"
+  },
+  {
+    "id": "v27_skeleton",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 151548,
+    "status": "PASS",
+    "tail": "Tool.v26 → balanceTool.v27　setupHash 80d6c4bc73ef17e8 → bcdc88da8f6415f5\n  GL1　rulesetId career.v26 → career.v27　setupHash 1bb7eb54306d37e0 → 97c30f78cd220646\n  GL2　rulesetId career.v26 → career.v27　setupHash 98c8e3993dbccb5c → 09dea610f313ceea\n  GL3　rulesetId career.v26 → career.v27　setupHash eb2cd8972c8ab5af → b29e694730bc7a91\n  GL4　rulesetId career.v26 → career.v27　setupHash 083ac88e663793fd → 135b65ddb379ab1b\n  GL5　rulesetId career.v26 → career.v27　setupHash 0add1dd9f99aac69 → 73b10f8042057b5f\n  GL6　rulesetId career.v26 → career.v27　setupHash 0d5ae9083ddf8b38 → 6e586c2c2a7f82c2\n  GL7　rulesetId career.v26 → career.v27　setupHash 88c976569e682170 → 9432e544fed03d7a\n  GL8　rulesetId career.v26 → career.v27　setupHash 66596b11efef6c1a → c665564d8e1a9928\n\n（151 秒）\ncheck_v27_skeleton：23/23 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "bd_release_contract",
+    "code": 1,
+    "timedOut": false,
+    "shape": false,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 809,
+    "status": "FAIL",
+    "tail": "]}\n✅ R5 規則集：四種旗標組合（B+D／只 B／只 D／全關）的正式規則集都是 career.v20，且與不帶這兩個旗標時逐欄相同　[{\"c\":\"B+D\",\"id\":\"career.v20\",\"src\":\"flags\",\"same\":true},{\"c\":\"B\",\"id\":\"career.v20\",\"src\":\"flags\",\"same\":true},{\"c\":\"D\",\"id\":\"career.v20\",\"src\":\"flags\",\"same\":true},{\"c\":\"off\",\"id\":\"career.v20\",\"src\":\"flags\",\"same\":true}]\n✅ R6 setup：7 支 AI 隊伍 × 2 seeds，四種組合的 setup 雜湊相同（14 組）；進行中的 career.v20 比賽在四種組合下都可恢復　{\"bad\":[],\"resume\":[\"B+D:true:null\",\"B:true:null\",\"D:true:null\",\"off:true:null\"]}\n✅ R7 接線：觀測器只在 useLocalServer 一處、旗標為 true 時掛上；教練面板旗標關閉時 return null；引擎不 import 兩者；四支新檔都不是語意檔　{\"attachOk\":true,\"otherAttach\":[],\"panelGuard\":true}\n✅ R8 歷史戰報：沒有回顧資料時，旗標開且是 MOBA 戰術結果才顯示「本場未記錄」（不帶數字）；teamReviewOf 遇到缺漏回 null；舊版 MobaMatchReport 不讀 teamReview　{\"unrecorded\":true,\"nullish\":[null,null,null,null,null]}\ncheck_bd_release_contract：4/8 FAIL\n",
+    "stderr": ""
+  },
+  {
+    "id": "team_review_release",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 772837,
+    "status": "PASS",
+    "tail": "]\n✅ B12 效能：觀測器額外成本中位數 0.32%（門檻 ≤ 10%，事前登記；6 組成對量測）　[{\"seed\":652001,\"plainMs\":2425,\"obsMs\":2424.7,\"ticks\":2055,\"ratio\":-0.0001,\"usPerTick\":-0.15},{\"seed\":652003,\"plainMs\":2541.4,\"obsMs\":2466.2,\"ticks\":2051,\"ratio\":-0.0296,\"usPerTick\":-36.67},{\"seed\":652005,\"plainMs\":2130.3,\"obsMs\":2147.3,\"ticks\":1843,\"ratio\":0.008,\"usPerTick\":9.19},{\"seed\":652007,\"plainMs\":3000.1,\"obsMs\":3056.1,\"ticks\":2565,\"ratio\":0.0186,\"usPerTick\":21.81},{\"seed\":652009,\"plainMs\":1605.6,\"obsMs\":1615.8,\"ticks\":1466,\"ratio\":0.0064,\"usPerTick\":7},{\"seed\":652011,\"plainMs\":3661.2,\"obsMs\":3617.1,\"ticks\":3182,\"ratio\":-0.012,\"usPerTick\":-13.86}]\n✅ B9 隔離（發布契約）：兩支檔案不是語意檔、引擎不 import；旗標 mobaTeamReviewV29 依 Owner 核准為 true；正式路徑只在旗標為 true 時掛上（唯一呼叫點）　{\"notSem\":true,\"engineImports\":false,\"gated\":true}\ncheck_team_review_release：11/11 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "coach_advice_release",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 336,
+    "status": "PASS",
+    "tail": "✅ D1 8 張卡的適性＝fitScore／fitGrade（卡面同源）；版本 coachAdvice.v1　[\"m1:80高\",\"m2:76中\",\"m3:73中\",\"m4:75中\",\"m5:75中\",\"m6:77中\",\"m7:82高\",\"m8:77中\"]\n✅ D2 正式規則集（career.v20，redTactic styleTemplate）下 7 支 AI 隊伍的「預計戰術」＝開局實際指派給紅方的戰術名稱　[]\n✅ D3 每句引用的數字都來自輸出的適性／定位數值；定位旗標＝posFit／bestPositions　{\"unknown\":[],\"lines\":[\"fit_top\",\"opponent\",\"disclaimer\"]}\n✅ D4 沒有系統無法支持的說法（勝率、%、克制、必勝、保證）；只有免責句提到勝負　{\"bad\":[]}\n✅ D5 沒有主力 ⇒ 警告且沒有適性推薦；缺位置 ⇒ 點名；同分 ⇒ 以同分呈現、不偷偷排名　{\"none\":[\"no_starters\",\"missing_roles\",\"disclaimer\"],\"four\":[\"輔助\"],\"tie\":[\"m1\",\"m2\"]}\n✅ D6 純函式：輸入不被改、同輸入同輸出\n✅ D7 （發布契約）旗標 mobaCoachAdviceV29 依 Owner 核准為 true、旗標關閉時面板 return null；兩支新檔不是語意檔、不碰引擎或亂數；TacticScreenV20 只多 import＋掛載各一行　{\"added\":2,\"removed\":0,\"iso\":true,\"panelGuard\":true}\ncheck_coach_advice：7/7 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "c2_versioned_scope",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 377555,
+    "status": "PASS",
+    "tail": "im.v27:detMath.js:95dc8e64:ok\",\"moba-sim.v27:detHypot.js:95dc8e64:ok\",\"moba-sim.v27:simMathContext.js:95dc8e64:ok\"]\n✅ C10 B7 負向：暫存複本的 detHypot.js 改一個字元（\"DetHypot.v1\"→\"v2\"）⇒ 拒絕且指出 v26／v27 的 detHypot.js；版本化範圍 B7＝false；repo 檔逐位元未動　{\"anchorOk\":true,\"bad\":[\"moba-sim.v26:src/battle/moba/sim/detHypot.js\",\"moba-sim.v27:src/battle/moba/sim/detHypot.js\"],\"scopeB7\":false,\"repoSame\":true}\n✅ C11 B7 負向：釘值與 frozenAt 的檔案不符（捏造的釘值）⇒ 拒絕　{\"historicalOk\":false,\"currentOk\":false}\n✅ R1 真實語意回歸（原生 hypot 分支差 1 ulp）⇒ v25 Golden 與 v20～v24 Golden 都 FAIL、版本化範圍拒絕；檔案已逐位元還原　{\"v25Golden\":false,\"v25Rows\":[\"V1:DIFF@1\",\"V2:DIFF@1\",\"V3:DIFF@1\",\"V4:DIFF@1\",\"V5:DIFF@1\",\"V6:DIFF@1\"],\"legacyGolden\":false,\"scopeOk\":false,\"scopeDirty\":[\" M src/battle/moba/sim/simMathContext.js\"],\"restored\":true}\n\ncheck_c2_versioned_scope：13/13 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "c1_versioned_scope",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "da2a860c30738fd9878e83f15eca7495994adb1e",
+    "ms": 182153,
+    "status": "PASS",
+    "tail": "✅ S1 原始碼與基準相同 ⇒ 照原規則（mode identical，不需要 Golden）　{\"mode\":\"identical\"}\n✅ S2 登記的後繼版本＋Golden 一致 ⇒ ok（mode registeredSuccessor）　{\"mode\":\"registeredSuccessor\"}\n✅ S3 Golden 有任何一個 tick 不同 ⇒ 拒絕　{\"B4\":false}\n✅ S4 目前版本沒有登記成後繼版本 ⇒ 拒絕　{\"B1\":false,\"B2\":false}\n✅ S5 登記的指紋與實際不符 ⇒ 拒絕　{\"B1\":false}\n✅ S6 有一個改動的 src 檔不在登記的變更集裡 ⇒ 拒絕　{\"outside\":[\"src/platform/contracts/matchRuleset.js\"]}\n✅ S7 src 有未提交的檔案 ⇒ 拒絕（探針檔已刪除）　{\"dirty\":[\"?? src/__c1_versioned_scope_probe.js\"]}\n✅ S8 凍結的歷史指紋被改 ⇒ 拒絕（歷史來源 A2 與版本表 B3 都不成立）　{\"A2\":false,\"B3\":false}\n✅ S9 基準 commit 的 MOBA 範圍與 Golden 來源不同（77780df3＝v24 交付點 A）⇒ 拒絕　{\"A1\":false,\"semanticChanges\":5}\n\ncheck_c1_versioned_scope：9/9 PASS\n",
+    "stderr": ""
+  }
+]

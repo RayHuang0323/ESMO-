@@ -1,0 +1,90 @@
+[
+  {
+    "id": "resume_guard",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 2730,
+    "status": "PASS",
+    "tail": "元（check_bp9_slim_p0b:330；不帶 rs，不受影響） :: 163\nPASS S5 rs 每筆摘要只多十幾字元（每季 136 場 ≈ 增量遠小於 60,000 字元上限；正式每季量測由 check_bp9_slim_p0b 判定） :: +18 字元／筆，136 場 ≈ +2448\nPASS S6 冪等收據（processedMatchTransactions）不受影響：沒有 rs\nPASS C1 useLocalServer.start：守門在 prepareLiveMatch 與 setActiveMatchContext 之前（換過的規則集不會被寫回存檔） :: 6849/7890/10596\nPASS C2 useLocalServer：被擋時不開打（setAssemblyError＋return ok:false），沒有 throw\nPASS C3 AppShell.resumeActiveMatch：先判定、不能沿用就作廢並 setRestoreError，再才進恢復流程 :: 343/525/640/716\nPASS C4 守門模組不棄權、不結算、不碰賽程：沒有 forfeitFixture／completeFixtureMatch／reportMatchResult／applyMatchProgress\nPASS C5 守門模組不 import store／featureFlags／window（旗標由呼叫端傳入）\nPASS C6 本次改動的 src 檔都不在 SIMULATION_SEMANTICS_FILES :: 6 支皆不在清單\nPASS C7 結算收據的 rs 只取自 session（rulesetTagOf），settleMatchResult 沒有讀旗標\ncheck_s2ar_resume_guard：71/71 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "save_bundle",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 745,
+    "status": "PASS",
+    "tail": "不碰 localStorage\n✅ ⑨ saveBundle.js 不擲骰、不讀時鐘\n✅ ⑨ saveProvider.js 不 import React / zustand / store\n✅ ⑨ saveProvider.js 不碰 localStorage\n✅ ⑨ saveProvider.js 不擲骰、不讀時鐘\n✅ ⑨ saveBundle.js 沒有 Supabase / Auth / 遠端呼叫\n✅ ⑨ saveBundle.js 沒有空的 catch {}\n✅ ⑨ saveProvider.js 沒有 Supabase / Auth / 遠端呼叫\n✅ ⑨ saveProvider.js 沒有空的 catch {}\n✅ ⑨ localSaveProvider.js 沒有 Supabase / Auth / 遠端呼叫\n✅ ⑨ localSaveProvider.js 沒有空的 catch {}\n✅ ⑨ saveGateway.js 沒有 Supabase / Auth / 遠端呼叫\n✅ ⑨ saveGateway.js 沒有空的 catch {}\n✅ ⑨ 沒有 revision / device conflict 實作（本輪明令不做）\n✅ ⑨ `profileStore.save()` 的名字沒有被改掉（84 個呼叫端不動）\n✅ ⑨ profileStore 不再自己寫 localStorage 的 profile 鍵\n✅ ⑨ 玩家提示不含工程詞　儲存中… / 進度沒有存起來 / 重試\n\nBackend B1B：86/86 PASS\n\nOLD_PROFILE_SIZE     = 119992\nFULL_LOCAL_DATA_SIZE = 120344（season 空）／974994（season 滿載）\nCLOUD_BUNDLE_SIZE    = 19878\n",
+    "stderr": ""
+  },
+  {
+    "id": "save_hardening",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 738,
+    "status": "PASS",
+    "tail": "換\n\n── ⑧ CLOUD_BUNDLE_BOUNDARY（延用既有量測，不自動 prune）──\n\n   雲端信封 20,224 B ｜ profile 磁碟 119,448 B ｜ season 磁碟 8,709 B\n✅ ⭐ ⑧ season timeline **沒有**進雲端信封\n✅ ⭐ ⑧ 重播證據（快照 / 選角）**沒有**進雲端信封\n✅ ⑧ 但重播證據**仍在本機磁碟上**（沒有被丟掉）\n✅ ⑧ 雲端信封維持合理大小（< 100KB）　19.8 KB\n✅ ⑧ 本輪**沒有**自動修剪 season / replay（Owner 明令不做）\n\n── ⑨ 沒做的事 ──\n✅ ⑨ saveBundle.js 沒有 Supabase / Auth / 遠端呼叫\n✅ ⑨ saveBundle.js 沒有空的 catch {}\n✅ ⑨ saveProvider.js 沒有 Supabase / Auth / 遠端呼叫\n✅ ⑨ saveProvider.js 沒有空的 catch {}\n✅ ⑨ localSaveProvider.js 沒有 Supabase / Auth / 遠端呼叫\n✅ ⑨ localSaveProvider.js 沒有空的 catch {}\n✅ ⑨ saveGateway.js 沒有 Supabase / Auth / 遠端呼叫\n✅ ⑨ saveGateway.js 沒有空的 catch {}\n✅ ⑨ exitFlush.js 沒有 Supabase / Auth / 遠端呼叫\n✅ ⑨ exitFlush.js 沒有空的 catch {}\n✅ ⑨ 沒有 revision / deviceId conflict\n✅ ⑨ `save()` 仍然是無條件執行（84 個呼叫端的語意沒被改成 dirty 判斷）\n\nBackend B1C：76/76 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "bp9_atomic",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 152941,
+    "status": "PASS",
+    "tail": "準備真模擬賽果（C:\\Users\\ifikn\\AppData\\Local\\Temp\\esmo-bp9-zW9Qc9）…\n已備妥 moba（第 6 天，fx:moba:3106a228）\n  已備妥 cs（第 6 天，fx:cs:cd668e2b）\n── §0 原始碼（累計 0 條，紅 0）\n── §1 MOBA 正常流程（累計 8 條，紅 0）\n  MOBA 一次提交：5 次 setItem，6 次寫入或刪除\n── §2 MOBA 每次寫入都注入失敗（累計 37 條，紅 0）\n── §2 MOBA once 完成（累計 217 條，紅 0）\n── §2 MOBA sticky 完成（累計 399 條，紅 0）\n── §3 MOBA 每次寫入之後重新整理（累計 399 條，紅 0）\n── §4 同場重複送出（累計 545 條，紅 0）\n── §5 配額不足（累計 580 條，紅 0）\n── §5b 可用空間掃描（累計 657 條，紅 0）\n  掃描 28 個可用空間：拒絕 9、入帳 19、其中停在熟練 0\n── §6 CS 每個寫入邊界（累計 1146 條，紅 0）\n  CS 一次提交：2 次 setItem\n── §7 場次換掉後的重試（累計 1352 條，紅 0）\n── §8 棄權（累計 1357 條，紅 0）\n── §9 存不進去時不推進（累計 1368 條，紅 0）\n── §10 警示撐過重新整理（累計 1378 條，紅 0）\n── §11 歷史異常（累計 1383 條，紅 0）\n── §12 熟練標記（累計 1389 條，紅 0）\n── §13 BO3 每張地圖（累計 1390 條，紅 0）\n── §15 失敗前後各一場（累計 1396 條，紅 0）\n── §14 穩定識別（累計 1458 條，紅 0）\n\nBP-9 P0-A：1464/1464 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "bp9_slim",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 259429,
+    "status": "PASS",
+    "tail": " Season（仍是完整版）、帳本鍵與熟練不變（沒有資料比整理前少）\n✅ 舊分頁只寫回 Season：規則已啟用，之後寫 Season 會依授權精簡\n✅ 舊分頁蓋回後：重新備份並確認可以再整理，冷啟動通過\n\n§8 輕量容量壓力（20 季，每季 136 場：MOBA＋CS＋Season＋結算同時增加）\n   每季末總量：1.67 → 1.72 → 1.78 → 1.83 → 1.89 → 1.94 → 2.00 → 2.05 → 2.11 → 2.16 → 2.21 → 2.27 → 2.32 → 2.38 → 2.43 → 2.49 → 2.54 → 2.60 → 2.65 → 2.71 M\n✅ 20 季全部入帳\n✅ 20 季沒有任何寫入失敗\n✅ 20 季最高總量低於上限的 60%\n   每季淨增約 54,566 字元（只剩帳本與結算的鍵與摘要在長）\n✅ 每季淨增低於 60,000 字元\n\n§9 整理後清掉「已滿」\n✅ 整理前提示記著已滿\n✅ 冷啟動驗證後提示不再說已滿（TD-BP9-14）\n\n節省：[{\"name\":\"019-every10-f100.json\",\"day\":228,\"before\":5080195,\"after\":1364373,\"saved\":3715822,\"pct\":73.1},{\"name\":\"024-every10-f110.json\",\"day\":254,\"before\":5200229,\"after\":1330026,\"saved\":3870203,\"pct\":74.4},{\"name\":\"027-end.json\",\"day\":300,\"before\":5272004,\"after\":1418201,\"saved\":3853803,\"pct\":73.1}]\n\nBP-9 P0-B save slim：112/112　RESULT=PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "battle_result_v3_replay",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 1735,
+    "status": "PASS",
+    "tail": "BattleResult v3 / Replay targeted PASS: BattleResult.v3 + v2 legacy read + resultSummary schema\n",
+    "stderr": ""
+  },
+  {
+    "id": "replay_display_text",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 219,
+    "status": "PASS",
+    "tail": "REPLAY_DISPLAY_TEXT: 22 PASS / 0 FAIL\n",
+    "stderr": ""
+  },
+  {
+    "id": "replay_team_buff_scrub",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 83528,
+    "status": "PASS",
+    "tail": "✅ S0 有涵蓋到團隊增益變化（20 場、183 個變化時刻）\n✅ S1 拖曳 seek 的龍層／龍魂／巴龍＝現場（9150 次）\n✅ S2 往前拖曳龍層單調不減（不會先出現再消失）　0\n\nReplay team-buff scrub：3/3　RESULT=PASS　耗時 83s\n",
+    "stderr": ""
+  }
+]

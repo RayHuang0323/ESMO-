@@ -3253,3 +3253,12 @@ v28 戰術候選 NO-GO（G10 FAIL＋F2 的 G-AC2 C5）。正式啟用仍受 v26 
 2. **Phase 2（Phase 1 成功後）**：復活技能正式候選——新 heroRevive 層版本：不重置冷卻、清除上一個生命週期的負面狀態；K4 紅藍公平正式量測（±8pp）、K5 逐英雄逐方；純 v20 四引擎對照。不 push、不 deploy、不開正式旗標。
 3. **Phase 3**：C 推進承諾維持 ELIGIBLE（career.v29p 與證據保留，不重跑、不啟用 v27 鏈）；td.v1 維持 NOT_ELIGIBLE。
 - 不開：新的入侵研究、Gank 估值、Sprint 2B、大型工具研究、C3。
+## 2026-12-06　Roadmap：Product Release & Hero Lifecycle Recovery 結束之後
+
+1. **Phase 1 完成**：B／D 已發布（main `fe211c53`）。
+2. **Phase 2 完成（PARTIAL）**：復活 v2（`moba-sim.v30`）。下一步由 Owner 擇一：
+   - 接受現況，另開「復活 v2 發布 Phase」：選擇性整合、只開 `mobaHeroReviveV30`、Release Gate、Pages、Production Smoke；
+   - 先事前登記一次只量聖光的 K4（約 656 seeds、5,250 場、約 1 小時 40 分，需放寬 6,000 場上限，用新種子）；
+   - 維持不開。
+3. **Phase 3 完成**：C 維持 ELIGIBLE、td.v1 維持 NOT_ELIGIBLE，都不動。
+4. 不變：不開新的入侵研究、Gank 估值、Sprint 2B、大型工具研究、C3。

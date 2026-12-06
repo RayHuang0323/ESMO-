@@ -1,0 +1,145 @@
+[
+  {
+    "id": "layer_isolation_v21",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 28903,
+    "status": "PASS",
+    "tail": "3 層開關全關　{\"flagsOn\":[],\"missing\":[]}\n✅ L2 零呼叫：career.v21 v2.standard_macro seed 11 整場 16 個 v22／v23 方法 0 次呼叫　{}\n✅ L3 雜湊：career.v21 v2.standard_macro seed 11 整場逐 tick 雜湊＝v21 凍結點錄下的值　{\"got\":\"8bbe3ea955d9bb96\",\"want\":\"8bbe3ea955d9bb96\"}\n✅ L1 引擎開關：career.v21 v2.jungle_invasion seed 13 的 v22／v23 層開關全關　{\"flagsOn\":[],\"missing\":[]}\n✅ L2 零呼叫：career.v21 v2.jungle_invasion seed 13 整場 16 個 v22／v23 方法 0 次呼叫　{}\n✅ L3 雜湊：career.v21 v2.jungle_invasion seed 13 整場逐 tick 雜湊＝v21 凍結點錄下的值　{\"got\":\"de8bc10a81b799ca\",\"want\":\"de8bc10a81b799ca\"}\n✅ L1 引擎開關：career.v21 classic.m7 seed 17 的 v22／v23 層開關全關　{\"flagsOn\":[],\"missing\":[]}\n✅ L2 零呼叫：career.v21 classic.m7 seed 17 整場 16 個 v22／v23 方法 0 次呼叫　{}\n✅ L3 雜湊：career.v21 classic.m7 seed 17 整場逐 tick 雜湊＝v21 凍結點錄下的值　{\"got\":\"d171f0e768a30622\",\"want\":\"d171f0e768a30622\"}\n\nPASS 30/30\n",
+    "stderr": ""
+  },
+  {
+    "id": "layer_isolation_v24",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 865489,
+    "status": "PASS",
+    "tail": "ptive.v1.3\"]} resolve off/3/4/onlyV24=career.v20/career.v23/career.v24/career.v20 flagsOff=true valid=true\n✅ I6 v23 凍結清單的語意檔只改了刻意的 3 支（＋登記後繼版本的檔案，且版本化範圍與 Golden 通過）；補進清單的 21 支依賴檔內容＝凍結時的內容（同上）；tacticalDirective.js 不變　changed=[] gapChanged=[] viaRegisteredSuccessor=[\"src/gameData.js\",\"src/battle/moba/nav/mobaNavigation.js\",\"src/battle/moba/map/mobaTowerPlacement.js\",\"src/battle/moba/items/itemsEngineRuntime.js\"] scope={\"ok\":true,\"mode\":\"registeredSuccessor\",\"chain\":[\"moba-sim.v30\",\"moba-sim.v29\",\"moba-sim.v27\",\"moba-sim.v26\",\"moba-sim.v25\"],\"B1\":true,\"B2\":true,\"B4\":true,\"B5\":true,\"B6\":true} listed=21/21 directiveSame=true\n✅ I7 taskCommit v19push：工具覆寫後對局真的改變；正式規則集被鎖在 v19　v19=cc9f7e5c1878ecba76bb v19push=2ef307e4676b43eff88e productionPinned=true\n\ncheck_layer_isolation_v24：8/8 PASS  (863.6 s)\n",
+    "stderr": ""
+  },
+  {
+    "id": "tactic_exec_v24",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 227397,
+    "status": "PASS",
+    "tail": "　[{\"key\":\"balanceTool.v24|v2.jungle_invasion|v2.jungle_invasion|11|-\",\"same\":true,\"latched\":false},{\"key\":\"balanceTool.v24|v2.jungle_invasion|classic.m7|13|-\",\"same\":true,\"latched\":false},{\"key\":\"career.v24|v2.jungle_invasion|-|93001|mid\",\"same\":true,\"latched\":false}]\n✅ T10c 計時規則：主堡沒暴露不計時、滿 240 秒才啟動、兵線抵達就重新計時　[true,true,true,true]\n✅ T10d 紅藍鏡像：400 個局面（一半是同分）藍方選路＝紅方在鏡像局面的選路　{\"compared\":400,\"withTies\":200,\"diff\":0}\n✅ T9 敵方營存活信念的資訊公平（adaptive.v1.2）：看不見的敵方營活／死翻轉後，入侵決策逐筆不變　compared=590 campsFlipped=1727 diff=0\n✅ T8 動態撤退（adaptive.v1.1、v1.2）：入侵進行中逐 tick，鏡像結果相同（8a）、看不見的敵人移走後相同（資訊公平）　perVariant={\"adaptive.v1.1\":436,\"adaptive.v1.2\":327,\"adaptive.v1.3\":327} mirror compared=1090 kinds={\"continue\":1089,\"retreat_threat\":1} diff=0；fairness compared=1090 diff=0\n\ncheck_tactic_exec_v24：19/19 PASS  (225.5 s)\n",
+    "stderr": ""
+  },
+  {
+    "id": "det_hypot_c2",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 7477,
+    "status": "PASS",
+    "tail": "\"zero\":0}\n✅ H3 極小／次正規（10 萬）誤差 ≤ 1 ulp（下限 2^-1074）、非零輸入不得為 0　{\"checked\":100000,\"maxUlp\":0.8744,\"meanUlp\":0.1306,\"zero\":0}\n✅ H4 極大（10 萬）精確值 < MAX ⇒ 有限且 < 1 ulp；精確值 > MAX·(1+2^-53) ⇒ +∞；邊界帶照實回報　{\"below\":99814,\"above\":186,\"band\":0,\"belowNotFinite\":0,\"aboveNotInfinity\":0,\"maxUlp\":0.8535,\"meanUlp\":0.2735,\"bandSample\":[]}\n✅ H5 36 組特殊值全部等於登記的期望值　{\"count\":36,\"bad\":[]}\n✅ H6 對稱：hypot(x,y)＝hypot(y,x)＝hypot(−x,y)＝hypot(x,−y) 逐位元（H1、H2）　{\"H1a\":0,\"H1b\":0,\"H1c\":0,\"H2\":0}\n✅ H7 遊戲範圍精度不變差：DetHypot 最大誤差 ≤ Node 原生 Math.hypot 最大誤差（H1）　{\"detMaxUlp\":0.9045,\"nativeMaxUlp\":1.8445,\"detMean\":[0.2733,0.2708,0.2497],\"nativeMean\":[0.4216,0.3627,0.4202],\"node\":\"v24.18.0\"}\n⏭️ H8 跨引擎（未指定 --engines ⇒ SKIP，本次不算完整通過）　{\"nodeHash\":\"6721fa6df73f9d05\",\"outputs\":3400036}\n\ncheck_det_hypot_c2（DetHypot.v1）：8/8 INCOMPLETE（H8 未跑）（7 秒）\n",
+    "stderr": ""
+  },
+  {
+    "id": "c2_v25_golden",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 65083,
+    "status": "PASS",
+    "tail": "✅ G1 v25 共 6 場，每個 tick 的整場引擎狀態＝eb28fbb9 錄的 Golden（13,824 個 tick，不排除任何欄位）　[[\"V1\",142227,\"same\"],[\"V2\",153001,\"same\"],[\"V3\",142243,\"same\"],[\"V4\",146045,\"same\"],[\"V5\",146006,\"same\"],[\"V6\",153040,\"same\"]]\n✅ G2 v25 引擎 _detMath＝true，且模擬數學情境是原生（不走 det.v2）　{\"detFlags\":[true,true,true,true,true,true],\"simKernel\":\"native\"}\n✅ G3 Golden 檔是登記的那一份（來源 eb28fbb9、parity、6 場、不排除欄位）\n\ncheck_c2_v25_golden：3/3 PASS（65 秒）\n",
+    "stderr": ""
+  },
+  {
+    "id": "v26r_golden",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 170973,
+    "status": "PASS",
+    "tail": "d endT=1230.5 final=305f996d55c2376b 9.9s\n✅ GL7 live career.v26 seed=263123：kernel det.v2，2,500 個 tick 逐格＝錄製　ticks=2499 red endT=1249.5 final=ee2d041ad6498f9a 9.9s\n✅ GL8 live career.v26 seed=263125：kernel det.v2，2,351 個 tick 逐格＝錄製　ticks=2350 red endT=1175 final=dc250e411be942ef 9.6s\n✅ GC1 live career.v20 seed=263111：kernel native，2,204 個 tick 逐格＝錄製　ticks=2203 blue endT=1101.5 final=468c4cea943ac678 7.3s\n✅ GC2 live career.v24 seed=263111：kernel native，1,853 個 tick 逐格＝錄製　ticks=1852 blue endT=926 final=aa2bccfaffbedb44 7.2s\n✅ NEG 負向自我檢查：把 GT1 第 1293 格 digest 改掉 ⇒ 比對器報 FAIL@1293；改 winner、少一格也都報 FAIL　{\"item\":\"GT1\",\"flippedTick\":1293,\"reportedTick\":1293,\"winnerFlipDetected\":true,\"truncationReportedTick\":2586}\n✅ F3 正式 fixture：src 乾淨、沒用 --allow-dirty、完整錄製整份計畫\n\nv26r golden：22/22　RESULT=PASS（171 秒）\n",
+    "stderr": ""
+  },
+  {
+    "id": "legacy_golden",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 74714,
+    "status": "PASS",
+    "tail": "✅ G1 v20～v24 共 8 場，每個 tick 的整場引擎狀態＝053fd582 錄的 Golden（17,345 個 tick）　[[\"L1\",\"balanceTool.v20\",\"same\"],[\"L2\",\"balanceTool.v21\",\"same\"],[\"L3\",\"balanceTool.v22\",\"same\"],[\"L4\",\"balanceTool.v23\",\"same\"],[\"L5\",\"balanceTool.v24\",\"same\"],[\"L6\",\"balanceTool.v24\",\"same\"],[\"L7\",\"balanceTool.v24\",\"same\"],[\"L8\",\"balanceTool.v23\",\"same\"]]\n✅ G2 舊規則集的引擎 _detMath 都是 false（digest 只排除這一個設定欄位）　[[\"L1\",false],[\"L2\",false],[\"L3\",false],[\"L4\",false],[\"L5\",false],[\"L6\",false],[\"L7\",false],[\"L8\",false]]\n✅ G3 Golden 檔是登記的那一份（來源 053fd582、parity、8 場、排除 [\"_detMath\"]）\n\ncheck_c1_legacy_golden：3/3 PASS（75 秒）\n",
+    "stderr": ""
+  },
+  {
+    "id": "c1_isolation",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 61617,
+    "status": "PASS",
+    "tail": ",{\"id\":\"balanceTool.v25\",\"det\":true,\"first\":\"configureMathKernel\",\"calls\":1}]}\n✅ K4 LogicEngine.js（剝掉註解）：超越函數與 ** 只出現在 6 個核心入口（_sin…_powInt）　{\"helperLines\":[452,453,454,455,456,457],\"outside\":[]}\n✅ K5 det 對局（600 秒）中 LogicEngine.js 呼叫原生超越函數 0 次；同一場 v24 有呼叫（探針有效）；其他模組只報　{\"det\":{},\"nativeEngineCalls\":{\"cos @ src/LogicEngine.js\":5487,\"sin @ src/LogicEngine.js\":5480,\"asin @ src/LogicEngine.js\":1247,\"atan2 @ src/LogicEngine.js\":123,\"acos @ src/LogicEngine.js\":75}}\n✅ K6 組裝器：未知 mathKernel ⇒ math_kernel_unknown；引擎沒宣告 SUPPORTS_MATH_KERNEL ⇒ 拒絕　{\"unknown\":\"c1Assemble: assembleMatch failed: math_kernel_unknown@ruleset.layers.mathKernel\",\"oldEngine\":[\"deps.LogicEngine.SUPPORTS_MATH_KERNEL\"]}\n✅ K7 v25 固定釘點（4 場整場雜湊＋C1 整場狀態雜湊）＝tools/fixtures/c1_pins_v25.json　{\"diff\":[]}\n\ncheck_c1_isolation：7/7 PASS（61 秒）\n",
+    "stderr": ""
+  },
+  {
+    "id": "c2_isolation",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 800154,
+    "status": "PASS",
+    "tail": "\n✅ I5 快取：det.v2 引擎跑過之後，原生核心的塔位／導航結構／路線弧長逐位元不變；det.v2 有自己的快取項（Node 上兩者塔位差異只報）　{\"nativeUnchanged\":true,\"separateCache\":true,\"towersDifferingOnNode\":6}\n✅ I6 靜態掃描（剝掉註解）：Math.hypot 只在 simMathContext（原生分支）與 gameData（import 時的原生 LANE_ARC）；導航的 DIR16 det 版用 DetMath.v1　{\"src/LogicEngine.js\":0,\"src/gameData.js\":1,\"src/battle/moba/nav/mobaNavigation.js\":0,\"src/battle/moba/map/mobaTowerPlacement.js\":0,\"src/battle/moba/tactics/tacticExecV24.js\":0,\"src/battle/moba/items/itemsEngineRuntime.js\":0,\"src/battle/moba/sim/simMathContext.js\":1,\"src/battle/moba/sim/detHypot.js\":0}\n✅ I7 v26 對局（600 秒）tick 期間 src 呼叫原生 hypot／三角／指數／對數／次方 0 次；同一場 v24 有呼叫原生 hypot（探針有效）　{\"det\":{},\"nativeHypotCallsOnV24\":8076059}\n✅ I8 v26 固定釘點（4 場整場雜湊＋整場狀態雜湊）＝tools/fixtures/c2_pins_v26.json　{\"diff\":[]}\n\ncheck_c2_isolation：8/8 PASS（800 秒）\n",
+    "stderr": ""
+  },
+  {
+    "id": "kernel_interleave",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 288532,
+    "status": "PASS",
+    "tail": "PASS K1 隔離基準：14 場各自單獨跑完\nPASS K2 交錯：14 場輪流推進 3055 輪，共 32527 個 tick 摘要，逐 tick＝隔離基準\nPASS K3 每次組裝與每個 tick 之後，全域核心都回到原生\nPASS K4 規則集對應核心：v20～v24 原生、v25 det.v1、v26 det.v2\n{\"schema\":\"C1C2KernelInterleave.v1\",\"rounds\":3055,\"ticksCompared\":32527,\"perMatchTicks\":[\"K01:balanceTool.v26:3055\",\"K02:balanceTool.v20:1942\",\"K03:balanceTool.v25:2558\",\"K04:balanceTool.v21:2582\",\"K05:balanceTool.v24:2448\",\"K06:balanceTool.v22:2802\",\"K07:balanceTool.v23:2284\",\"K08:balanceTool.v26:2154\",\"K09:balanceTool.v20:1659\",\"K10:balanceTool.v25:2578\",\"K11:balanceTool.v21:2518\",\"K12:balanceTool.v24:2109\",\"K13:balanceTool.v22:1775\",\"K14:balanceTool.v23:2049\"],\"notNative\":0,\"diffs\":[]}\nC1C2_KERNEL_INTERLEAVE RESULT=PASS checks=4/4\n",
+    "stderr": ""
+  },
+  {
+    "id": "career_golden_v21_r2",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 188416,
+    "status": "PASS",
+    "tail": "勝方、時長）　24/24　\n✅ S1 重跑每案 career.v21／core.v1／teamRelative／紅方 binding／dropped 空；career 兩種配置都有\n✅ VN1 反向：竄改任一欄（match 20 欄含四欄、career 14 欄；configure 序列只改一個引數雜湊）⇒ 全部抓到\n✅ VN2 反向：少一案／多一案／順序改變 ⇒ 抓到；完全相同 ⇒ 0 問題\n✅ VN3 反向：釘點 PENDING ⇒ BLOCKED（不是 PASS）；gitHead／指紋與釘點不符、指紋≠目前登記值、錄製時 src 或 tools/lib 有變更 ⇒ 抓到；正確出處 ⇒ 0 問題\n✅ VN4 反向：部分錄製（complete:false／limit）、少一案、輸入被改 ⇒ F 不成立；完整的合成檔 ⇒ 0 問題；改一個值 ⇒ 內容 sha256 不同\n✅ VN5 反向：舊 fixture 不能冒充 r2（career_golden_v21.json／match_golden_v21a.json 餵進 F ⇒ 不成立）；career.v20（旗標關閉）、static Director、紅方模板、藍方選擇被拿掉 ⇒ S 抓到\nℹ r2 與舊 career_golden_v21.json 的逐欄差異（資訊，不計入）：setupHash 24/24；舊 fixture 指紋 0578fa882d74b205、r2 指紋 620196ccea5a8249\nℹ 舊 fixture `career_golden_v21.json` 的 3/5 FAIL 仍開放（TD-61），本 gate 不取代它（舊 gate：node tools/check_career_golden_v21.mjs）\n\ncheck_career_golden_v21_r2：17/17 PASS\n",
+    "stderr": "ng:s23 133s\n  career 6/24 phase-grouping:s29 137s\n  career 7/24 phase-objective:s11 139s\n  career 8/24 phase-objective:s23 142s\n  career 9/24 phase-objective:s29 145s\n  career 10/24 strong-early-mid:s11 148s\n  career 11/24 strong-early-mid:s23 151s\n  career 12/24 strong-early-mid:s29 154s\n  career 13/24 quick-strong-bot:s11 156s\n  career 14/24 quick-strong-bot:s23 160s\n  career 15/24 quick-strong-bot:s29 163s\n  career 16/24 win-snowball:s11 165s\n  career 17/24 win-snowball:s23 169s\n  career 18/24 win-snowball:s29 171s\n  career 19/24 snowball-plus-player:s11 174s\n  career 20/24 snowball-plus-player:s23 177s\n  career 21/24 snowball-plus-player:s29 179s\n  career 22/24 strong-plus-aggressive:s11 181s\n  career 23/24 strong-plus-aggressive:s23 184s\n  career 24/24 strong-plus-aggressive:s29 186s\n"
+  },
+  {
+    "id": "formal_judge",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 28029,
+    "status": "PASS",
+    "tail": "CONCLUSIVE | `judge\n✅ F9 冒煙（phase05 真實 JSONL，base 當候選比自己）：JUDGED、600 對、PM-1 差 = 0（區間 [0, 0]）、不是 IMPROVED；③ 不成立、不選　{\"status\":\"JUDGED\",\"bad\":[],\"pm1\":{\"n\":600,\"point\":0,\"lower\":0,\"upper\":0,\"verdict\":\"INCONCLUSIVE\",\"base\":0.205},\"L1\":38,\"s5abs\":\"PASS\"}\n✅ F10 判定庫 v3.2／v3.1、量測工具 tactic_measure／tactic_stress 與 git HEAD 相同（未修改）\n✅ F11 TD-TAC-71：--stress 資料夾只讀 stress_*.jsonl（batches／interruptions 不讀）；明確給的檔案照讀　{\"got\":[\"arm2/stress_cand_x.jsonl\",\"stress_base.jsonl\"],\"explicit\":[\"C:\\\\Users\\\\ifikn\\\\AppData\\\\Local\\\\Temp\\\\s2ar-tdtac71-98i46s\\\\batches.jsonl\"]}\n\nTODO_MAIN：CANDIDATE_REGISTRY_IN_PLAN、CANDIDATE_IDENTITY_FIELDS、FORMAL_CANDIDATES、CAREER_ACTIVITY_SIDES、MECH_SIDES、STRESS_COMBOS_8、STRESS_PROVENANCE、SIDE_BIAS_CIRCULARITY、EXTERNAL_JSON_SHAPE、A_IN_PRODUCT_LAYERS（27.9 秒）\ncheck_formal_judge：34/34 PASS\n",
+    "stderr": ""
+  },
+  {
+    "id": "tactic_measure",
+    "code": 0,
+    "timedOut": false,
+    "shape": true,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 37824,
+    "status": "PASS",
+    "tail": "vals 215/215, departures 0, PM-1 1 (weighted 1), C2 segments 2, busy/too_far 173; tool 283003: blue evals 172/172, departures 0, PM-1 0 (weighted 0), C2 segments 0, busy/too_far 134\n✅ E4 PM-1 = enemy-camp clear transitions (career 283001 blue 1=1, red 0=0; tool 283003 blue 0=0, red 0=0)\n✅ E5 DQ-1 truth at departure recorded for all 0 departures (dead at start: 0)\n✅ F1 JSONL rows round-trip with all required fields (2 rows; missing: none)\n✅ F2 identity: tier/cfg per layer, variant adaptive.v1.3, simVersion moba-sim.v26\n✅ F3 resume: CLI re-run skips existing keys, no row written (lines 2 → 2; exit 0/0)\n✅ F4 a key that exists with another rulesetId is refused (exit 1), nothing appended\n   (test files left in C:\\Users\\ifikn\\AppData\\Local\\Temp\\s2ar-check-1xi0lG)\ncheck_tactic_measure：21/21 PASS\n",
+    "stderr": ""
+  }
+]

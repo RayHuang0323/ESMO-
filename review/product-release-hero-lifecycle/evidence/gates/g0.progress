@@ -1,0 +1,30 @@
+[10:25:54] begin head=df0f37fb6ff25b87c51a8687b7717b901539145b f0=df0f37fb6ff25b87c51a8687b7717b901539145b groups=[v30] src/tools dirty=[]
+[10:25:55] start group-v30
+[11:04:31] done group-v30 exit=1 2317s
+[11:04:32] all-done
+[13:12:27] begin head=658da4881ae50986d5f105586298cac64350cbf1 f0=658da4881ae50986d5f105586298cac64350cbf1 groups=[build] src/tools dirty=[]
+[13:12:27] start build
+[13:12:52] done build exit=0 25s
+[13:12:52] build: built in ✓
+[13:12:52] start build-prod
+[13:13:17] done build-prod exit=0 25s
+[13:13:17] start build-v30
+[13:13:41] done build-v30 exit=0 24s
+[13:13:41] all-done
+[13:13:41] start e3
+[13:20:30] done e3 exit=0
+[13:20:31] begin head=658da4881ae50986d5f105586298cac64350cbf1 f0=658da4881ae50986d5f105586298cac64350cbf1 groups=[history save runners knownred] src/tools dirty=[]
+[13:20:31] start group-history
+[14:07:56] done group-history exit=0 2845s
+[14:07:56] start group-save
+[14:16:18] done group-save exit=0 502s
+[14:16:19] start group-runners
+[15:53:45] done group-runners exit=1 5846s
+[15:53:46] start group-knownred
+[15:55:48] done group-knownred exit=1 123s
+[15:55:48] all-done
+[15:55:48] run_all-finished
+[15:56:11] begin head=658da4881ae50986d5f105586298cac64350cbf1 f0=658da4881ae50986d5f105586298cac64350cbf1 groups=[browser] src/tools dirty=[]
+[15:56:11] start group-browser
+[16:02:11] done group-browser exit=0 360s
+[16:02:11] all-done

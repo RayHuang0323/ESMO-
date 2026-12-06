@@ -1,0 +1,46 @@
+[
+  {
+    "id": "career_golden_v21",
+    "code": 1,
+    "timedOut": false,
+    "shape": false,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 71499,
+    "status": "FAIL",
+    "tail": "Hash | phase-grouping:s23: setupHash | phase-grouping:s29: setupHash | phase-objective:s11: setupHash | phase-objective:s23: setupHash | phase-objective:s29: setupHash | strong-early-mid:s11: setupHash | strong-early-mid:s23: setupHash | strong-early-mid:s29: setupHash | quick-strong-bot:s11: setupHash | quick-strong-bot:s23: setupHash | quick-strong-bot:s29: setupHash | win-snowball:s11: setupHash | win-snowball:s23: setupHash | win-snowball:s29: setupHash | snowball-plus-player:s11: setupHash | snowball-plus-player:s23: setupHash | snowball-plus-player:s29: setupHash | strong-plus-aggressive:s11: setupHash | strong-plus-aggressive:s23: setupHash | strong-plus-aggressive:s29: setupHash\n✅ S 每一案 career.v21／core.v1／teamRelative、紅方是 AI 教練 binding、藍方的選擇沒有被拿掉；兩種配置都有\n\nCareer Golden v21：3/5 FAIL\n",
+    "stderr": ""
+  },
+  {
+    "id": "challenge_golden_v21",
+    "code": 1,
+    "timedOut": false,
+    "shape": false,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 33887,
+    "status": "FAIL",
+    "tail": "✅ P0 fixture 存在、schema esmo.challenge-golden.v21、12 案　12 案\n✅ P 出處釘死：fixture 的 gitHead／fingerprint＝本檔 PINNED_*（重錄必須看得見地改這兩個常數）　1d64ecd62a3a1ab362a7a9973a1c46ca4011a23a/0578fa882d74b205 vs 1d64ecd62a3a1ab362a7a9973a1c46ca4011a23a/0578fa882d74b205\n❌ P2 fixture 的指紋＝目前登記的 moba-sim.v21 指紋（語意變了就必須重錄並重新釘死）　0578fa882d74b205 vs 620196ccea5a8249\n✅ R 12 案經真實 runChallenge 重跑，setup 雜湊與整份結果逐位元相同（34 秒）\n✅ S setup：全部 challenge.v21／core.v1／teamRelative、裝備與天賦不生效；有選角的案技能生效、沒有的不生效；STANDARD 與 SWAPPED 都有　SWAPPED,STANDARD\n✅ V 版本相容：v20 挑戰在 v21 下、v21 挑戰在 v20（旗標回滾）下都被明確拒絕並附中文原因，不靜默換規則重算　這場使用 moba-sim.v20 的模擬語意，目前是 moba-sim.v21，不可重播 ｜ 這場使用 moba-sim.v21 的模擬語意，目前是 moba-sim.v20，不可重播\n\nChallenge Golden v21：5/6 FAIL\n",
+    "stderr": ""
+  },
+  {
+    "id": "tactic_truth_3a",
+    "code": 1,
+    "timedOut": false,
+    "shape": false,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 15141,
+    "status": "FAIL",
+    "tail": ".late.focusLane=top(z=2.46371)\n✅ N0 基線：驗證器對真實結果表沒有（過期以外的）問題；過期另由 T2 判定\n✅ N0b 基線：新鮮的 meta（雜湊與載入檔取自現在）⇒ 驗證器不報過期，其餘問題也沒有\n✅ N1 竄改一個原始配對值 ⇒ 重算不符被抓到\n✅ N2 竄改表上的 z ⇒ 被抓到\n✅ N3 對照表雜湊改了（沒重新量測）⇒ 結果表過期\n✅ N3b 模擬版本改了 ⇒ 過期\n✅ N3c 選擇解析出的旋鈕變了（resolvedHash 不同，例如改了 applyChoice）⇒ 過期\n✅ N3d 記錄的載入檔雜湊變了（檔案內容改了）⇒ 過期\n✅ N3e 記錄的載入檔不見了 ⇒ 過期\n✅ N3f 探針載入了沒記錄的檔案（新依賴）⇒ 過期\n✅ N3g 不在 loadedFiles 的語意檔（worker 沒載入）改了 ⇒ 不過期；同樣的改動用在記錄內的語意檔 ⇒ 過期　未載入：src/hero/heroProgress.js / 載入：src/LogicEngine.js\n✅ N3i 免文字雜湊的三支檔案（Registry／對照表／解析器）：不進 loadedFiles；改動或探針載入它們都不過期；非豁免的載入檔改動仍過期\n✅ N3h 舊格式結果表（有 engineHash、沒有 loadedFiles）⇒ 過期，原因是 \"fixture predates dependency-based staleness; re-run --measure\"（沒有讓舊表通過的相容路徑）\n✅ N4 少一列 ⇒ 被抓到\n✅ N5 改掉事前登記的方向 ⇒ 被抓到\n✅ N6 一個選擇完全沒效果（配對全相等）但沒進排除表 ⇒ 被抓到\n✅ N7 排除表多一筆沒有量測支持的（拿一個通過的選擇冒充被排除）⇒ 被抓到\n\nTactic Truth 3a：36/37 FAIL\n",
+    "stderr": ""
+  },
+  {
+    "id": "tactic_replication_3a",
+    "code": 1,
+    "timedOut": false,
+    "shape": false,
+    "sha": "658da4881ae50986d5f105586298cac64350cbf1",
+    "ms": 1371,
+    "status": "FAIL",
+    "tail": "phaseEngageDecisionsPerMin.<p>，同 V7）\n✅ P7 提供清單：confirmed 的在 std 提供；沒站住的與 Owner 暫緩的（後期強邊）在 21 個模板、兩種 Director 模式都不提供\n✅ P8 整場巨龍／巴龍：Registry 宣稱維持 objectiveFightEntriesPerMin.<k>、沒有 retiredClaims；std 上 low／high 的四筆排除照舊（v21 證據不開放 v20）　objectiveFightEntriesPerMin.dragon objectiveFightEntriesPerMin.baron\n✅ P9 REPLICATION_CONFIRMED 的每一列都恰好來自一份登記過的複驗來源（反向：塞一列沒有來源的 ⇒ 抓到）\n✅ NP 反向：核准表的數字被改、結果檔某格 z 被改 ⇒ P3／P2 抓得到\n\n§N 反向測試（驗證器抓得到壞的清單）\n✅ N0 基線：對真實清單沒有問題\n✅ N1 清單多一筆（拿 confirmed 的冒充）⇒ 抓到\n✅ N2 清單少一筆 ⇒ 抓到\n✅ N3 某一筆的 z 被改 ⇒ 抓到\n✅ N3b 某一筆的 rel 被改 ⇒ 抓到\n✅ N3c 某一筆的 n 被改（拿舊的 n=40）⇒ 抓到\n✅ N4 判定被改 ⇒ 抓到\n✅ N5 原因代碼被改 ⇒ 抓到\n✅ N6 結果檔改了判定（confirmed → one_sided）而清單沒跟 ⇒ 抓到（清單與結果檔必須一起動）\n✅ N8 改掉一列 verdict 且同步改清單（清單與結果檔互相一致）⇒ 仍被 R4 的重算抓到（verdict 與 meets 對不上）\n✅ N9 某一邊的 meets 被手改 ⇒ 抓到\n✅ N7 重複一筆 ⇒ 抓到\n\nTactic Replication 3a：50/53 FAIL\n",
+    "stderr": ""
+  }
+]

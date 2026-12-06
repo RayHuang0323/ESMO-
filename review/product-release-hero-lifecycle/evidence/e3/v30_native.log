@@ -1,0 +1,20 @@
+[2026-12-06T05:13:43.404Z] start ruleset=balanceTool.v30 sim=moba-sim.v30 engines=chrome,firefox,webkit items=N1,N2,N3,N4
+[2026-12-06T05:13:52.299Z] node N1 seed=931101 ticks=1667 winner=blue endT=833.5 final=77d2adae3ed13152 ms=8886
+[2026-12-06T05:14:02.615Z] node N2 seed=931103 ticks=2389 winner=red endT=1194.5 final=ba4483d280ba68da ms=10310
+[2026-12-06T05:14:09.782Z] node N3 seed=931105 ticks=1898 winner=red endT=949 final=d25f7a37f5d34533 ms=7162
+[2026-12-06T05:14:17.043Z] node N4 seed=931107 ticks=1988 winner=red endT=994 final=3bd158b177d4a7d5 ms=7256
+[2026-12-06T05:14:32.029Z] chrome N1 IDENTICAL winner node/engine=blue/blue ms=10970
+[2026-12-06T05:14:50.472Z] chrome N2 DIFF first tick 682 leaves=4 winner node/engine=red/red ms=16294
+[2026-12-06T05:15:05.325Z] chrome N3 DIFF first tick 917 leaves=4 winner node/engine=red/red ms=12307
+[2026-12-06T05:15:21.384Z] chrome N4 DIFF first tick 682 leaves=4 winner node/engine=red/red ms=14018
+[2026-12-06T05:16:14.409Z] firefox N1 DIFF first tick 0 leaves=8 winner node/engine=blue/red ms=6324
+[2026-12-06T05:16:24.265Z] firefox N2 DIFF first tick 0 leaves=8 winner node/engine=red/blue ms=9734
+[2026-12-06T05:16:32.321Z] firefox N3 DIFF first tick 0 leaves=8 winner node/engine=red/red ms=7929
+[2026-12-06T05:16:38.731Z] firefox N4 DIFF first tick 0 leaves=8 winner node/engine=red/red ms=6256
+[2026-12-06T05:16:48.267Z] webkit N1 DIFF first tick 0 leaves=8 winner node/engine=blue/red ms=5930
+[2026-12-06T05:16:58.009Z] webkit N2 DIFF first tick 0 leaves=8 winner node/engine=red/blue ms=9645
+[2026-12-06T05:17:05.880Z] webkit N3 DIFF first tick 0 leaves=8 winner node/engine=red/red ms=7761
+[2026-12-06T05:17:12.137Z] webkit N4 DIFF first tick 0 leaves=8 winner node/engine=red/red ms=6144
+[2026-12-06T05:17:12.176Z] done identical=1/12
+
+--- stderr ---
