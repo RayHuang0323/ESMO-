@@ -145,6 +145,8 @@ export class LogicEngine {
   static SUPPORTS_MATH_KERNEL = true;
   //  moba-sim.v29（Modular Feature Recovery）：configureMatch 認得 `heroRevive`（v1）；組裝器以此做能力檢查。
   static SUPPORTS_HERO_REVIVE = true;
+  //  moba-sim.v30（Hero Revive v2，2026-12-06）：configureMatch 另外認得 heroRevive "v2"（不重置冷卻＋清除上一個生命週期的負面狀態）。
+  static SUPPORTS_HERO_REVIVE_V2 = true;
   //  C3-1 laneFrame（TD-3A-23 §2.4-9）：這個引擎的 configureMatch 認得 `laneFrame` 並原樣交給 Director（轉換在 Director）。
   //  組裝器以此做能力檢查：規則集要求 teamRelative、引擎卻沒有宣告 ⇒ deps_missing（ESMO_BALANCE_ROOT 跨樹 A/B 不得默默照對調跑）。
   static SUPPORTS_LANE_FRAME = true;
@@ -559,6 +561,9 @@ export class LogicEngine {
     if (this._tacExecV24) this.tacExec = createTacticExecState(this);
     //  moba-sim.v29 heroRevive v1：只在組裝器傳了這個鍵時才建立欄位 ⇒ v20～v27 的引擎連鍵都不會多（stateDigest 走所有可列舉欄位）。
     if (heroRevive === "v1") { this._reviveV29 = true; for (const p of this.players) p.deathAt = null; }
+    //  moba-sim.v30 heroRevive v2：選目標、距離、窗口、同 tick 防重與 v1 相同（共用 _reviveV29 那幾行）；
+    //  只有「復活當下」不同（見 revive-target 分支）。_reviveV30 只在 v2 建立 ⇒ v1／v20～v27 的引擎欄位逐字不變。
+    if (heroRevive === "v2") { this._reviveV29 = true; this._reviveV30 = true; for (const p of this.players) p.deathAt = null; }
   }
   /**
    * 團戰參與率：依 hot 是否為龍/巴龍坑取對應 knob（原固定 0.6）。
@@ -1876,6 +1881,55 @@ export class LogicEngine {
     return own ? { x: own.pos.x, y: own.pos.y } : null;
   }
 
+  /**
+   * moba-sim.v30 heroRevive v2（Owner 2026-12-06）：復活的那一刻，清除「上一個生命週期」被敵方施加、仍在生效的負面狀態。
+   * 只在 _reviveV30 的 revive-target 分支呼叫；v1／v20～v27 不會走到這裡。
+   *
+   * 為什麼在這一刻清就不會誤清「復活後才施加」的效果：這個函式在施放迴圈裡、目標剛被設成活著的同一行執行；
+   * 之後（同一 tick 迴圈後面的施放、命中、被動、點燃、塔）才施加的效果都還沒發生，所以此刻目標身上的一切都屬於上一個生命週期。
+   * 效果是以「到期時間」記錄、用 this.t < until 判斷 ⇒ 把仍在生效的到期時間設成現在（this.t）＝立刻結束；沒在生效的欄位一個都不碰
+   * （不新增欄位）。施放者自己的增益（加速、護盾、增傷、隱身…）不是負面狀態，不動。冷卻不動（不重置）。
+   *
+   * 清除範圍：
+   *   英雄技能：控制（暈眩／擊飛／拉…，含種類）、嘲諷（含來源）、定身、沉默（含來源）、緩速、標記增傷（含來源）；
+   *   紅 Buff 緩速、召喚師技能點燃（持續傷害＋擊殺歸屬 igniteBy）與減療；
+   *   裝備執行期的重傷與命中緩速（回到初始形狀 { cut: 0, until: 0 }／{ k: 0, until: 0 }）；
+   *   被動持續傷害（_passiveDots 中以他為目標的項目）；
+   *   排程中以他為目標、仍在跳傷的 root-dot（上一個生命週期被施加的持續傷害）。
+   *   不清：飛行中的投射物／分段打擊（projectile、split-projectile、multi-strike）在命中時才施加效果 ⇒ 若在復活後命中，屬於「復活後施加」；
+   *   位置型的區域效果（area-dot、牆、延遲爆炸…）不屬於某個英雄，復活後仍站在裡面就會被打 ⇒ 同樣屬於「復活後」。
+   * 回傳清除的項目清單（給量測與檢查用；不寫進引擎狀態）。
+   */
+  _clearPreviousLifeV30(foe) {
+    const t = this.t, cleared = [];
+    //  extra：連帶歸位的欄位 [鍵, 中性值]。標記增傷倍率要歸零：之後再被標記時有一處（area-mark 的命中）用 Math.max 累加、不看舊標記是否仍在生效，
+    //  殘留的舊倍率會被帶進復活後的新標記。緩速倍率歸 1（與小兵重生時相同）。
+    const end = (k, extra = []) => {
+      if (foe[k] != null && t < foe[k]) { foe[k] = t; for (const [x, v] of extra) if (foe[x] != null) foe[x] = v; cleared.push(k); }
+    };
+    end('heroSkillControlUntil', [['heroSkillControlKind', null]]);
+    end('heroSkillTauntUntil', [['heroSkillTauntSourceId', null]]);
+    end('heroSkillRootUntil');
+    end('heroSkillSilenceUntil', [['heroSkillSilenceSourceId', null]]);
+    end('heroSkillSlowUntil', [['heroSkillSlowFactor', 1]]);
+    end('heroSkillMarkUntil', [['heroSkillMarkSourceId', null], ['heroSkillMarkAmp', 0]]);
+    end('redSlowUntil');
+    end('igniteUntil', [['igniteBy', null]]);
+    end('healCutUntil');
+    const s = this.itemsOn ? this.items?.stateOf(foe.id) : null;
+    if (s?.grievous && t < s.grievous.until) { s.grievous = { cut: 0, until: 0 }; cleared.push('itemGrievous'); }
+    if (s?.slow && t < s.slow.until) { s.slow = { k: 0, until: 0 }; cleared.push('itemSlow'); }
+    if (this._passiveDots?.some((d) => d.target === foe)) {
+      this._passiveDots = this._passiveDots.filter((d) => d.target !== foe); cleared.push('passiveDot');
+    }
+    const aimed = (e) => e.kind === 'root-dot' && e.target === foe;
+    if (this.heroSkillPending?.some(aimed)) {
+      for (const e of this.heroSkillPending) if (aimed(e)) cleared.push(`pending:${e.kind}`);
+      this.heroSkillPending = this.heroSkillPending.filter((e) => !aimed(e));
+    }
+    return cleared;
+  }
+
   _applyHeroSkillControl(target, kind, duration) {
     if (!target || this._heroSkillControlImmune(target)) return false;
     target.heroSkillControlUntil = Math.max(target.heroSkillControlUntil ?? 0, this.t + duration);
@@ -2476,7 +2530,10 @@ export class LogicEngine {
         foe.state = '回線';
         foe.fsm = 'RETURN';
         foe.fsmUntil = 0;
-        foe.heroSkillReadyAt = {};
+        //  v30 heroRevive v2（Owner 2026-12-06）：不重置冷卻（heroSkillReadyAt 原樣保留），改為清除上一個生命週期的負面狀態。
+        //  v1（v29）與沒有這個層的版本：照舊把冷卻全部重置、不清狀態（逐字不變）。
+        if (this._reviveV30) this._clearPreviousLifeV30(foe);
+        else foe.heroSkillReadyAt = {};
         fxTarget = { ...foe.pos };
       } else if (rule.mechanic === 'area-taunt-guard') {
         p.heroSkillGuardReduction = rule.reduction;

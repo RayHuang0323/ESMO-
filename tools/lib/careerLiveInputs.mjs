@@ -35,7 +35,9 @@ export const FLAG_SETS = (G) => ({ "career.v20": Object.freeze({ ...G.featureFla
   "career.v27": Object.freeze({ ...G.featureFlags, ...V24_CHAIN, mobaDetMathV26: true, mobaTacticExecV27: true }),
   //  MOBA Modular Feature Recovery（2026-12-05）：career.v29＝正式旗標＋mobaHeroReviveV29；career.v29p＝career.v27 的旗標＋mobaPushCommitV29（既有鍵一字不改）。
   "career.v29": Object.freeze({ ...G.featureFlags, mobaHeroReviveV29: true }),
-  "career.v29p": Object.freeze({ ...G.featureFlags, ...V24_CHAIN, mobaDetMathV26: true, mobaTacticExecV27: true, mobaPushCommitV29: true }) });
+  "career.v29p": Object.freeze({ ...G.featureFlags, ...V24_CHAIN, mobaDetMathV26: true, mobaTacticExecV27: true, mobaPushCommitV29: true }),
+  //  Hero Revive v2（2026-12-06）：career.v30＝正式旗標＋mobaHeroReviveV30（既有鍵一字不改）。
+  "career.v30": Object.freeze({ ...G.featureFlags, mobaHeroReviveV30: true }) });
 
 /**
  * @param {object} a

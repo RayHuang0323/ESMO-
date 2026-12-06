@@ -73,11 +73,13 @@ export const SIMULATION_VERSION_SCHEMA = "SimulationVersion.v1";
 //   一個程式版本、兩組獨立規則集——career.v29／balanceTool.v29＝v20 的層＋heroRevive "v1"（旗標 mobaHeroReviveV29），
 //   career.v29p／balanceTool.v29p＝v27 的層＋taskCommit "v19push"（旗標 mobaPushCommitV29）。v27 以正式 main 95dc8e64 為凍結點。
 //   版本號 v28 保留給 Tactical Director Recovery 的研究候選（本機 dd09f79b，NO-GO，從未發布）⇒ 不在已知清單、不重用。
-export const MOBA_SIMULATION_VERSION = "moba-sim.v29";
+//   moba-sim.v30（候選，2026-12-06，MOBA Product Release & Hero Lifecycle Recovery Phase 2；未發布）：career.v30／balanceTool.v30＝v20 的層＋
+//   heroRevive "v2"（旗標 mobaHeroReviveV30）。Owner 決策：復活不重置冷卻、清除上一個生命週期的負面狀態。v29 凍結於 23266eb4（值不動）。
+export const MOBA_SIMULATION_VERSION = "moba-sim.v30";
 
 /** 已知版本。歷史 Challenge 帶的版本若不在其中 ⇒ 不明版本，一律不可重播。 */
 //  ⚠ 舊版本**留著不刪**：它是歷史挑戰「當初用哪一版跑的」的憑據。
-export const KNOWN_SIMULATION_VERSIONS = Object.freeze(["moba-sim.v1", "moba-sim.v2", "moba-sim.v3", "moba-sim.v4", "moba-sim.v5", "moba-sim.v6", "moba-sim.v7", "moba-sim.v8", "moba-sim.v9", "moba-sim.v10", "moba-sim.v11", "moba-sim.v12", "moba-sim.v13", "moba-sim.v14", "moba-sim.v15", "moba-sim.v16", "moba-sim.v17", "moba-sim.v18", "moba-sim.v19", "moba-sim.v20", "moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", "moba-sim.v26", "moba-sim.v27", MOBA_SIMULATION_VERSION]);
+export const KNOWN_SIMULATION_VERSIONS = Object.freeze(["moba-sim.v1", "moba-sim.v2", "moba-sim.v3", "moba-sim.v4", "moba-sim.v5", "moba-sim.v6", "moba-sim.v7", "moba-sim.v8", "moba-sim.v9", "moba-sim.v10", "moba-sim.v11", "moba-sim.v12", "moba-sim.v13", "moba-sim.v14", "moba-sim.v15", "moba-sim.v16", "moba-sim.v17", "moba-sim.v18", "moba-sim.v19", "moba-sim.v20", "moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", "moba-sim.v26", "moba-sim.v27", "moba-sim.v29", MOBA_SIMULATION_VERSION]);
 
 /**
  * **決定模擬語意的檔案清單**（Slice 2 的版本閘門）。
@@ -756,8 +758,10 @@ export const SIMULATION_SEMANTICS_FINGERPRINTS = Object.freeze({
   //  不綁任何戰術候選（Sprint 2A Recovery 的 C1／C2 已淘汰，沒有整合）。
   //  ★ 2026-12-05 起凍結：v27＝正式 main 95dc8e64 的值（之後 LogicEngine.js 的改動只登記到 v29）。這一行的值不得再改。
   "moba-sim.v27": "91cef71dfc621472",
-  //  v29 候選（2026-12-05，Modular Feature Recovery）：未凍結；凍結時在這裡記下 commit。
+  //  v29（2026-12-05，Modular Feature Recovery）：★ 2026-12-06 起凍結於 23266eb4（B/D 發布 main fe211c53＋MFR 的合併點）。這一行的值不得再改。
   "moba-sim.v29": "efc881e6d247816f",
+  //  v30 候選（2026-12-06，Hero Revive v2）：未凍結；凍結時在這裡記下 commit。
+  "moba-sim.v30": "9f09fddf391df1ff",
 });
 
 export const isKnownSimulationVersion = (v) =>

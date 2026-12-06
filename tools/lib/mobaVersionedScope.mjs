@@ -44,7 +44,9 @@ import { evaluateMobaIntegrationScope, inspectMobaIntegrationScope, CS_INTEGRATI
 export const LEGACY_GOLDEN_SOURCE = "053fd582";
 export const FROZEN_HISTORICAL_FINGERPRINTS = Object.freeze({ "moba-sim.v24": "9727c0b4ae8beb3d", "moba-sim.v23": "69237cce78edf2be", "moba-sim.v25": "15a8c67f3bcea44a", "moba-sim.v26": "360474218ca774b9",
   //  2026-12-05：v27 隨 Foundation 發布，凍結於 95dc8e64（由 git 物件重算＝91cef71dfc621472）。
-  "moba-sim.v27": "91cef71dfc621472" });
+  "moba-sim.v27": "91cef71dfc621472",
+  //  2026-12-06：v29 凍結於 23266eb4（B/D 發布 main fe211c53＋MFR 的合併點；由 git 物件重算＝efc881e6d247816f）。未發布，凍結只為讓 v30 有固定的 parent。
+  "moba-sim.v29": "efc881e6d247816f" });
 /** B7 (TD-TAC-68 option B): semantic hash (esbuild-normalised, sha256 hex) of the math files each frozen version's fingerprint does NOT cover. */
 export const FROZEN_SEMANTIC_FILE_PINS = Object.freeze({
   "moba-sim.v25": Object.freeze({
@@ -104,13 +106,23 @@ export const REGISTERED_SUCCESSORS = Object.freeze({
   }),
   //  版本號 moba-sim.v28 保留給 Tactical Director Recovery 的研究候選（本機 dd09f79b，NO-GO，從未發布）⇒ 不登記、不重用。
   "moba-sim.v29": Object.freeze({
-    fingerprint: "efc881e6d247816f", registeredAt: "MFR F0（未凍結）", base: LEGACY_GOLDEN_SOURCE, parent: "moba-sim.v27",
+    fingerprint: "efc881e6d247816f", registeredAt: "MFR F0", base: LEGACY_GOLDEN_SOURCE, parent: "moba-sim.v27",
     approval: "Owner 2026-12-05（MOBA Modular Feature Recovery 長任務核准；事前契約 review/modular-feature-recovery/01_盤點與事前契約.md）——本機候選，未發布、旗標關閉",
     //  相對 parent 凍結點 95dc8e64 新增或修改的每一個 src 檔案（git diff 95dc8e64 -- src）。
     changedSrc: Object.freeze(["src/LogicEngine.js", "src/battle/battleResult.js", "src/battle/moba/matchAssembler.js",
       "src/battle/moba/tactics/teamReviewObserver.js", "src/battle/moba/tactics/teamReviewReport.js", "src/battle/ui/BattleEndScreen.jsx",
       "src/featureFlags.js", "src/platform/contracts/matchRuleset.js", "src/platform/contracts/simulationVersion.js", "src/useLocalServer.js",
       "src/screens/moba/coachAdvice.js", "src/screens/moba/CoachAdvicePanel.jsx", "src/screens/moba/TacticScreenV20.jsx"]),
+    //  2026-12-06（Hero Revive v2）：v29 凍結於 23266eb4；它的逐 tick Golden＝在那個 commit 的乾淨樹上錄的 16 個計畫項目＋10 場復活規格
+    //  （tools/fixtures/rv2_v29_golden_23266eb4.json；tools/rv2/golden_v29.mjs --json）。
+    frozenAt: "23266eb4", golden: "tools/rv2/golden_v29.mjs",
+  }),
+  "moba-sim.v30": Object.freeze({
+    fingerprint: "9f09fddf391df1ff", registeredAt: "rv2 F0（未凍結）", base: LEGACY_GOLDEN_SOURCE, parent: "moba-sim.v29",
+    approval: "Owner 2026-12-06（MOBA Product Release & Hero Lifecycle Recovery Phase 2：heroRevive 新層版本，不重置冷卻＋清除上一個生命週期的負面狀態）——本機候選，未發布、旗標關閉",
+    //  相對 parent 凍結點 23266eb4 新增或修改的每一個 src 檔案（git diff 23266eb4 -- src）。
+    changedSrc: Object.freeze(["src/LogicEngine.js", "src/battle/moba/matchAssembler.js", "src/featureFlags.js",
+      "src/platform/contracts/matchRuleset.js", "src/platform/contracts/simulationVersion.js"]),
   }),
 });
 /** The registered chain of a version, current first (stops at an unknown parent). */
@@ -266,6 +278,8 @@ export const REGISTERED_DERIVED_RULESETS = Object.freeze({
   "balanceTool.v29": Object.freeze({ from: "balanceTool.v20", simVersion: "moba-sim.v29", addedLayers: Object.freeze({ heroRevive: "v1" }) }),
   "career.v29p": Object.freeze({ from: "career.v27", simVersion: "moba-sim.v29", addedLayers: Object.freeze({ taskCommit: "v19push" }) }),
   "balanceTool.v29p": Object.freeze({ from: "balanceTool.v27", simVersion: "moba-sim.v29", addedLayers: Object.freeze({ taskCommit: "v19push" }) }),
+  "career.v30": Object.freeze({ from: "career.v20", simVersion: "moba-sim.v30", addedLayers: Object.freeze({ heroRevive: "v2" }) }),
+  "balanceTool.v30": Object.freeze({ from: "balanceTool.v20", simVersion: "moba-sim.v30", addedLayers: Object.freeze({ heroRevive: "v2" }) }),
 });
 /** Verify every registered derived ruleset against the real MATCH_RULESETS. Returns { ok, ids (verified), problems }. */
 export function derivedRulesets(MATCH_RULESETS, registry = REGISTERED_DERIVED_RULESETS) {

@@ -14,6 +14,8 @@
 //   rcareer career.v29 (B) / career.v20 (D) real Career inputs (tier mid); cell = <hero>:<side> (blue = player team, red = AI team).
 //   commit  career.v27 (A) / career.v29p (C) real Career inputs; cell = tier (low|mid|high). G10 classification + pace / tower deaths.
 //   crb     balanceTool.v27 (A) / balanceTool.v29p (C) std vs std, cell = layout (red/blue).
+//   revive2 (Hero Revive v2, 2026-12-06) balanceTool.v30 (B, heroRevive v2) / balanceTool.v20 (D, off); same cells and roster rule as revive.
+//   rcareer2 (Hero Revive v2) career.v30 (B) / career.v20 (D); same cells as rcareer.
 //
 //  CLI  node tools/mfr/mfr_measure.mjs --plan=<p> --arms=B,D --from=<odd seed> --count=<n> --cells=a,b --out=<jsonl> [--workers=3]
 //  --out is APPEND-ONLY; a row whose key already exists is skipped (resume = not a rerun).
@@ -109,16 +111,16 @@ export async function reviveUnitBuild(rs, seed, seats = { b5: "shengguang", r5: 
 export async function buildSpec(spec) {
   const { h, supports } = await harness();
   const { plan, arm, seed, cell } = spec;
-  if (plan === "revive") {
+  if (plan === "revive" || plan === "revive2") {
     const [hero, side, layout] = cell.split(":");
-    const rs = arm === "B" ? "balanceTool.v29" : arm === "D" ? "balanceTool.v20" : null;
+    const rs = arm === "B" ? (plan === "revive2" ? "balanceTool.v30" : "balanceTool.v29") : arm === "D" ? "balanceTool.v20" : null;
     if (!rs || !REVIVE_HEROES.includes(hero)) throw new Error(`revive spec ${arm} ${cell}`);
     const b = toolEngine(h, rs, seed, layout, (r) => reviveRoster(r, hero, side, supports));
     return { ...b, meta: { hero, side, layout, seat: `${side === "blue" ? "b" : "r"}5` } };
   }
-  if (plan === "rcareer") {
+  if (plan === "rcareer" || plan === "rcareer2") {
     const [hero, side] = cell.split(":");
-    const rs = arm === "B" ? "career.v29" : arm === "D" ? "career.v20" : null;
+    const rs = arm === "B" ? (plan === "rcareer2" ? "career.v30" : "career.v29") : arm === "D" ? "career.v20" : null;
     if (!rs) throw new Error(`rcareer arm ${arm}`);
     const b = careerEngine(h, rs, seed, "mid", (r) => reviveRoster(r, hero, side, supports));
     return { ...b, meta: { ...b.meta, hero, side, seat: `${side === "blue" ? "b" : "r"}5` } };
@@ -178,6 +180,8 @@ export function reviveObserver(e) {
           dist: tgt ? Math.round(Math.hypot(tgt.pos.x - c.p.pos.x, tgt.pos.y - c.p.pos.y) * 10) / 10 : null,
           hpAfter: tgt ? Math.round((tgt.hp / tgt.maxHp) * 1000) / 1000 : null,
           cdReset: cdBefore.length, cdResetR: cdBefore.some(([s]) => s === "R"), negStatus: st.neg, posStatus: st.pos,
+          //  rv2 (additive): cooldowns still running right after the revive (v1 resets them ⇒ 0; v2 keeps them), and the target negative statuses at tick start
+          cdAfter: tgt ? Object.values(tgt.heroSkillReadyAt ?? {}).filter((v) => v > e.t).length : null, negBefore: before?.neg ?? [],
           rWithin10: false, diedWithin10: false, revivedAgainWithin30: false };
         //  same death revived twice?
         const prevSame = out.casts.filter((k) => k.target === fx.targetId && e.t - k.t <= 30);
@@ -193,7 +197,7 @@ export function reviveObserver(e) {
     out,
     before() {
       pre = new Map();
-      for (const p of e.players) pre.set(p.id, { dead: !!p.dead, d: p.d ?? 0, deathAt: p.deathAt ?? null, readyAt: { ...(p.heroSkillReadyAt ?? {}) } });
+      for (const p of e.players) pre.set(p.id, { dead: !!p.dead, d: p.d ?? 0, deathAt: p.deathAt ?? null, readyAt: { ...(p.heroSkillReadyAt ?? {}) }, neg: p.dead ? statusesOf(p, e.t).neg : [] });
     },
     after() {
       for (const f of follow) if (!f.rec.diedWithin10 && e.t <= f.until && e.players.find((q) => q.id === f.rec.target)?.dead && e.t > f.rec.t) f.rec.diedWithin10 = true;
@@ -319,7 +323,7 @@ export function runMatch(e, { capSec = CAP_SEC, revive = null, commit = null } =
 export async function measureSpec(spec) {
   const b = await buildSpec(spec);
   const e = b.e;
-  const rv = spec.plan === "revive" || spec.plan === "rcareer" ? reviveObserver(e) : null;
+  const rv = ["revive", "revive2", "rcareer", "rcareer2"].includes(spec.plan) ? reviveObserver(e) : null;
   const cm = spec.plan === "commit" || spec.plan === "crb" ? commitObserver(e) : null;
   const res = runMatch(e, { revive: rv, commit: cm });
   cm?.finish();

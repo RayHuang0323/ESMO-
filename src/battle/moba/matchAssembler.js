@@ -227,6 +227,9 @@ export function assembleMatch(setup, deps = {}) {
       need(LogicEngine.SUPPORTS_MATH_KERNEL === true, "deps.LogicEngine.SUPPORTS_MATH_KERNEL", `mathKernel ${L.mathKernel}: the engine in use does not declare mathKernel support`);
     if (hasHeroRevive && L.heroRevive !== DEFAULT_HERO_REVIVE && typeof LogicEngine === "function")
       need(LogicEngine.SUPPORTS_HERO_REVIVE === true, "deps.LogicEngine.SUPPORTS_HERO_REVIVE", `heroRevive ${L.heroRevive}: the engine in use does not declare heroRevive support`);
+    //  moba-sim.v30：heroRevive "v2" 另外要求引擎宣告 v2（只認得 v1 的引擎會把 "v2" 當成關閉 ⇒ 不得默默跑成沒有復活）。v1 的檢查不變。
+    if (hasHeroRevive && L.heroRevive === "v2" && typeof LogicEngine === "function")
+      need(LogicEngine.SUPPORTS_HERO_REVIVE_V2 === true, "deps.LogicEngine.SUPPORTS_HERO_REVIVE_V2", `heroRevive v2: the engine in use does not declare heroRevive v2 support`);
   }
   if (E.items) needFn(isTool ? "toEngineItems" : "matchItemsConfig", "items layer");
   if (E.archetypes) {

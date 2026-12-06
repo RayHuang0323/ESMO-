@@ -132,13 +132,16 @@ export const SIM_VERSION_RELEASE_FLAG = Object.freeze({ "moba-sim.v27": "mobaTac
 //   · career.v29p／balanceTool.v29p＝v27 的層原樣＋taskCommit "v19push"（推進承諾；沒有 heroRevive）。正式旗標 mobaPushCommitV29
 //     （預設 OFF；只在 V21～V24＋mobaDetMathV26＋mobaTacticExecV27 都開時有意義）。v19push 的層旗標照舊是 mobaTacticExecV24（TD-TAC-79：不改拒絕原因）。
 //  v20～v27 規則集永不加 heroRevive 鍵；v20～v27 物件一個欄位都沒動（setup 雜湊不變）。
-export const HERO_REVIVES = Object.freeze(["off", "v1"]);
+//  moba-sim.v30（Hero Revive v2，2026-12-06，Owner 決策：不重置冷卻、清除上一個生命週期的負面狀態）：heroRevive "v2"＝v1 的選目標／距離／窗口／
+//  同 tick 防重原樣，復活當下改成「保留冷卻＋清除仍在生效的負面狀態」。只在 career.v30／balanceTool.v30（＝v20 的層＋heroRevive "v2"）。
+//  正式旗標 mobaHeroReviveV30（預設 OFF；與 V29 一樣只在 v21 戰術旗標關閉時有意義；V30 與 V29 同時開時取 v30）。v29 的規則集與 "v1" 一個字都不動。
+export const HERO_REVIVES = Object.freeze(["off", "v1", "v2"]);
 export const DEFAULT_HERO_REVIVE = "off";
 /** 讀取 ruleset 的 heroRevive 層；缺少 ≡ "off"。 */
 export const heroReviveOf = (r) => r?.layers?.heroRevive ?? DEFAULT_HERO_REVIVE;
-export const HERO_REVIVE_RELEASE_FLAG = Object.freeze({ v1: "mobaHeroReviveV29" });
+export const HERO_REVIVE_RELEASE_FLAG = Object.freeze({ v1: "mobaHeroReviveV29", v2: "mobaHeroReviveV30" });
 //  以規則集 id 綁的正式旗標（同一個模擬版本 v29 有兩組規則集，不能用 SIM_VERSION_RELEASE_FLAG）。RS-1：正式規則集必須列它。
-export const RULESET_RELEASE_FLAG = Object.freeze({ "career.v29": "mobaHeroReviveV29", "career.v29p": "mobaPushCommitV29" });
+export const RULESET_RELEASE_FLAG = Object.freeze({ "career.v29": "mobaHeroReviveV29", "career.v29p": "mobaPushCommitV29", "career.v30": "mobaHeroReviveV30" });
 export const RELEASE_FLAGS = Object.freeze([...new Set([...Object.values(LAYER_RELEASE_FLAG), ...Object.values(MATH_KERNEL_RELEASE_FLAG), ...Object.values(TACTICAL_DIRECTOR_RELEASE_FLAG), ...Object.values(JUNGLE_CAMP_RELEASE_FLAG), ...Object.values(SAFE_ROUTE_RELEASE_FLAG), ...Object.values(TASK_ARBITRATION_RELEASE_FLAG), ...Object.values(SIM_VERSION_RELEASE_FLAG), ...Object.values(HERO_REVIVE_RELEASE_FLAG), ...Object.values(RULESET_RELEASE_FLAG)])]);
 const R = (o) => Object.freeze({ version: MATCH_RULESET_VERSION, ...o, layers: Object.freeze({ ...o.layers }), releaseRequirements: Object.freeze([...(o.releaseRequirements ?? [])]) });
 const BASE_RULESETS = Object.freeze({
@@ -249,12 +252,20 @@ const v29Of = (base, id, layers, extraRequirements = []) => R({
   layers: { ...base.layers, ...layers },
   releaseRequirements: [...base.releaseRequirements, ...extraRequirements],
 });
+//  moba-sim.v30（Hero Revive v2）：同樣從 v20 物件逐欄衍生，只多 heroRevive "v2"。
+const v30Of = (base, id, layers, extraRequirements = []) => R({
+  ...base, rulesetId: id, simVersion: "moba-sim.v30",
+  layers: { ...base.layers, ...layers },
+  releaseRequirements: [...base.releaseRequirements, ...extraRequirements],
+});
 export const MATCH_RULESETS = Object.freeze({
   ...RULESETS_TO_V27,
   "career.v29": v29Of(BASE_RULESETS["career.v20"], "career.v29", { heroRevive: "v1" }, [HERO_REVIVE_RELEASE_FLAG.v1]),
   "balanceTool.v29": v29Of(BASE_RULESETS["balanceTool.v20"], "balanceTool.v29", { heroRevive: "v1" }),
   "career.v29p": v29Of(RULESETS_TO_V27["career.v27"], "career.v29p", { taskCommit: "v19push" }, [RULESET_RELEASE_FLAG["career.v29p"]]),
   "balanceTool.v29p": v29Of(RULESETS_TO_V27["balanceTool.v27"], "balanceTool.v29p", { taskCommit: "v19push" }),
+  "career.v30": v30Of(BASE_RULESETS["career.v20"], "career.v30", { heroRevive: "v2" }, [HERO_REVIVE_RELEASE_FLAG.v2]),
+  "balanceTool.v30": v30Of(BASE_RULESETS["balanceTool.v20"], "balanceTool.v30", { heroRevive: "v2" }),
 });
 export const rulesetById = (id) => MATCH_RULESETS[id] ?? null;
 //  戰術輸入的種類（Phase 3a T9）：每個 ruleset 接受哪幾種 `setup.tactic.<side>.kind`。
@@ -284,6 +295,8 @@ export const TACTIC_KINDS_BY_RULESET = Object.freeze({
   "balanceTool.v29": Object.freeze(["legacy", "std", "binding"]),
   "career.v29p": Object.freeze(["legacy", "std", "binding"]),
   "balanceTool.v29p": Object.freeze(["legacy", "std", "binding"]),
+  "career.v30": Object.freeze(["legacy", "std", "binding"]),
+  "balanceTool.v30": Object.freeze(["legacy", "std", "binding"]),
   //  T16：Challenge 雙方仍是快照裡選定的靜態模板（legacy）；不收 binding（自訂每時期戰術屬 3c）。
   "challenge.v21": Object.freeze(["legacy", "std"]),
 });
@@ -313,8 +326,9 @@ export function resolveRulesetForMode({ mode, flags }) {
   //  moba-sim.v29（Modular Feature Recovery）：兩個獨立分支，其他任何組合與之前逐字相同。
   //   · mobaHeroReviveV29 只在 v21 旗標**關閉**時有意義（career.v29＝career.v20＋heroRevive）；v21 開著 ⇒ 照舊走 v21～v27 鏈，不帶復活。
   //   · mobaPushCommitV29 只在 V21～V24＋V26＋V27 都開時有意義（career.v29p＝career.v27＋taskCommit v19push）。
+  //  moba-sim.v30（Hero Revive v2）：mobaHeroReviveV30 同樣只在 v21 旗標關閉時有意義（career.v30）；與 V29 同時開 ⇒ 取 v30。
   const full27 = tacticExec && on("mobaDetMathV26") && on("mobaTacticExecV27");
-  const base = MATCH_RULESETS[director ? (jungle ? (route ? (tacticExec ? (on("mobaDetMathV26") ? (on("mobaTacticExecV27") ? (full27 && on("mobaPushCommitV29") ? "career.v29p" : "career.v27") : "career.v26") : on("mobaDetMathV25") ? "career.v25" : "career.v24") : "career.v23") : "career.v22") : "career.v21") : (on("mobaHeroReviveV29") ? "career.v29" : "career.v20")];
+  const base = MATCH_RULESETS[director ? (jungle ? (route ? (tacticExec ? (on("mobaDetMathV26") ? (on("mobaTacticExecV27") ? (full27 && on("mobaPushCommitV29") ? "career.v29p" : "career.v27") : "career.v26") : on("mobaDetMathV25") ? "career.v25" : "career.v24") : "career.v23") : "career.v22") : "career.v21") : (on("mobaHeroReviveV30") ? "career.v30" : on("mobaHeroReviveV29") ? "career.v29" : "career.v20")];
   const skills = on("heroSkillsV1");
   const newLayers = { ...base.layers, heroSkills: skills, heroPassives: skills, heroPowerCurve: skills,
     battleTalents: skills && on("heroBattleTalentsV1"), items: on("itemsV1") };
