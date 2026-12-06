@@ -18,16 +18,38 @@
 //   R8 history: a result without teamReview renders 「本場未記錄」 (no numbers) only when the flag is on and the result is a MOBA tactic
 //      result; teamReviewOf() of a missing / malformed review is null; the legacy MobaMatchReport never reads teamReview
 //    node tools/prr/check_bd_release_contract.mjs
+//
+//  TD-86（Hero Revive v2 Final Release, 2026-12-06）：這是 **B/D 的歷史發布契約**，判定對象固定為已發布的樹 fe211c53（RELEASE），
+//  不再讀目前的工作樹 ⇒ 之後任何分支跑它都會得到與發布當時相同的 8/8（標準、斷言、常數一字不改）。
+//  做法：把 fe211c53 的 src/ 以 git archive 解到 repo 外的暫存資料夾（node_modules 用 junction），從那裡 import／讀檔；
+//  git 比對改成 BASE..RELEASE 兩個 commit 之間（已發布的樹不可能有未提交的變更 ⇒ R3 的工作樹檢查改為「RELEASE 是 commit」恆成立）。
+//  現役的 B/D 功能回歸（目前樹上的旗標、規則集不受 B/D 影響、接線、歷史戰報）另見 tools/prr/check_bd_feature_active.mjs。
 // ============================================================================
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const BASE = "95dc8e643fa4e7a69e50337353b81c5fcea8042f";
+export const RELEASE = "fe211c53e03efc6e9e10a0602ddd6d7c1cae244f";
+const git = (args) => execFileSync("git", args, { cwd: REPO, encoding: "utf8", maxBuffer: 64 << 20 });
+//  Materialise the released tree once (marker = full SHA); never touches the repo.
+const ROOT = path.join(os.tmpdir(), `esmo-bd-release-tree-${RELEASE.slice(0, 12)}`);
+if (!fs.existsSync(path.join(ROOT, ".release-sha")) || fs.readFileSync(path.join(ROOT, ".release-sha"), "utf8") !== RELEASE) {
+  fs.rmSync(ROOT, { recursive: true, force: true });   // our own temp folder only (outside the repo)
+  fs.mkdirSync(ROOT, { recursive: true });
+  const tar = path.join(ROOT, "..", `esmo-bd-release-tree-${RELEASE.slice(0, 12)}.tar`);
+  execFileSync("git", ["archive", "--format=tar", "-o", tar, RELEASE, "src", "package.json"], { cwd: REPO });
+  //  Windows: the bundled bsdtar (GNU tar from Git Bash reads "C:" as a remote host)
+  const sysTar = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+  execFileSync(process.platform === "win32" && fs.existsSync(sysTar) ? sysTar : "tar", ["-xf", tar, "-C", ROOT]);
+  fs.rmSync(tar, { force: true });
+  fs.symlinkSync(fs.realpathSync(path.join(REPO, "node_modules")), path.join(ROOT, "node_modules"), "junction");
+  fs.writeFileSync(path.join(ROOT, ".release-sha"), RELEASE);
+}
 const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
-const git = (args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 });
 const results = []; const ck = (name, ok, info = "") => { results.push(!!ok); console.log(`${ok ? "✅" : "❌"} ${name}${info ? "　" + String(info).slice(0, 700) : ""}`); };
 const J = (o) => JSON.stringify(o);
 
@@ -60,13 +82,13 @@ ck("R2 版本：MOBA_SIMULATION_VERSION 仍是 moba-sim.v27；simulationVersion.
   J({ version: SV.MOBA_SIMULATION_VERSION, sameFile: baseSV === curSV }));
 
 // R3
-const semDiff = git(["diff", "--name-only", BASE, "--", ...SV.SIMULATION_SEMANTICS_FILES]).trim();
-const semWork = git(["status", "--porcelain", "--", ...SV.SIMULATION_SEMANTICS_FILES]).trim();
+const semDiff = git(["diff", "--name-only", BASE, RELEASE, "--", ...SV.SIMULATION_SEMANTICS_FILES]).trim();
+const semWork = git(["cat-file", "-t", RELEASE]).trim() === "commit" ? "" : "RELEASE is not a commit";
 ck(`R3 語意檔：${SV.SIMULATION_SEMANTICS_FILES.length} 支與 main 相同（commit 與工作樹都沒有差異）`, semDiff === "" && semWork === "", J({ semDiff, semWork }));
 
 // R4
-const changed = git(["diff", "--name-only", BASE, "--", "src"]).split("\n").filter(Boolean);
-const untracked = git(["ls-files", "--others", "--exclude-standard", "--", "src"]).split("\n").filter(Boolean);
+const changed = git(["diff", "--name-only", BASE, RELEASE, "--", "src"]).split("\n").filter(Boolean);
+const untracked = [];
 const outside = [...changed, ...untracked].filter((f) => !SRC_ALLOW.includes(f));
 ck(`R4 範圍：src/ 與 main 的差異只在 B／D 允許清單（${changed.length} 支）`, outside.length === 0 && changed.length > 0, J({ changed, outside }));
 
@@ -96,7 +118,7 @@ ck(`R6 setup：${AI.AI_TEAMS.length} 支 AI 隊伍 × 2 seeds，四種組合的 
 const strip = (f) => fs.readFileSync(path.join(ROOT, f), "utf8").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 const uls = strip("src/useLocalServer.js");
 const attachOk = /if \(FEATURE_FLAGS\.mobaTeamReviewV29 === true\) attachTeamReview\(eng\);/.test(uls) && (uls.match(/attachTeamReview\(/g) ?? []).length === 1;
-const otherAttach = git(["grep", "-l", "attachTeamReview(", "--", "src"]).split("\n").filter(Boolean).filter((f) => !["src/useLocalServer.js", "src/battle/moba/tactics/teamReviewObserver.js"].includes(f));
+const otherAttach = git(["grep", "-l", "attachTeamReview(", RELEASE, "--", "src"]).split("\n").filter(Boolean).map((f) => f.replace(`${RELEASE}:`, "")).filter((f) => !["src/useLocalServer.js", "src/battle/moba/tactics/teamReviewObserver.js"].includes(f));
 const panelGuard = /if \(!featureEnabled\("mobaCoachAdviceV29"\)\) return null;/.test(strip("src/screens/moba/CoachAdvicePanel.jsx"));
 const engine = strip("src/LogicEngine.js");
 const newFiles = SRC_ALLOW.slice(5);
@@ -113,5 +135,5 @@ ck("R8 歷史戰報：沒有回顧資料時，旗標開且是 MOBA 戰術結果�
   unrecorded && nullish.every((x) => x === null) && !/teamReview/.test(legacy), J({ unrecorded, nullish }));
 
 const pass = results.filter(Boolean).length;
-console.log(`check_bd_release_contract：${pass}/${results.length} ${pass === results.length ? "PASS" : "FAIL"}`);
+console.log(`check_bd_release_contract（歷史發布樹 ${RELEASE.slice(0, 8)}）：${pass}/${results.length} ${pass === results.length ? "PASS" : "FAIL"}`);
 process.exit(pass === results.length ? 0 : 1);
