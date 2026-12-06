@@ -5,7 +5,10 @@ import { FEATURE_FLAGS } from "../src/featureFlags.js";
 let pass = 0, fail = 0; const ck = (l, ok, n = "") => { ok ? pass++ : fail++; console.log(`${ok ? "✅" : "❌"} ${l}${n ? `　${n}` : ""}`); };
 for (const r of Object.values(MATCH_RULESETS)) ck(`R1 ${r.rulesetId} 通過驗證`, validateRuleset(r).ok, validateRuleset(r).errors.join(";"));
 const career = resolveRulesetForMode({ mode: "career", flags: FEATURE_FLAGS });
-ck("R2 career 對應 career.v20", career.rulesetId === "career.v20");
+//  Hero Revive v2 Final Release（2026-12-06）：正式 career 規則集依發布狀態——mobaHeroReviveV30 已發布 ⇒ career.v30，否則 career.v20（原斷言）。
+//  旗標的發布值由 tools/rv2/check_rv2_release_contract.mjs R1 釘死；兩種狀態下都只接受恰好那一個規則集。
+const LIVE_CAREER = FEATURE_FLAGS.mobaHeroReviveV30 === true ? "career.v30" : "career.v20";
+ck(`R2 career 對應 ${LIVE_CAREER}`, career.rulesetId === LIVE_CAREER);
 ck("R3 challenge 不開裝備（Competitive／Challenge 邊界）", resolveRulesetForMode({ mode: "challenge", flags: FEATURE_FLAGS }).layers.items === false);
 ck("R4 challenge.v20 重現現況：無技能、STANDARD、雙方素質", (() => { const c = MATCH_RULESETS["challenge.v20"].layers; return !c.heroSkills && c.objectiveLayout === "standard" && c.playerStatSides === "both"; })());
 const badRuleset = { version: MATCH_RULESET_VERSION, kind: "production", rulesetId: "bad", simVersion: "moba-sim.v20",
