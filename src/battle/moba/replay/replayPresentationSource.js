@@ -37,6 +37,7 @@ import { decodePsRow } from "../../../platform/contracts/mobaReplay.js";
 import { applySkillLevelToRule, SKILL_LEVEL_CAPS } from '../skills/heroSkillLevels.js';
 import { powerCurveOf, curveMultipliers, curveKAt, phaseIndexOf, peakPhaseOf } from '../heroPowerCurve.js';
 import { createCombatStateIndex, objectiveLogAt, teamBuffsFromCombatStates } from "./combatStateReplay.js";
+import { buildReplayReviveIndex } from "../presentation/reviveEvents.js";
 
 const clamp01 = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
 
@@ -131,6 +132,9 @@ export function createReplaySource(replay) {
   const towersMeta = replay?.towersMeta ?? {};
   const objectivesMeta = replay?.objectivesMeta ?? [];
   const subTRef = { current: 0 };
+  //  TD-88（2026-12-06）：復活事件提示。整場只建一次索引，依事件真實時間（frame.fx 的 at 欄）而不是取樣幀時間；
+  //  資料全部來自既有的 frame.fx ＋ config.heroSkillBaseRules（沒有新欄位；舊 Replay 沒有規則表 ⇒ 空索引）。
+  const reviveIndex = buildReplayReviveIndex(replay, effectsFromFrame);
 
   // 舊 replay 沒有 objectivesMeta ⇒ 由 frame.dr / frame.br 合成最小的龍/巴龍條目
   //   （沿用目前 gameData 的坑位座標；此路徑只在 canUse3DPresentation 為 true，
@@ -293,7 +297,9 @@ export function createReplaySource(replay) {
       ...(teamBuffs && hasTeamStates ? { teamBuffs } : {}),
       ...(objectiveLog ? { objectiveLog } : {}) };
   };
-  const first = withCombatStates(toSnapshot(frames[0]), frames[0]?.t ?? 0);
+  //  TD-88：播放時刻 t 仍在顯示窗內的復活事件（本場沒有任何復活 ⇒ 不加這個欄位，snapshot 形狀與以前相同）。
+  const withRevive = (snap, t) => (snap && reviveIndex.events.length ? { ...snap, reviveMarks: reviveIndex.at(t) } : snap);
+  const first = withRevive(withCombatStates(toSnapshot(frames[0]), frames[0]?.t ?? 0), frames[0]?.t ?? 0);
   let state = { prev: first, snapshot: first, subTRef };
 
   return {
@@ -304,7 +310,7 @@ export function createReplaySource(replay) {
     seek(t) {
       const { a, b, f } = frameAt(frames, t);
       if (!a) return;
-      state = { prev: withCombatStates(toSnapshot(a), t), snapshot: withCombatStates(toSnapshot(b) ?? toSnapshot(a), t), subTRef };
+      state = { prev: withRevive(withCombatStates(toSnapshot(a), t), t), snapshot: withRevive(withCombatStates(toSnapshot(b) ?? toSnapshot(a), t), t), subTRef };
       subTRef.current = f;
     },
     hasFrames: frames.length > 0,

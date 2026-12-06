@@ -17,9 +17,13 @@
 //                 The probe is attached by the preview to the engine the UI drives; it samples the observer HUD text of every seat.
 //      U1 the real match is career.v30 / moba-sim.v30 and the player's team has --hero
 //      U2 --hero revived an ally during the live match; every revive event of the match passes the probe checks
-//      U3 presentation: the revived hero's HUD went from dead (「Ns」 respawn countdown) to alive (level) around the cast
+//      U3 live HUD, per revive of --hero (amendment 07-A1, 2026-12-06; v1 wording "dead before / alive after the cast" could not hold for
+//         instant revives): long death (a HUD sample inside [deathT, cast)) ⇒ shown dead; always: alive after, revive mark + toast at the
+//         cast time within 3 s, none before
 //      U4 settlement: exactly one new transaction; the settlement receipt is tagged rs = career.v30
-//      U5 Replay: at (cast − 1 s) the revived hero is shown dead, at (cast + 2 s) alive
+//      U5 Replay, per revive of --hero (07-A1; v1: "dead at cast − 1 s"): a saved frame inside the death ⇒ shown dead; revive mark + toast at
+//         cast + 0.5 with the cast time; the first frame after the cast shows alive; no mark before the cast
+//      The live phase runs at 1× to the natural end (07-A1); a natural end racing the quick-finish click is not an error.
 //      U6 Replay back does not pay again; reload keeps the ledger; no page errors
 //      If --hero does not revive anyone in the live phase, the attempt is recorded and a new match is played (at most --attempts).
 //
@@ -177,23 +181,29 @@ async function runUi() {
     A.mine = A.live.casters.find((c) => c.heroId === HERO) ?? null;
     log(`attempt ${attempt}: live ${A.live.rulesetId}/${A.live.simVersion} casters=${JSON.stringify(A.live.casters)}`);
     await shot(`a${attempt}-01-battle`);
-    if (await page.locator('[data-testid="match-speed-4"]').count()) await click('[data-testid="match-speed-4"]');
-    //  live phase: until --hero's first revive has its full presentation window, the match ends, or the cap
-    const liveEnd = Date.now() + LIVE_CAP_MS; let shotTaken = false;
+    //  Amendment 07-A1 (2026-12-06): the live phase runs at 1× (the default speed; no speed click) to its NATURAL end, so every revive of the
+    //  match gets HUD samples (1 tick = 130 ms real, sampler 50 ms). quick-finish only if the wall-clock cap is hit.
+    const liveEnd = Date.now() + LIVE_CAP_MS; let shots = 0;
     while (Date.now() < liveEnd) {
       const s = await page.evaluate((cid) => { const L = window.__esmoRv2.live, ev = L.probe.out.events.filter((e) => e.caster === cid);
-        return { n: ev.length, domReady: ev.some((e) => Array.isArray(e.dom)), over: !!document.querySelector('[data-testid="battle-result-continue"]'), t: window.__esmoC1?.live?.engine?.t ?? null }; }, A.mine?.id ?? null);
-      if (s.n > 0 && !shotTaken) { await shot(`a${attempt}-02-revive`); shotTaken = true; log(`attempt ${attempt}: ${HERO} revive at sim t≈${s.t}`); }
-      if (s.domReady || s.over) break;
-      await sleep(500);
+        return { n: ev.length, over: !!document.querySelector('[data-testid="battle-result-continue"]'), t: window.__esmoC1?.live?.engine?.t ?? null }; }, A.mine?.id ?? null);
+      if (s.over) break;
+      //  evidence: the HUD right after each of --hero's revives (the mark / toast are on screen for 3 sim-s ≈ 0.8 s real)
+      if (s.n > shots && shots < 3) { shots = s.n; await shot(`a${attempt}-02-revive-${shots}`); log(`attempt ${attempt}: ${HERO} revive #${s.n} at sim t≈${s.t}`); }
+      await sleep(250);
     }
     A.liveWallMs = LIVE_CAP_MS - Math.max(0, liveEnd - Date.now());
-    if (!(await page.locator('[data-testid="battle-result-continue"]').count())) {
-      await click('[data-testid="quick-finish-match"]');
+    A.naturalEnd = !!(await page.locator('[data-testid="battle-result-continue"]').count());
+    if (!A.naturalEnd) {
+      //  07-A1 harness fix: the match may end naturally between the check and the click (webkit-shiguang, 2026-12-06) ⇒ a failed click is
+      //  not an error as long as the result screen appears.
+      await click('[data-testid="quick-finish-match"]').catch((err) => { A.quickFinishClick = String(err?.message ?? err).slice(0, 160); });
       await wait(() => !!document.querySelector('[data-testid="battle-result-continue"]'), 300000, "result");
     }
     const probe = await page.evaluate(() => { window.__esmoRv2.live.probe.stop(); return window.__esmoRv2.live.probe.out; });
-    A.events = probe.events.map((e) => ({ t: e.t, caster: e.caster, casterHero: e.casterHero, target: e.target, targetHero: e.targetHero, ok: e.ok, checks: e.checks, negBefore: e.before?.neg, dom: e.dom ?? null }));
+    //  deathT = the real death time: the engine's deathAt (v29+ writes it at death), or this tick when the target died in the cast tick
+    A.events = probe.events.map((e) => ({ t: e.t, caster: e.caster, casterHero: e.casterHero, target: e.target, targetHero: e.targetHero, ok: e.ok, checks: e.checks, negBefore: e.before?.neg,
+      deathT: Number.isFinite(e.before?.deathAt) ? e.before.deathAt : e.before?.diedThisTick ? e.t : null, nextDeathT: e.nextDeathT ?? null, dom: e.dom ?? null }));
     A.errors = probe.errors;
     const after = await read();
     const mineLive = A.events.filter((e) => e.casterHero === HERO && Array.isArray(e.dom) && e.dom.length);
@@ -214,9 +224,31 @@ async function runUi() {
   const mine = A.events.filter((e) => e.casterHero === HERO);
   ck(`U2 ${HERO} 在即時觀戰中實際復活隊友；本場全部 ${A.events.length} 次復活都通過探針檢查（${mine.length} 次是 ${HERO}）`,
     mine.length > 0 && A.events.every((e) => e.ok) && A.errors.length === 0, { attempt: A.attempt, events: A.events.map((e) => ({ t: e.t, hero: e.casterHero, target: e.targetHero, ok: e.ok, neg: e.negBefore })), errors: A.errors.slice(0, 3) });
-  const preDom = ev.dom.filter((s) => s.t < ev.t), postDom = ev.dom.filter((s) => s.t >= ev.t + 1);
-  ck("U3 呈現：被復活者的觀戰 HUD 在施放前顯示陣亡倒數、施放後顯示等級（存活）",
-    preDom.some((s) => deadText(s.text)) && postDom.length > 0 && postDom.every((s) => aliveText(s.text)), { target: ev.targetHero, pre: preDom.slice(-3), post: postDom.slice(0, 3) });
+  //  U3 (amendment 07-A1): judged per revive of --hero in this match, from the real death time, the cast time and the HUD samples
+  //  actually available (each sample carries the HUD's own snapshot time hts):
+  //   · LONG death = at least one HUD sample whose snapshot lies inside [deathT, cast) ⇒ every such sample shows the seat dead
+  //   · every revive (long or instant): the first HUD sample at/after the cast shows the seat alive, a sample within [cast, cast+3) shows
+  //     the revive mark on that seat AND the revive toast, both with data-revive-at = the cast time; no sample before the cast shows it
+  const near = (a, b) => Number.isFinite(a) && Math.abs(a - b) < 0.01;
+  //  the revived target may be killed again before the next frame / HUD sample (real event, probe nextDeathT) ⇒ that frame must show the TRUE
+  //  state (dead); otherwise alive
+  const stateAfter = (e, hts, seat) => (Number.isFinite(e.nextDeathT) && e.nextDeathT <= hts + 1e-6 ? deadText(seat) : aliveText(seat));
+  const mineEv = A.events.filter((e) => e.casterHero === HERO && Array.isArray(e.dom) && e.dom.length);
+  const u3 = mineEv.map((e) => {
+    const s = e.dom.filter((x) => Number.isFinite(x.hts));
+    const inDeath = Number.isFinite(e.deathT) ? s.filter((x) => x.hts >= e.deathT - 1e-6 && x.hts < e.t - 1e-6) : [];
+    const before = s.filter((x) => x.hts < e.t - 1e-6), after = s.filter((x) => x.hts >= e.t - 1e-6 && x.hts < e.t + 3 - 1e-6);
+    const r = { t: e.t, target: e.targetHero, deathT: e.deathT, kind: inDeath.length ? "long" : "instant", deadSamples: inDeath.length,
+      deadShown: inDeath.length ? inDeath.every((x) => deadText(x.text)) : null,
+      aliveFirst: !!after[0] && stateAfter(e, after[0].hts, after[0].text), nextDeathT: e.nextDeathT,
+      mark: after.some((x) => near(x.text?.mark, e.t)), toast: after.some((x) => x.toast?.some((y) => near(y.at, e.t))),
+      noEarly: !before.some((x) => near(x.text?.mark, e.t) || x.toast?.some((y) => near(y.at, e.t))), afterSamples: after.length };
+    r.ok = r.deadShown !== false && r.aliveFirst && r.mark && r.toast && r.noEarly;
+    return r;
+  });
+  evidence.u3 = u3;
+  ck(`U3 即時 HUD（每次 ${HERO} 的復活）：陣亡期間有 HUD 取樣 ⇒ 每一格都顯示陣亡；施放後第一格顯示存活；3 秒內頭像角標與浮動提示都出現、時間＝施放時刻；施放前沒有提示（${u3.length} 次：長 ${u3.filter((x) => x.kind === "long").length}／瞬間 ${u3.filter((x) => x.kind === "instant").length}）`,
+    u3.length > 0 && u3.every((x) => x.ok), u3);
   const txB = Object.keys(before?.processedMatchTransactions || {}), txA = Object.keys(after?.processedMatchTransactions || {});
   const sB = before?.matchmaking?.settlements ?? {}, sA = after?.matchmaking?.settlements ?? {};
   const newS = Object.keys(sA).filter((k) => !(k in sB)).map((k) => ({ k, rs: sA[k]?.rs ?? null }));
@@ -225,9 +257,35 @@ async function runUi() {
   await byText("觀看重播");
   await wait(() => !!document.querySelector('[data-testid="replay-play-toggle"]') && !!document.querySelector('input[aria-label="重播時間軸"]'), 60000, "replay");
   if (await page.evaluate(() => document.querySelector('[data-testid="replay-play-toggle"]')?.innerText.includes("暫停"))) await click('[data-testid="replay-play-toggle"]');
-  const r1 = await seekReplay(Math.max(0, ev.t - 1)); await sleep(1200); const textDead = await hudText(ev.target); await shot("04-replay-before");
-  const r2 = await seekReplay(ev.t + 2); await sleep(1200); const textAlive = await hudText(ev.target); await shot("05-replay-after");
-  ck("U5 Replay：施放前 1 秒顯示被復活者陣亡、施放後 2 秒顯示存活", deadText(textDead) && aliveText(textAlive), { seekBefore: r1, textDead, seekAfter: r2, textAlive, cast: ev.t, target: ev.target });
+  //  U5 (amendment 07-A1), per revive of --hero (cast times are multiples of 0.5 = the timeline step). The Replay HUD shows the last saved
+  //  frame at or before the playhead (root data-snapshot-ts = that frame's time):
+  //   · seek(cast − 0.5): that frame is the last one before the cast. If it lies inside [deathT, cast) (a LONG death the 2.5 s sampling
+  //     caught) the seat must show dead; if not (instant revive, no saved dead frame) no dead frame is required — nothing is invented.
+  //     Either way no revive mark yet.
+  //   · seek(cast + 0.5): the revive mark on the seat AND the toast, data-revive-at = the cast time (the event's real time, not the frame's).
+  //   · seek(cast + 2.5): the first frame after the cast (data-snapshot-ts in (cast, cast+2.5]) shows the seat alive.
+  //  mark / toast count only when actually on screen (same rule as rv2-probe.v2: not clipped by an overflow ancestor, ≥ 50 % visible)
+  const replayRead = (seat) => page.evaluate((s) => { const shown = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; let x0 = Math.max(r.left, 0), y0 = Math.max(r.top, 0), x1 = Math.min(r.right, innerWidth), y1 = Math.min(r.bottom, innerHeight); for (let a = el; a; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0) return false; if (a !== el && (cs.overflowX !== "visible" || cs.overflowY !== "visible")) { const q = a.getBoundingClientRect(); x0 = Math.max(x0, q.left); y0 = Math.max(y0, q.top); x1 = Math.min(x1, q.right); y1 = Math.min(y1, q.bottom); } } return x1 > x0 && y1 > y0 && (x1 - x0) * (y1 - y0) >= 0.5 * r.width * r.height; }; const n = document.querySelector(`[data-testid="observer-hero"][data-seat="${s}"]`), root = document.querySelector("[data-snapshot-ts]");
+    return { hts: root ? Number(root.dataset.snapshotTs) : null, seat: n ? { dead: n.classList.contains("dead"), badge: (n.querySelector(".observer-avatar b")?.textContent ?? "").trim(),
+      mark: shown(n.querySelector('[data-testid="observer-revive-mark"]')) ? Number(n.querySelector('[data-testid="observer-revive-mark"]').dataset.reviveAt) : null } : null,
+      toast: [...document.querySelectorAll('[data-testid="observer-revive-toast"]')].filter((x) => x.dataset.reviveTarget === s && shown(x)).map((x) => Number(x.dataset.reviveAt)) }; }, seat);
+  const u5 = []; let k = 0;
+  for (const e of A.events.filter((x) => x.casterHero === HERO)) {
+    k++;
+    const sb = await seekReplay(Math.max(0, e.t - 0.5)); await sleep(900); const b0 = await replayRead(e.target); if (k <= 2) await shot(`04-replay-${k}-before`);
+    const sm = await seekReplay(e.t + 0.5); await sleep(900); const m0 = await replayRead(e.target); if (k <= 2) await shot(`05-replay-${k}-revive`);
+    const sa = await seekReplay(e.t + 2.5); await sleep(900); const a0 = await replayRead(e.target); if (k <= 2) await shot(`06-replay-${k}-after`);
+    const long = Number.isFinite(e.deathT) && Number.isFinite(b0.hts) && b0.hts >= e.deathT - 1e-6 && b0.hts < e.t - 1e-6;
+    const r = { t: e.t, target: e.targetHero, deathT: e.deathT, kind: long ? "long" : "instant", seek: [sb, sm, sa], before: b0, revive: m0, after: a0,
+      deadShown: long ? deadText(b0.seat) : null, noEarly: !near(b0.seat?.mark, e.t) && !b0.toast.some((y) => near(y, e.t)),
+      mark: near(m0.seat?.mark, e.t), toast: m0.toast.some((y) => near(y, e.t)),
+      aliveAfter: Number.isFinite(a0.hts) && a0.hts > e.t + 1e-6 && a0.hts <= e.t + 2.5 + 1e-6 && stateAfter(e, a0.hts, a0.seat), nextDeathT: e.nextDeathT };
+    r.ok = r.deadShown !== false && r.noEarly && r.mark && r.toast && r.aliveAfter;
+    u5.push(r);
+  }
+  evidence.u5 = u5;
+  ck(`U5 Replay（每次 ${HERO} 的復活）：存到陣亡幀 ⇒ 顯示陣亡；施放後 0.5 秒頭像角標與浮動提示（時間＝施放時刻）；施放後第一幀顯示存活；施放前沒有提示（${u5.length} 次：長 ${u5.filter((x) => x.kind === "long").length}／瞬間 ${u5.filter((x) => x.kind === "instant").length}）`,
+    u5.length > 0 && u5.every((x) => x.ok), u5.map(({ seek, before, revive, after, ...x }) => ({ ...x, hts: [before.hts, revive.hts, after.hts] })));
   await byText("關閉重播");
   await wait(() => !!document.querySelector('[data-testid="battle-result-continue"]'), 30000, "back from replay");
   const backTx = hash((await read())?.processedMatchTransactions);

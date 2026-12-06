@@ -11,6 +11,7 @@ import BattleHeroSheet from './BattleHeroSheet.jsx';
 import BattleSkillDetail from './BattleSkillDetail.jsx';
 import { PASSIVE_STATUS, passiveTierOf } from '../moba/skills/heroSkillDetail.js';
 import { sortedStatuses, statusMetaOf } from '../moba/presentation/heroStatusMeta.js';
+import { liveReviveEvents, activeReviveMarks, REVIVE_MARK_SECONDS } from '../moba/presentation/reviveEvents.js';
 import ObjectivePanel from './ObjectivePanel.jsx';
 import { battleTalentById } from '../moba/talents/heroBattleTalents.js';
 //  Item System M3b：裝備 HUD。只讀 selector（selectHudItems），元件都在 ./items/。
@@ -26,6 +27,7 @@ import { ITEM_TOAST_MOBILE_BOTTOM } from './battleLayout.js';
 import { MobileTeamStrip, MobileScoreboardSheet } from './MobileTeamStrip.jsx';
 import { useHudMode, hudSafeTop } from './hudStore.js';
 import './battleObserver.css';
+import './reviveMarks.css';
 
 // Only presentation tokens; all battle values remain owned by snapshot / saved replay.
 export const observerTokens = { '--battle-bg': GC.bg, '--battle-card': GC.card,
@@ -55,6 +57,8 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
   //  升級回饋：十名英雄各自記錄 mlv；觀戰英雄 2.5 遊戲秒內升過級 ⇒ 頭像等級閃金光＋「升級」角標。
   //  逐人記錄（不是只記觀戰者）：自動導播會頻繁換人，只記一人會讓升級幾乎永遠被重置掉。
   const levelSeen = useRef(new Map());
+  //  TD-88 復活提示（即時）：看過的復活事件記到顯示窗結束，不因 snapshot.fx 的保留窗或上限而提早消失、也不重播。
+  const reviveSeen = useRef(new Map());
   const hudMode = useHudMode();
   //  Battle UX hotfix：桌面十人列 hover 的裝備資訊卡、手機裝備入口的一次性提示
   const [hoverItem, setHoverItem] = useState(null);
@@ -87,6 +91,19 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
     if (!seen || x.mlv < seen.mlv) levelSeen.current.set(x.id, { mlv: x.mlv, at: -1 });
     else if (x.mlv > seen.mlv) levelSeen.current.set(x.id, { mlv: x.mlv, at: snapshot?.ts ?? 0 });
   }
+  //  TD-88：復活事件提示。只讀既有真實事件（即時：snapshot.fx＋技能規則；重播：replayPresentationSource 依事件時間算好的 reviveMarks），
+  //  不畫假的陣亡格、不改復活時間。顯示窗 REVIVE_MARK_SECONDS（模擬秒，從施放時刻起算）。
+  const nowTs = snapshot?.ts ?? 0;
+  let reviveMarks = [];
+  if (replay) reviveMarks = Array.isArray(snapshot?.reviveMarks) ? snapshot.reviveMarks : [];
+  else {
+    const seen = reviveSeen.current;
+    for (const e of liveReviveEvents(snapshot)) if (!seen.has(e.key)) seen.set(e.key, e);
+    //  過了顯示窗、或時間倒退（新的一場）⇒ 丟掉
+    for (const [k, e] of seen) if (nowTs >= e.at + REVIVE_MARK_SECONDS || e.at > nowTs + 1e-6) seen.delete(k);
+    reviveMarks = activeReviveMarks([...seen.values()], nowTs);
+  }
+  const reviveOf = id => { let m = null; for (const e of reviveMarks) if (e.targetId === id) m = e; return m; };
   const seenP = levelSeen.current.get(p.id);
   const levelFlash = !!seenP && seenP.at >= 0 && (snapshot?.ts ?? 0) - seenP.at < 2.5;
   //  血條刻度與護盾段：snapshot `mhp`（絕對最大血量）＋ statusEffects 的護盾 amount；沒有就不畫。
@@ -101,10 +118,13 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
     {players.filter(x => x.side === side).map(x => {
       const hi = hudItems?.[x.id] ?? null;
       const name = roster?.[x.id]?.player ?? x.id;
+      const rv = reviveOf(x.id);
       return <button key={x.id} data-seat={x.id} data-testid="observer-hero"
         data-items-gold={hi ? hi.unspent : undefined} data-items-slots={hi ? hi.slots.map(s => s.itemId ?? '').join(',') : undefined}
-        className={`observer-seat ${x.dead ? 'dead' : ''}`} aria-pressed={p.id === x.id} onClick={() => pick(x.id)}>
-        <span className="observer-avatar">{portrait(x, mobile ? 28 : 38)}<b>{x.dead ? Number.isFinite(x.respawn) ? `${Math.ceil(x.respawn)}s` : '陣亡' : x.mlv ?? '—'}</b></span>
+        className={`observer-seat ${x.dead ? 'dead' : ''} ${rv && !x.dead ? 'revived' : ''}`} aria-pressed={p.id === x.id} onClick={() => pick(x.id)}>
+        <span className="observer-avatar">{portrait(x, mobile ? 28 : 38)}<b>{x.dead ? Number.isFinite(x.respawn) ? `${Math.ceil(x.respawn)}s` : '陣亡' : x.mlv ?? '—'}</b>
+          {rv && <i className="observer-revive-mark" data-testid="observer-revive-mark" data-revive-at={rv.at} data-revive-source={rv.sourceId}
+            title={`被 ${roster?.[rv.sourceId]?.player ?? rv.sourceId} 復活`}>復活</i>}</span>
         {!hi ? <span className="observer-seat-info"><strong>{name}</strong>
           <span className="observer-hp"><i style={{ width: `${x.dead ? 0 : pct(x.hp)}%` }} /></span>
           <span>{x.k ?? '—'} / {x.d ?? '—'} / {x.a ?? '—'} <em>{x.dead ? '陣亡' : x.state}</em></span>
@@ -124,7 +144,7 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
     })}
   </div>;
   const rootClass = `observer-ui ${mobile ? 'mobile' : 'desktop'} ${replay ? 'replay' : ''} ${teamOpen || detail || (itemsSheet && mine) || (stripOn && boardOpen) ? 'sheet-open' : ''} ${hudItems ? 'items-on' : ''} ${showItemsView ? 'items-view' : ''}`;
-  return <div className={rootClass} style={observerTokens} data-items-ts={hudItems ? snapshot.ts : undefined}>
+  return <div className={rootClass} style={observerTokens} data-items-ts={hudItems ? snapshot.ts : undefined} data-snapshot-ts={nowTs}>
     {/* v16 Objective Stakes：大型物件面板（龍層／龍魂／巴龍／刷新倒數／擊殺提示）；現場與重播同一份 snapshot */}
     <ObjectivePanel snapshot={snapshot} />
     {stripOn && <MobileTeamStrip snapshot={snapshot} roster={roster} activeId={p.id} onPick={pick}
@@ -230,7 +250,16 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
       {e.data?.killer && <HeroPortrait heroId={roster?.[e.data.killer]?.heroId} size={28} radius={2} alt="" />}
       <span>{e.type === 'FIRST_BLOOD' ? '首殺' : e.type === 'ACE' ? '團滅' : e.type === 'MULTI_KILL' ? '連殺' : '擊殺'}<strong>{roster?.[e.data?.killer]?.player ?? e.text}</strong></span>
       {e.data?.victim && <HeroPortrait heroId={roster?.[e.data.victim]?.heroId} size={28} radius={2} alt={roster?.[e.data.victim]?.player ?? e.data.victim} />}
-    </div>)}</div>
+    </div>)}
+      {/* TD-88：復活事件提示（真實事件；瞬間復活沒有陣亡畫面時，玩家仍看得到隊友被救回） */}
+      {reviveMarks.slice(-2).map(m => { const side = players.find(x => x.id === m.targetId)?.side ?? '';
+        return <div key={m.key} className={`observer-kill observer-revive ${side}`} data-testid="observer-revive-toast"
+          data-revive-target={m.targetId} data-revive-source={m.sourceId} data-revive-at={m.at} role="status">
+          <HeroPortrait heroId={roster?.[m.sourceId]?.heroId} size={28} radius={2} alt="" />
+          <span>復活<strong>{roster?.[m.sourceId]?.player ?? m.sourceId} → {roster?.[m.targetId]?.player ?? m.targetId}</strong></span>
+          <HeroPortrait heroId={roster?.[m.targetId]?.heroId} size={28} radius={2} alt={roster?.[m.targetId]?.player ?? m.targetId} />
+        </div>; })}
+    </div>
     {detail && !replay && <BattleHeroSheet key={`${p.id}-${detail === 'items' ? 'items' : 'battle'}`} heroId={r.heroId} heroName={hero.zh ?? r.hero} playerName={r.player}
       playerId={p.id} side={p.side} spells={r.spells} lane={r.lane} onClose={() => setDetail(false)}
       initialTab={detail === 'items' && hudItems ? 'items' : 'battle'} />}

@@ -1,0 +1,12 @@
+/* TD-88 復活事件提示（Hero Revive v2 Final Release，2026-12-06）：真實復活事件的頭像角標＋浮動提示。只是呈現，3 模擬秒後自動消失。
+   獨立檔案：不放進 battleObserver.css（該檔「Item System M3b」之後只放裝備樣式，check_moba_items_m3 G8）。 */
+.observer-revive-mark{position:absolute;top:-7px;left:50%;transform:translateX(-50%);padding:0 5px;border-radius:999px;background:linear-gradient(90deg,#34d399,#facc15);color:#052e16;font:800 9px/1.5 system-ui,sans-serif;font-style:normal;white-space:nowrap;pointer-events:none;box-shadow:0 0 0 1px #ecfccb,0 0 10px #34d399;animation:observer-revive-pop .6s ease-out 1}
+.observer-seat.revived .observer-avatar img{box-shadow:0 0 0 2px #34d399,0 0 12px #34d399aa}
+.observer-kill.observer-revive{border-left:3px solid #34d399;background:linear-gradient(100deg,#064e3bcc,var(--battle-bg) 60%);animation:observer-revive-pop .6s ease-out 1}
+.observer-kill.observer-revive span{color:#a7f3d0}
+@keyframes observer-revive-pop{0%{transform:translateX(-50%) scale(.6);opacity:0}60%{transform:translateX(-50%) scale(1.15);opacity:1}100%{transform:translateX(-50%) scale(1)}}
+.observer-kill.observer-revive{animation-name:observer-revive-in}
+@keyframes observer-revive-in{0%{transform:translateX(16px);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.observer-revive-mark,.observer-kill.observer-revive{animation:none}}
+/* Replay：3D 視窗比現場矮，提示欄原本的 top:412px 會被裁掉。Replay 不傳擊殺事件（MobaReplayScreen 只給 snapshot）⇒ 這一欄在 Replay 只放復活提示，移到視窗上方。 */
+.observer-ui.replay .observer-killfeed{top:56px}

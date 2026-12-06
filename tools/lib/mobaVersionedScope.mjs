@@ -122,7 +122,11 @@ export const REGISTERED_SUCCESSORS = Object.freeze({
     approval: "Owner 2026-12-06（MOBA Product Release & Hero Lifecycle Recovery Phase 2：heroRevive 新層版本，不重置冷卻＋清除上一個生命週期的負面狀態）——本機候選，未發布、旗標關閉",
     //  相對 parent 凍結點 23266eb4 新增或修改的每一個 src 檔案（git diff 23266eb4 -- src）。
     changedSrc: Object.freeze(["src/LogicEngine.js", "src/battle/moba/matchAssembler.js", "src/featureFlags.js",
-      "src/platform/contracts/matchRuleset.js", "src/platform/contracts/simulationVersion.js"]),
+      "src/platform/contracts/matchRuleset.js", "src/platform/contracts/simulationVersion.js",
+      //  2026-12-06 Final Release（Owner 核准方案 B＋A）：TD-88 復活事件提示，4 支純呈現層檔案（都不在 SIMULATION_SEMANTICS_FILES，引擎不 import；
+      //  指紋 9f09fddf391df1ff 不變；Replay 不新增欄位）。tools/rv2/check_revive_marks.mjs 驗證。
+      "src/battle/moba/presentation/reviveEvents.js", "src/battle/moba/replay/replayPresentationSource.js",
+      "src/battle/ui/BattleObserverHUD.jsx", "src/battle/ui/reviveMarks.css"]),
   }),
 });
 /** The registered chain of a version, current first (stops at an unknown parent). */
