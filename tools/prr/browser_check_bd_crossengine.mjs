@@ -11,6 +11,8 @@
 //    node tools/prr/browser_check_bd_crossengine.mjs --engine=firefox|webkit|chromium --viewport=desktop|390 --url=http://127.0.0.1:5681/ESMO-/
 //         --out=<new folder outside the repo> --save=<season save json> [--expect=B+D|B|D|off]
 //  Exit 0 = every check passed (prints RESULT=PASS); 1 = a check failed; 2 = harness failure (RESULT=HARNESS_FAIL).
+//  Hero Revive v2 Final Release (2026-12-06): optional --expect-rs=<rulesetId> adds one check — the new settlement receipt is tagged
+//  rs = <rulesetId> (matchmaking.settlements[*].rs, platform/progress/rulesetTag.js). Without it the tool is unchanged.
 // ============================================================================
 import fs from "node:fs";
 import path from "node:path";
@@ -18,7 +20,7 @@ import { createHash } from "node:crypto";
 import { playwrightCore } from "../c1/c1_engines.mjs";
 
 const arg = (k, d = null) => process.argv.find((x) => x.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-const ENGINE = arg("engine"), VIEW = arg("viewport", "desktop"), URL = arg("url"), OUT = arg("out"), SAVE = arg("save"), EXPECT = arg("expect", "B+D");
+const ENGINE = arg("engine"), VIEW = arg("viewport", "desktop"), URL = arg("url"), OUT = arg("out"), SAVE = arg("save"), EXPECT = arg("expect", "B+D"), EXPECT_RS = arg("expect-rs");
 if (!["firefox", "webkit", "chromium"].includes(ENGINE) || !["desktop", "390"].includes(VIEW) || !URL || !OUT || !SAVE || !["B+D", "B", "D", "off"].includes(EXPECT)) {
   console.error("usage: --engine=firefox|webkit|chromium --viewport=desktop|390 --url=... --out=... --save=... [--expect=B+D|B|D|off]"); process.exit(2);
 }
@@ -112,6 +114,11 @@ try {
   const after = await read();
   const txBefore = Object.keys(save.processedMatchTransactions || {}).length, txAfter = Object.keys(after?.processedMatchTransactions || {}).length;
   ck("真實 MOBA 結算新增唯一正式交易", txAfter === txBefore + 1, { txBefore, txAfter });
+  if (EXPECT_RS) {
+    const sB = save.matchmaking?.settlements ?? {}, sA = after?.matchmaking?.settlements ?? {};
+    evidence.newSettlements = Object.keys(sA).filter((k) => !(k in sB)).map((k) => ({ k, rs: sA[k]?.rs ?? null }));
+    ck(`新結算收據標記 rs＝${EXPECT_RS}（本場實際使用的規則集）`, evidence.newSettlements.length === 1 && evidence.newSettlements[0].rs === EXPECT_RS, evidence.newSettlements);
+  }
 
   // ── result: 「團隊決策回顧」 ──
   evidence.review = await page.evaluate(() => {
