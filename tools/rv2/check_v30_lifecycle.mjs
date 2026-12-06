@@ -80,7 +80,8 @@ for (const s of SPECS) {
   const { FEATURE_FLAGS } = await import("../../src/featureFlags.js");
   const persisted = JSON.parse(J(resolveRulesetForMode({ mode: "career", flags: { ...FEATURE_FLAGS, mobaHeroReviveV30: true } })));
   const vOn = resumeRulesetVerdict({ persisted, flags: { ...FEATURE_FLAGS, mobaHeroReviveV30: true } });
-  const vOff = resumeRulesetVerdict({ persisted, flags: { ...FEATURE_FLAGS } });
+  //  Final Release（2026-12-06）：「關」明確給 false（發布後 FEATURE_FLAGS 本身是開的，借用它就測不到「關」）。候選樹上結果相同。
+  const vOff = resumeRulesetVerdict({ persisted, flags: { ...FEATURE_FLAGS, mobaHeroReviveV30: false } });
   const vBad = resumeRulesetVerdict({ persisted: { ...persisted, simVersion: "moba-sim.v29" }, flags: { ...FEATURE_FLAGS, mobaHeroReviveV30: true } });
   ck("S1 resume: persisted career.v30 resumes as itself with the v30 flag on and off; relabelled to v29 ⇒ refused",
     persisted.rulesetId === "career.v30" && persisted.layers.heroRevive === "v2" && vOn.ok && vOn.applicable && vOff.ok && vOff.rulesetId === "career.v30" && !vBad.ok,

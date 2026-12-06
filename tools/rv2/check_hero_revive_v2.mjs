@@ -23,7 +23,7 @@
 //   S4 natural respawn on v30 is unchanged: clears deathAt, does NOT clear statuses (respawn path untouched)
 //   S5 contrast v1 (balanceTool.v29): same scenario ⇒ cooldowns reset ({}), debuffs left in place — v29 behaviour unchanged
 //   S6 layer off (balanceTool.v20): no deathAt key, no _reviveV29 / _reviveV30 key; v29 engine has no _reviveV30 key
-//   S7 rulesets / flag: only career.v30 / balanceTool.v30 carry heroRevive "v2"; v29 still "v1"; v20/v27/v29p none; mobaHeroReviveV30 is false;
+//   S7 rulesets / flag: only career.v30 / balanceTool.v30 carry heroRevive "v2"; v29 still "v1"; v20/v27/v29p none; mobaHeroReviveV30 is a boolean (release state = release contract R1);
 //      resolution: V30 ⇒ career.v30, V29+V30 ⇒ career.v30, V21+V30 ⇒ career.v21; career.v30 lists mobaHeroReviveV30
 //   S8 assembler: an engine that declares heroRevive v1 but not v2 ⇒ refused with deps.LogicEngine.SUPPORTS_HERO_REVIVE_V2
 // ============================================================================
@@ -221,9 +221,12 @@ for (const H of HEROES) {
   const v2 = ["career.v30", "balanceTool.v30"].every((id) => M[id].layers.heroRevive === "v2" && M[id].simVersion === "moba-sim.v30");
   const res = (f) => RS.resolveRulesetForMode({ mode: "career", flags: f });
   const r30 = res({ mobaHeroReviveV30: true }), r2930 = res({ mobaHeroReviveV29: true, mobaHeroReviveV30: true }), r21 = res({ mobaTacticalDirectorV21: true, mobaHeroReviveV30: true }), r0 = res({});
-  const ok = none && v1 && v2 && flags.mobaHeroReviveV30 === false && r30.rulesetId === "career.v30" && r30.releaseRequirements.includes("mobaHeroReviveV30")
+  //  Final Release（2026-12-06，Owner 核准發布）：候選期的「mobaHeroReviveV30 = false（未發布）」斷言改由發布契約
+  //  tools/rv2/check_rv2_release_contract.mjs R1 依發布狀態斷言（發布樹上必須是 true）；這裡只要求它是布林值，規則集解析一律用明確旗標。
+  const flagOk = typeof flags.mobaHeroReviveV30 === "boolean";
+  const ok = none && v1 && v2 && flagOk && r30.rulesetId === "career.v30" && r30.releaseRequirements.includes("mobaHeroReviveV30")
     && r2930.rulesetId === "career.v30" && r21.rulesetId === "career.v21" && r0.rulesetId === "career.v20" && M["career.v30"].releaseRequirements.includes("mobaHeroReviveV30");
-  ck("S7 only career.v30／balanceTool.v30 carry heroRevive v2 (sim v30); v29 still v1; v20／v27／v29p none; mobaHeroReviveV30 = false; V30 ⇒ career.v30, V29+V30 ⇒ v30, V21+V30 ⇒ v21, none ⇒ v20",
+  ck("S7 only career.v30／balanceTool.v30 carry heroRevive v2 (sim v30); v29 still v1; v20／v27／v29p none; mobaHeroReviveV30 is a boolean (release state: check_rv2_release_contract R1); V30 ⇒ career.v30, V29+V30 ⇒ v30, V21+V30 ⇒ v21, none ⇒ v20",
     ok, J({ none, v1, v2, flag: flags.mobaHeroReviveV30, r30: r30.rulesetId, req: r30.releaseRequirements, r2930: r2930.rulesetId, r21: r21.rulesetId, r0: r0.rulesetId }));
 }
 // S8 assembler capability

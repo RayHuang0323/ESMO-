@@ -47,9 +47,11 @@ const preview = {
     if (!FLAG_FILE.test(f)) return null;
     let out = code;
     for (const flag of FLIPS) {
-      const off = `${flag}: false,`, hits = out.split(off).length - 1;
-      if (hits !== 1) throw new Error(`[owner-preview-rv2-v30] expected exactly one "${off}" in featureFlags.js, found ${hits}; preview refuses to start`);
-      out = out.replace(off, `${flag}: true,`);
+      //  Final Release（2026-12-06）：發布 commit 已把旗標改成 true ⇒ 恰好一處 `true,` 時不翻、照原樣用（TD-85 在發布 SHA 上重跑）。
+      const off = `${flag}: false,`, on = `${flag}: true,`, hits = out.split(off).length - 1, onHits = out.split(on).length - 1;
+      if (hits === 0 && onHits === 1) continue;
+      if (hits !== 1 || onHits !== 0) throw new Error(`[owner-preview-rv2-v30] expected exactly one "${off}" (or, on the release tree, exactly one "${on}") in featureFlags.js, found ${hits}/${onHits}; preview refuses to start`);
+      out = out.replace(off, on);
     }
     return { code: out, map: null };
   },
