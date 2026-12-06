@@ -1,0 +1,290 @@
+{
+ "version": "rv2-k4sg-judge.v1",
+ "verdict": "PASS",
+ "complete": true,
+ "rows": 5248,
+ "expected": 5248,
+ "duplicates": 0,
+ "k4": {
+  "id": "K4-shengguang",
+  "n": 656,
+  "point": 0.0015243902439024404,
+  "lo": -0.03353658536585369,
+  "hi": 0.03582317073170732,
+  "judgeVerdict": "NI",
+  "ni": true
+ },
+ "invariants": {
+  "K1-D": 0,
+  "K2": 0,
+  "V1": 0,
+  "V2": 0
+ },
+ "report": {
+  "K1-shengguang": {
+   "point": 1.2827743902439024,
+   "lo": 1.2358993902439024,
+   "hi": 1.329268292682927
+  },
+  "K5-shengguang-blue": {
+   "point": 0.024390243902439046,
+   "lo": -0.0007621951219511924,
+   "hi": 0.04878048780487804
+  },
+  "K5-shengguang-red": {
+   "point": 0.022865853658536606,
+   "lo": 0,
+   "hi": 0.046493902439024404
+  },
+  "V3": {
+   "point": 0.17676767676767677
+  }
+ },
+ "raw": {
+  "version": "rv2-judge.v1",
+  "rows": 5248,
+  "counts": {
+   "commit": {
+    "rows": 0,
+    "seeds": 0
+   },
+   "crb": {
+    "rows": 0,
+    "seeds": 0
+   },
+   "revive": {
+    "rows": 5248,
+    "seeds": 656
+   },
+   "rcareer": {
+    "rows": 0,
+    "seeds": 0
+   }
+  },
+  "gates": [
+   {
+    "id": "K1-D",
+    "plan": "revive",
+    "arms": "D",
+    "point": 0,
+    "lo": null,
+    "hi": null,
+    "n": 656,
+    "verdict": "PASS",
+    "gate": {
+     "kind": "zero"
+    },
+    "requiredN": null,
+    "note": "revive casts with the layer off"
+   },
+   {
+    "id": "K2",
+    "plan": "revive",
+    "arms": "B",
+    "point": 0,
+    "lo": null,
+    "hi": null,
+    "n": 656,
+    "verdict": "PASS",
+    "gate": {
+     "kind": "zero"
+    },
+    "requiredN": null,
+    "note": "alive target / same tick twice / out of range / out of window / no death time"
+   },
+   {
+    "id": "K1-shengguang",
+    "plan": "revive",
+    "arms": "B",
+    "point": 1.2827743902439024,
+    "lo": 1.2358993902439024,
+    "hi": 1.329268292682927,
+    "n": 656,
+    "verdict": "PASS",
+    "gate": {
+     "kind": "min",
+     "point": 0.25,
+     "lo": 0.1
+    },
+    "requiredN": 3,
+    "note": "casts per match (4 cells of this hero)"
+   },
+   {
+    "id": "K4-shengguang",
+    "plan": "revive",
+    "arms": "B→D",
+    "point": 0.0015243902439024404,
+    "lo": -0.03353658536585369,
+    "hi": 0.03582317073170732,
+    "n": 656,
+    "verdict": "NI",
+    "gate": {
+     "kind": "ni_band",
+     "lo": -0.08,
+     "hi": 0.08
+    },
+    "requiredN": 418,
+    "note": "revive effect on the hero's team win rate: blue side − red side"
+   },
+   {
+    "id": "K5-shengguang-blue",
+    "plan": "revive",
+    "arms": "B→D",
+    "point": 0.024390243902439046,
+    "lo": -0.0007621951219511924,
+    "hi": 0.04878048780487804,
+    "n": 656,
+    "verdict": "REPORT",
+    "gate": {
+     "kind": "report"
+    },
+    "requiredN": null,
+    "note": "team win rate B − D on this side (report only)"
+   },
+   {
+    "id": "K5-shengguang-red",
+    "plan": "revive",
+    "arms": "B→D",
+    "point": 0.022865853658536606,
+    "lo": 0,
+    "hi": 0.046493902439024404,
+    "n": 656,
+    "verdict": "REPORT",
+    "gate": {
+     "kind": "report"
+    },
+    "requiredN": null,
+    "note": "team win rate B − D on this side (report only)"
+   },
+   {
+    "id": "K1-shiguang",
+    "plan": "revive",
+    "arms": "B",
+    "verdict": "NO_DATA",
+    "gate": {
+     "kind": "min",
+     "point": 0.25,
+     "lo": 0.1
+    },
+    "note": "casts per match (4 cells of this hero)"
+   },
+   {
+    "id": "K4-shiguang",
+    "plan": "revive",
+    "arms": "B→D",
+    "verdict": "NO_DATA",
+    "gate": {
+     "kind": "ni_band",
+     "lo": -0.08,
+     "hi": 0.08
+    },
+    "note": "revive effect on the hero's team win rate: blue side − red side"
+   },
+   {
+    "id": "K5-shiguang-blue",
+    "plan": "revive",
+    "arms": "B→D",
+    "verdict": "NO_DATA",
+    "gate": {
+     "kind": "report"
+    },
+    "note": "team win rate B − D on this side (report only)"
+   },
+   {
+    "id": "K5-shiguang-red",
+    "plan": "revive",
+    "arms": "B→D",
+    "verdict": "NO_DATA",
+    "gate": {
+     "kind": "report"
+    },
+    "note": "team win rate B − D on this side (report only)"
+   },
+   {
+    "id": "V1",
+    "plan": "revive",
+    "arms": "B",
+    "point": 0,
+    "n": 3366,
+    "verdict": "PASS",
+    "gate": {
+     "kind": "zero"
+    },
+    "note": "revives that leave a negative status on the target (read at the cast)"
+   },
+   {
+    "id": "V2",
+    "plan": "revive",
+    "arms": "B",
+    "point": 0,
+    "n": 3366,
+    "verdict": "PASS",
+    "gate": {
+     "kind": "zero"
+    },
+    "note": "revives that reset a running cooldown"
+   },
+   {
+    "id": "V3",
+    "plan": "revive",
+    "arms": "B",
+    "point": 0.17676767676767677,
+    "n": 3366,
+    "verdict": "REPORT",
+    "gate": {
+     "kind": "report"
+    },
+    "note": "share of revives whose target carried a previous-life negative status at tick start"
+   }
+  ],
+  "k3": {
+   "shengguang": {
+    "casts": 3366,
+    "cdReset": 0.978,
+    "cdResetR": 0.748,
+    "rWithin10": 0.084,
+    "negStatus": 0,
+    "diedWithin10": 0.195,
+    "revivedAgainWithin30": 0,
+    "meanDeathAge": 1.31,
+    "meanHpAfter": 0.3,
+    "negKinds": []
+   },
+   "shiguang": {
+    "casts": 0,
+    "cdReset": null,
+    "cdResetR": null,
+    "rWithin10": null,
+    "negStatus": null,
+    "diedWithin10": null,
+    "revivedAgainWithin30": null,
+    "meanDeathAge": null,
+    "meanHpAfter": null,
+    "negKinds": []
+   }
+  },
+  "rcareer": {},
+  "k3v2": {
+   "shengguang": {
+    "casts": 3366,
+    "cdKept": 0.978,
+    "rKeptOnCd": 0.748,
+    "negBefore": 0.177,
+    "negAfter": 0,
+    "diedWithin10": 0.195,
+    "revivedAgainWithin30": 0,
+    "rWithin10": 0.084
+   },
+   "shiguang": {
+    "casts": 0,
+    "cdKept": null,
+    "rKeptOnCd": null,
+    "negBefore": null,
+    "negAfter": null,
+    "diedWithin10": null,
+    "revivedAgainWithin30": null,
+    "rWithin10": null
+   }
+  }
+ }
+}

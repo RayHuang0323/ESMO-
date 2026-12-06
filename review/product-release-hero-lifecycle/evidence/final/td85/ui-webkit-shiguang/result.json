@@ -1,0 +1,70 @@
+{
+ "result": "HARNESS_FAIL",
+ "pass": 0,
+ "of": 0,
+ "checks": [],
+ "harnessError": "locator.click: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"quick-finish-match\"]').first()\u001b[22m\n\n    at click (D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-hero-revive-v2\\tools\\rv2\\browser_check_revive_events.mjs:127:129)\n    at async runUi (D:\\OneDrive\\文件\\GitHub\\ESMO\\.sprints\\moba-hero-revive-v2\\tools\\rv2\\browser_check_revive_events.mjs:192:7)\n    at async file:///D:/OneDrive/%E6%96%87%E4%BB%B6/GitHub/ESMO/.sprints/moba-hero-revive-v2/tools/rv2/browser_check_revive_events.mjs:65:48",
+ "evidence": {
+  "engine": "webkit",
+  "mode": "ui",
+  "url": "http://127.0.0.1:5653/ESMO-/",
+  "pageErrors": [],
+  "consoleErrors": [],
+  "browserVersion": "26.6",
+  "playwright": "1.63.0",
+  "attempts": [
+   {
+    "attempt": 1,
+    "picked": true,
+    "live": {
+     "rulesetId": "career.v30",
+     "simVersion": "moba-sim.v30",
+     "casters": [
+      {
+       "id": "b5",
+       "heroId": "shiguang",
+       "side": "blue",
+       "slot": "E"
+      }
+     ],
+     "reviveV30": true
+    },
+    "mine": {
+     "id": "b5",
+     "heroId": "shiguang",
+     "side": "blue",
+     "slot": "E"
+    },
+    "liveWallMs": 372030,
+    "events": [],
+    "errors": [],
+    "outcome": "no revive by hero"
+   },
+   {
+    "attempt": 2,
+    "picked": true,
+    "live": {
+     "rulesetId": "career.v30",
+     "simVersion": "moba-sim.v30",
+     "casters": [
+      {
+       "id": "b5",
+       "heroId": "shiguang",
+       "side": "blue",
+       "slot": "E"
+      }
+     ],
+     "reviveV30": true
+    },
+    "mine": {
+     "id": "b5",
+     "heroId": "shiguang",
+     "side": "blue",
+     "slot": "E"
+    },
+    "liveWallMs": 260451
+   }
+  ],
+  "consoleErrorCount": 0
+ }
+}

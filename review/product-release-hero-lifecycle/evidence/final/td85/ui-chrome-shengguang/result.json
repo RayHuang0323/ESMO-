@@ -1,0 +1,375 @@
+{
+ "result": "FAIL",
+ "pass": 5,
+ "of": 6,
+ "checks": [
+  {
+   "name": "U1 實際對局＝career.v30／moba-sim.v30（引擎走 heroRevive v2），玩家隊伍有選到的復活英雄",
+   "ok": true,
+   "info": {
+    "live": "career.v30",
+    "sim": "moba-sim.v30",
+    "mine": {
+     "id": "b5",
+     "heroId": "shengguang",
+     "side": "blue",
+     "slot": "R"
+    }
+   }
+  },
+  {
+   "name": "U2 shengguang 在即時觀戰中實際復活隊友；本場全部 1 次復活都通過探針檢查（1 次是 shengguang）",
+   "ok": true,
+   "info": {
+    "attempt": 2,
+    "events": [
+     {
+      "t": 504,
+      "hero": "shengguang",
+      "target": "sting",
+      "ok": true,
+      "neg": [
+       "Slow",
+       "Mark",
+       "igniteUntil",
+       "healCutUntil"
+      ]
+     }
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "U3 呈現：被復活者的觀戰 HUD 在施放前顯示陣亡倒數、施放後顯示等級（存活）",
+   "ok": true,
+   "info": {
+    "target": "sting",
+    "pre": [
+     {
+      "t": 502.5,
+      "text": {
+       "dead": false,
+       "badge": "4"
+      }
+     },
+     {
+      "t": 503,
+      "text": {
+       "dead": false,
+       "badge": "4"
+      }
+     },
+     {
+      "t": 503.5,
+      "text": {
+       "dead": true,
+       "badge": "21s"
+      }
+     }
+    ],
+    "post": [
+     {
+      "t": 505,
+      "text": {
+       "dead": false,
+       "badge": "4"
+      }
+     },
+     {
+      "t": 505.5,
+      "text": {
+       "dead": false,
+       "badge": "4"
+      }
+     },
+     {
+      "t": 506,
+      "text": {
+       "dead": false,
+       "badge": "4"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "U4 結算：恰好新增一筆正式交易；新結算收據標記 rs＝career.v30",
+   "ok": true,
+   "info": {
+    "txBefore": 19,
+    "txAfter": 20,
+    "newSettlements": [
+     {
+      "k": "settle:ce8ae343",
+      "rs": "career.v30"
+     }
+    ]
+   }
+  },
+  {
+   "name": "U5 Replay：施放前 1 秒顯示被復活者陣亡、施放後 2 秒顯示存活",
+   "ok": false,
+   "info": {
+    "seekBefore": 503,
+    "textDead": {
+     "dead": false,
+     "badge": "4"
+    },
+    "seekAfter": 506,
+    "textAlive": {
+     "dead": false,
+     "badge": "4"
+    },
+    "cast": 504,
+    "target": "b2"
+   }
+  },
+  {
+   "name": "U6 Replay 返回不重發獎、重新整理後帳本不變；流程中沒有頁面例外",
+   "ok": true,
+   "info": {
+    "pageErrors": []
+   }
+  }
+ ],
+ "harnessError": null,
+ "evidence": {
+  "engine": "chrome",
+  "mode": "ui",
+  "url": "http://127.0.0.1:5653/ESMO-/",
+  "pageErrors": [],
+  "consoleErrors": [],
+  "browserVersion": "158.0.8127.108",
+  "playwright": "1.63.0",
+  "attempts": [
+   {
+    "attempt": 1,
+    "picked": true,
+    "live": {
+     "rulesetId": "career.v30",
+     "simVersion": "moba-sim.v30",
+     "casters": [
+      {
+       "id": "b5",
+       "heroId": "shengguang",
+       "side": "blue",
+       "slot": "R"
+      }
+     ],
+     "reviveV30": true
+    },
+    "mine": {
+     "id": "b5",
+     "heroId": "shengguang",
+     "side": "blue",
+     "slot": "R"
+    },
+    "liveWallMs": 254570,
+    "events": [],
+    "errors": [],
+    "outcome": "no revive by hero"
+   },
+   {
+    "attempt": 2,
+    "picked": true,
+    "live": {
+     "rulesetId": "career.v30",
+     "simVersion": "moba-sim.v30",
+     "casters": [
+      {
+       "id": "b5",
+       "heroId": "shengguang",
+       "side": "blue",
+       "slot": "R"
+      }
+     ],
+     "reviveV30": true
+    },
+    "mine": {
+     "id": "b5",
+     "heroId": "shengguang",
+     "side": "blue",
+     "slot": "R"
+    },
+    "liveWallMs": 126918,
+    "events": [
+     {
+      "t": 504,
+      "caster": "b5",
+      "casterHero": "shengguang",
+      "target": "b2",
+      "targetHero": "sting",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [
+       "Slow",
+       "Mark",
+       "igniteUntil",
+       "healCutUntil"
+      ],
+      "dom": [
+       {
+        "t": 500,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 500.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 500.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 501,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 501.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 502,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 502.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 502.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 503,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 503.5,
+        "text": {
+         "dead": true,
+         "badge": "21s"
+        }
+       },
+       {
+        "t": 504,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 504.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 504.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 505,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 505.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 506,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 506.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 506.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 507,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 507.5,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       },
+       {
+        "t": 508,
+        "text": {
+         "dead": false,
+         "badge": "4"
+        }
+       }
+      ]
+     }
+    ],
+    "errors": [],
+    "outcome": "revive observed live"
+   }
+  ],
+  "consoleErrorCount": 0
+ }
+}

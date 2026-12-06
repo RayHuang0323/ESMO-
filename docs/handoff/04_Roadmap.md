@@ -3262,3 +3262,11 @@ v28 戰術候選 NO-GO（G10 FAIL＋F2 的 G-AC2 C5）。正式啟用仍受 v26 
    - 維持不開。
 3. **Phase 3 完成**：C 維持 ELIGIBLE、td.v1 維持 NOT_ELIGIBLE，都不動。
 4. 不變：不開新的入侵研究、Gank 估值、Sprint 2B、大型工具研究、C3。
+
+
+### Hero Revive v2 Final Release（2026-12-06 更新）
+
+1. 已完成：聖光 K4 獨立補量 PASS、Career 施放率 PASS、TD-85 三引擎 batch PASS、TD-86。
+2. 卡住：TD-85 真實玩家 UI 流程（U3／U5 條文與瞬間復活衝突）。等 Owner 選 A／B／C（`review/product-release-hero-lifecycle/08_Final_Release_執行紀錄.md` 第 4 節）。
+3. A 核准後的順序：補登記修正案 → 重跑 9 支 → 旗標 probe 第二輪 → 發布 commit → Release Gate → push → Pages → Production Smoke。
+4. 不變：C ELIGIBLE、td.v1 NOT_ELIGIBLE、不開 Sprint 2B。

@@ -1,0 +1,12 @@
+[2026-12-06T11:54:04.464Z] attempt 1: live career.v30/moba-sim.v30 casters=[{"id":"b5","heroId":"shiguang","side":"blue","slot":"E"}]
+[2026-12-06T11:57:43.780Z] attempt 1: shiguang revive at sim t≈875
+[2026-12-06T11:57:52.475Z] attempt 1: revive observed live; events 4
+✅ U1 實際對局＝career.v30／moba-sim.v30（引擎走 heroRevive v2），玩家隊伍有選到的復活英雄　{"live":"career.v30","sim":"moba-sim.v30","mine":{"id":"b5","heroId":"shiguang","side":"blue","slot":"E"}}
+✅ U2 shiguang 在即時觀戰中實際復活隊友；本場全部 4 次復活都通過探針檢查（4 次是 shiguang）　{"attempt":1,"events":[{"t":874,"hero":"shiguang","target":"greymantle","ok":true,"neg":[]},{"t":1259.5,"hero":"shiguang","target":"greymantle","ok":true,"neg":[]},{"t":1527.5,"hero":"shiguang","target":"embercoil","ok":true,"neg":[]},{"t":1688.5,"hero":"shiguang","target":"gambler","ok":true,"neg":[]}],"errors":[]}
+✅ U3 呈現：被復活者的觀戰 HUD 在施放前顯示陣亡倒數、施放後顯示等級（存活）　{"target":"greymantle","pre":[{"t":873,"text":{"dead":false,"badge":"6"}},{"t":873,"text":{"dead":false,"badge":"6"}},{"t":873.5,"text":{"dead":true,"badge":"30s"}}],"post":[{"t":875,"text":{"dead":false,"badge":"6"}},{"t":875,"text":{"dead":false,"badge":"6"}},{"t":875.5,"text":{"dead":false,"badge":"6"}}]}
+✅ U4 結算：恰好新增一筆正式交易；新結算收據標記 rs＝career.v30　{"txBefore":18,"txAfter":19,"newSettlements":[{"k":"settle:f7701e87","rs":"career.v30"}]}
+❌ U5 Replay：施放前 1 秒顯示被復活者陣亡、施放後 2 秒顯示存活　{"seekBefore":873,"textDead":{"dead":false,"badge":"6"},"seekAfter":876,"textAlive":{"dead":false,"badge":"6"},"cast":874,"target":"b2"}
+✅ U6 Replay 返回不重發獎、重新整理後帳本不變；流程中沒有頁面例外　{"pageErrors":[]}
+browser_check_revive_events chrome ui shiguang: 5/6 RESULT=FAIL
+
+--- stderr ---

@@ -121,3 +121,12 @@ v1 與 v2 共用以下規則，程式碼是同一段：
 | 正式判定 | `review/product-release-hero-lifecycle/evidence/formal/formal_judge.md`（原始資料雜湊在 `raw.sha256`） |
 
 完整數字與 Gate 清單見 `review/product-release-hero-lifecycle/04_Phase2_執行紀錄.md`。
+
+
+## Final Release 更新（2026-12-06）
+
+- 復活 v2 **還沒有發布**：`mobaHeroReviveV30` 仍是 false，停在 TD-85 的 UI 驗收（`review/product-release-hero-lifecycle/08_Final_Release_執行紀錄.md`）。Claude 仍是復活核心唯一的整合來源，請不要在 Codex 工作區改復活語意。
+- 新增可以引用的事實：
+  - AI 常在隊友陣亡的同一瞬間施放復活。陣亡不到 1 秒，HUD 與 Replay 可能看不到（TD-88）。做死亡／復活特效時不要假設一定有可見的陣亡期。
+  - 復活層只在 setup 帶藍方戰術時才會交給引擎（TD-87）。自建 setup 測復活時要帶戰術。
+  - 歷史四引擎 judge `tools/c2/judge_c2_crossengine.mjs` 已還原成與 `43d2b757` 相同；要判其他版本請用 `tools/c2/judge_crossengine_versioned.mjs`。

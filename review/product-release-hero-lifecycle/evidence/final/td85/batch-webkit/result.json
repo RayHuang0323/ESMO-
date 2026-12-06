@@ -1,0 +1,801 @@
+{
+ "result": "PASS",
+ "pass": 4,
+ "of": 4,
+ "checks": [
+  {
+   "name": "B1 頁面＝moba-sim.v30；每個 setup＝career.v30；引擎走 heroRevive v2",
+   "ok": true,
+   "info": {
+    "sim": "moba-sim.v30",
+    "n": 16
+   }
+  },
+  {
+   "name": "B2 兩位英雄在 webkit 都有至少 3 次實際復活事件",
+   "ok": true,
+   "info": {
+    "shengguang": 17,
+    "shiguang": 8
+   }
+  },
+  {
+   "name": "B3 每一次復活都通過：陣亡→存活、血量比例、清除 deathAt、自然重生尚未到、冷卻逐值保留、上一個生命週期負面狀態清空（25 次）；探針錯誤 0",
+   "ok": true,
+   "info": {
+    "events": 25,
+    "bad": [],
+    "errs": []
+   }
+  },
+  {
+   "name": "B4 清除路徑有實際走到：至少 1 次復活前帶有上一個生命週期的負面狀態，且復活後全部清空",
+   "ok": true,
+   "info": {
+    "withNeg": 6,
+    "kinds": [
+     "Root",
+     "Slow",
+     "Mark",
+     "igniteUntil",
+     "healCutUntil",
+     "Control"
+    ]
+   }
+  }
+ ],
+ "harnessError": null,
+ "evidence": {
+  "engine": "webkit",
+  "mode": "batch",
+  "url": "http://127.0.0.1:5653/ESMO-/",
+  "pageErrors": [],
+  "consoleErrors": [],
+  "browserVersion": "26.6",
+  "playwright": "1.63.0",
+  "runs": [
+   {
+    "seed": 951001,
+    "hero": "shengguang",
+    "side": "blue",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "red",
+    "endT": 992,
+    "events": [
+     {
+      "t": 773,
+      "casterHero": "shengguang",
+      "target": "b2",
+      "targetHero": "ravager",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 2,
+      "hpRatio": 0.3
+     }
+    ],
+    "errors": [],
+    "ms": 3076
+   },
+   {
+    "seed": 951003,
+    "hero": "shiguang",
+    "side": "blue",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "red",
+    "endT": 1380.5,
+    "events": [
+     {
+      "t": 992,
+      "casterHero": "shiguang",
+      "target": "b4",
+      "targetHero": "liuxing",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.35
+     },
+     {
+      "t": 1088,
+      "casterHero": "shiguang",
+      "target": "b2",
+      "targetHero": "youming",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.35
+     },
+     {
+      "t": 1274,
+      "casterHero": "shiguang",
+      "target": "b2",
+      "targetHero": "youming",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.35
+     }
+    ],
+    "errors": [],
+    "ms": 3233
+   },
+   {
+    "seed": 951005,
+    "hero": "shengguang",
+    "side": "red",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "red",
+    "endT": 1190.5,
+    "events": [
+     {
+      "t": 1141.5,
+      "casterHero": "shengguang",
+      "target": "r2",
+      "targetHero": "leisuhunter",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [
+       "Root",
+       "Slow",
+       "Mark"
+      ],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     }
+    ],
+    "errors": [],
+    "ms": 2708
+   },
+   {
+    "seed": 951007,
+    "hero": "shiguang",
+    "side": "red",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "blue",
+    "endT": 1012.5,
+    "events": [
+     {
+      "t": 837,
+      "casterHero": "shiguang",
+      "target": "r2",
+      "targetHero": "binghe",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [
+       "Root",
+       "igniteUntil",
+       "healCutUntil"
+      ],
+      "cdBefore": 4,
+      "hpRatio": 0.35
+     }
+    ],
+    "errors": [],
+    "ms": 2320
+   },
+   {
+    "seed": 951009,
+    "hero": "shengguang",
+    "side": "blue",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "red",
+    "endT": 1310,
+    "events": [
+     {
+      "t": 875,
+      "casterHero": "shengguang",
+      "target": "b4",
+      "targetHero": "mirrorshot",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     },
+     {
+      "t": 1021,
+      "casterHero": "shengguang",
+      "target": "b3",
+      "targetHero": "lieyan",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     }
+    ],
+    "errors": [],
+    "ms": 2823
+   },
+   {
+    "seed": 951011,
+    "hero": "shiguang",
+    "side": "blue",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "blue",
+    "endT": 1322,
+    "events": [],
+    "errors": [],
+    "ms": 2748
+   },
+   {
+    "seed": 951013,
+    "hero": "shengguang",
+    "side": "red",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "blue",
+    "endT": 1429.5,
+    "events": [
+     {
+      "t": 885.5,
+      "casterHero": "shengguang",
+      "target": "r4",
+      "targetHero": "yanfeng",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     },
+     {
+      "t": 1421,
+      "casterHero": "shengguang",
+      "target": "r4",
+      "targetHero": "yanfeng",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     }
+    ],
+    "errors": [],
+    "ms": 2940
+   },
+   {
+    "seed": 951015,
+    "hero": "shiguang",
+    "side": "red",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "blue",
+    "endT": 900.5,
+    "events": [],
+    "errors": [],
+    "ms": 2106
+   },
+   {
+    "seed": 951017,
+    "hero": "shengguang",
+    "side": "blue",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "blue",
+    "endT": 1499.5,
+    "events": [
+     {
+      "t": 795,
+      "casterHero": "shengguang",
+      "target": "b2",
+      "targetHero": "longyi",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     },
+     {
+      "t": 1205.5,
+      "casterHero": "shengguang",
+      "target": "b3",
+      "targetHero": "ronghuo",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [
+       "Slow",
+       "Mark"
+      ],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     },
+     {
+      "t": 1334,
+      "casterHero": "shengguang",
+      "target": "b2",
+      "targetHero": "longyi",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     },
+     {
+      "t": 1492,
+      "casterHero": "shengguang",
+      "target": "b3",
+      "targetHero": "ronghuo",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [
+       "Root"
+      ],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     }
+    ],
+    "errors": [],
+    "ms": 3417
+   },
+   {
+    "seed": 951019,
+    "hero": "shiguang",
+    "side": "blue",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "red",
+    "endT": 1132,
+    "events": [
+     {
+      "t": 1070,
+      "casterHero": "shiguang",
+      "target": "b4",
+      "targetHero": "xingchen",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.35
+     }
+    ],
+    "errors": [],
+    "ms": 2456
+   },
+   {
+    "seed": 951021,
+    "hero": "shengguang",
+    "side": "red",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "blue",
+    "endT": 1282.5,
+    "events": [
+     {
+      "t": 797.5,
+      "casterHero": "shengguang",
+      "target": "r4",
+      "targetHero": "shengyan",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [
+       "Root"
+      ],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     },
+     {
+      "t": 1117.5,
+      "casterHero": "shengguang",
+      "target": "r3",
+      "targetHero": "ronghuo",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     },
+     {
+      "t": 1231.5,
+      "casterHero": "shengguang",
+      "target": "r4",
+      "targetHero": "shengyan",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     }
+    ],
+    "errors": [],
+    "ms": 2667
+   },
+   {
+    "seed": 951023,
+    "hero": "shiguang",
+    "side": "red",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "red",
+    "endT": 960,
+    "events": [
+     {
+      "t": 956.5,
+      "casterHero": "shiguang",
+      "target": "r4",
+      "targetHero": "hanbing",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.35
+     }
+    ],
+    "errors": [],
+    "ms": 2011
+   },
+   {
+    "seed": 951025,
+    "hero": "shengguang",
+    "side": "blue",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "red",
+    "endT": 1200,
+    "events": [
+     {
+      "t": 579,
+      "casterHero": "shengguang",
+      "target": "b2",
+      "targetHero": "jueying",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 3,
+      "hpRatio": 0.3
+     }
+    ],
+    "errors": [],
+    "ms": 2534
+   },
+   {
+    "seed": 951027,
+    "hero": "shiguang",
+    "side": "blue",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "blue",
+    "endT": 998,
+    "events": [
+     {
+      "t": 984,
+      "casterHero": "shiguang",
+      "target": "b3",
+      "targetHero": "leiming",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.35
+     }
+    ],
+    "errors": [],
+    "ms": 2069
+   },
+   {
+    "seed": 951029,
+    "hero": "shengguang",
+    "side": "red",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "blue",
+    "endT": 1320.5,
+    "events": [
+     {
+      "t": 447,
+      "casterHero": "shengguang",
+      "target": "r2",
+      "targetHero": "jingxiang",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [
+       "Control",
+       "igniteUntil",
+       "healCutUntil"
+      ],
+      "cdBefore": 3,
+      "hpRatio": 0.3
+     },
+     {
+      "t": 828,
+      "casterHero": "shengguang",
+      "target": "r1",
+      "targetHero": "suishan",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     },
+     {
+      "t": 1178,
+      "casterHero": "shengguang",
+      "target": "r3",
+      "targetHero": "bingshuang",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.3
+     }
+    ],
+    "errors": [],
+    "ms": 2694
+   },
+   {
+    "seed": 951031,
+    "hero": "shiguang",
+    "side": "red",
+    "rulesetId": "career.v30",
+    "simVersion": "moba-sim.v30",
+    "reviveV30": true,
+    "over": true,
+    "winner": "red",
+    "endT": 1076.5,
+    "events": [
+     {
+      "t": 778.5,
+      "casterHero": "shiguang",
+      "target": "r4",
+      "targetHero": "liangzicz",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "cdBefore": 4,
+      "hpRatio": 0.35000000000000003
+     }
+    ],
+    "errors": [],
+    "ms": 2252
+   }
+  ],
+  "coverage": {
+   "events": 25,
+   "perHero": {
+    "shengguang": 17,
+    "shiguang": 8
+   },
+   "withNeg": 6,
+   "withRunningCooldown": 25
+  },
+  "consoleErrorCount": 0
+ }
+}

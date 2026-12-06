@@ -27732,3 +27732,25 @@ Owner 指派：Codex 正在做 MOBA 技能優化與 100 位英雄 3D 模型，�
 - 瀏覽器上沒有斷言「一定發生了復活」；四引擎探測的 4 場可能沒有施放（TD-85）。
 - 「負面狀態」範圍含解讀，需 Owner 確認。
 - 詳細：`review/product-release-hero-lifecycle/04_Phase2_執行紀錄.md`。
+
+
+## Hero Revive v2 Final Release（2026-12-06）：停在 TD-85，等 Owner
+
+- 分支 `feature/moba-hero-revive-v2`，本機 commit，未 push。事前登記 `07_Final_Release_事前登記.md`（`15c58bf3`）；完整紀錄 `review/product-release-hero-lifecycle/08_Final_Release_執行紀錄.md`。
+
+**完成**：
+- 聖光 K4 獨立補量 **PASS**：+0.002 [−0.034, +0.036]，5,248 場，0 錯誤。
+- Career 真實輸入施放率 **PASS**：聖光每場 1.325、時光 1.158 次。
+- TD-85 三引擎 batch **3/3 PASS**：Chrome／Firefox／WebKit 共 65 次復活，全部通過探針檢查。
+- TD-86 完成（`fd5b02f4`）。
+- 發布契約與一批「依發布狀態判斷」的 Gate 修正（`7564f0cc`～`eb67df3c`）。其中還原了被 MFR F0 覆寫的歷史四引擎 judge（TD-66）。
+
+**未完成**：
+- TD-85 真實玩家 UI 流程只有 1/6 PASS：4 支 U5（1 支同時 U3）、1 支 HARNESS_FAIL。
+- 依 Owner 第 6 點停止：沒有整合候選、Release Gate、push、部署。
+- 旗標 probe 第二輪沒有跑。
+
+**已知風險**：
+- AI 常在隊友陣亡的同一瞬間施放復活，陣亡不到 1 秒；Replay 每 2.5 秒一幀、HUD 約 0.5 秒一次，所以畫面看不到這段陣亡（TD-88）。
+- 復活邏輯本身經探針全部驗證正確。U5 條文沒有先確認「施放前 1 秒時目標已陣亡」，是檢查的缺陷。
+- 修正方案要 Owner 核准（`review/product-release-hero-lifecycle/08_Final_Release_執行紀錄.md` 第 4 節：A 修正條文／B 先做呈現層／C 不發布）。

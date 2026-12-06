@@ -1,0 +1,24 @@
+[2026-12-06T11:42:58.891Z] chrome seed=951001 shengguang:blue events=1 (hero 1) ok=1 neg=1 endT=940 2468ms
+[2026-12-06T11:43:01.419Z] chrome seed=951003 shiguang:blue events=1 (hero 1) ok=1 neg=1 endT=1108.5 2524ms
+[2026-12-06T11:43:03.842Z] chrome seed=951005 shengguang:red events=0 (hero 0) ok=0 neg=0 endT=1102 2420ms
+[2026-12-06T11:43:06.126Z] chrome seed=951007 shiguang:red events=0 (hero 0) ok=0 neg=0 endT=1104.5 2280ms
+[2026-12-06T11:43:09.049Z] chrome seed=951009 shengguang:blue events=2 (hero 2) ok=2 neg=1 endT=1399 2920ms
+[2026-12-06T11:43:11.630Z] chrome seed=951011 shiguang:blue events=1 (hero 1) ok=1 neg=1 endT=1342.5 2578ms
+[2026-12-06T11:43:13.511Z] chrome seed=951013 shengguang:red events=1 (hero 1) ok=1 neg=1 endT=911 1877ms
+[2026-12-06T11:43:15.754Z] chrome seed=951015 shiguang:red events=1 (hero 1) ok=1 neg=0 endT=1141.5 2228ms
+[2026-12-06T11:43:17.699Z] chrome seed=951017 shengguang:blue events=2 (hero 2) ok=2 neg=2 endT=995 1942ms
+[2026-12-06T11:43:19.761Z] chrome seed=951019 shiguang:blue events=0 (hero 0) ok=0 neg=0 endT=1003.5 2058ms
+[2026-12-06T11:43:21.799Z] chrome seed=951021 shengguang:red events=2 (hero 2) ok=2 neg=1 endT=986 2033ms
+[2026-12-06T11:43:24.525Z] chrome seed=951023 shiguang:red events=1 (hero 1) ok=1 neg=0 endT=1338.5 2723ms
+[2026-12-06T11:43:26.992Z] chrome seed=951025 shengguang:blue events=1 (hero 1) ok=1 neg=1 endT=1189.5 2463ms
+[2026-12-06T11:43:29.470Z] chrome seed=951027 shiguang:blue events=1 (hero 1) ok=1 neg=0 endT=1253 2475ms
+[2026-12-06T11:43:31.707Z] chrome seed=951029 shengguang:red events=1 (hero 1) ok=1 neg=0 endT=1053.5 2233ms
+[2026-12-06T11:43:34.233Z] chrome seed=951031 shiguang:red events=0 (hero 0) ok=0 neg=0 endT=1249.5 2524ms
+✅ B1 頁面＝moba-sim.v30；每個 setup＝career.v30；引擎走 heroRevive v2　{"sim":"moba-sim.v30","n":16}
+✅ B2 兩位英雄在 chrome 都有至少 3 次實際復活事件　{"shengguang":10,"shiguang":5}
+✅ B3 每一次復活都通過：陣亡→存活、血量比例、清除 deathAt、自然重生尚未到、冷卻逐值保留、上一個生命週期負面狀態清空（15 次）；探針錯誤 0　{"events":15,"bad":[],"errs":[]}
+✅ B4 清除路徑有實際走到：至少 1 次復活前帶有上一個生命週期的負面狀態，且復活後全部清空　{"withNeg":9,"kinds":["Control","Root","Silence","redSlowUntil","igniteUntil","healCutUntil","Taunt","Slow","Mark"]}
+[2026-12-06T11:43:34.246Z] coverage {"events":15,"perHero":{"shengguang":10,"shiguang":5},"withNeg":9,"withRunningCooldown":15}
+browser_check_revive_events chrome batch: 4/4 RESULT=PASS
+
+--- stderr ---

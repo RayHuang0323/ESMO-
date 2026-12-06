@@ -1,0 +1,137 @@
+[
+ {
+  "id": "batch-chrome",
+  "args": [
+   "tools/rv2/browser_check_revive_events.mjs",
+   "--engine=chrome",
+   "--mode=batch",
+   "--url=http://127.0.0.1:5653/ESMO-/",
+   "--out=C:/Users/ifikn/esmo-measure/rv2f/td85/batch-chrome",
+   "--seeds=951001",
+   "--n=16",
+   "--min-events=3"
+  ],
+  "continue": true,
+  "timeoutMin": 30
+ },
+ {
+  "id": "batch-firefox",
+  "args": [
+   "tools/rv2/browser_check_revive_events.mjs",
+   "--engine=firefox",
+   "--mode=batch",
+   "--url=http://127.0.0.1:5653/ESMO-/",
+   "--out=C:/Users/ifikn/esmo-measure/rv2f/td85/batch-firefox",
+   "--seeds=951001",
+   "--n=16",
+   "--min-events=3"
+  ],
+  "continue": true,
+  "timeoutMin": 30
+ },
+ {
+  "id": "batch-webkit",
+  "args": [
+   "tools/rv2/browser_check_revive_events.mjs",
+   "--engine=webkit",
+   "--mode=batch",
+   "--url=http://127.0.0.1:5653/ESMO-/",
+   "--out=C:/Users/ifikn/esmo-measure/rv2f/td85/batch-webkit",
+   "--seeds=951001",
+   "--n=16",
+   "--min-events=3"
+  ],
+  "continue": true,
+  "timeoutMin": 30
+ },
+ {
+  "id": "ui-chrome-shengguang",
+  "args": [
+   "tools/rv2/browser_check_revive_events.mjs",
+   "--engine=chrome",
+   "--mode=ui",
+   "--hero=shengguang",
+   "--url=http://127.0.0.1:5653/ESMO-/",
+   "--out=C:/Users/ifikn/esmo-measure/rv2f/td85/ui-chrome-shengguang",
+   "--save=C:/Users/ifikn/esmo-measure/cs-competitive-quality-20261116/final-season/natural-season-complete.save.json",
+   "--attempts=4"
+  ],
+  "continue": true,
+  "timeoutMin": 60
+ },
+ {
+  "id": "ui-chrome-shiguang",
+  "args": [
+   "tools/rv2/browser_check_revive_events.mjs",
+   "--engine=chrome",
+   "--mode=ui",
+   "--hero=shiguang",
+   "--url=http://127.0.0.1:5653/ESMO-/",
+   "--out=C:/Users/ifikn/esmo-measure/rv2f/td85/ui-chrome-shiguang",
+   "--save=C:/Users/ifikn/esmo-measure/cs-competitive-quality-20261116/final-season/natural-season-complete.save.json",
+   "--attempts=4"
+  ],
+  "continue": true,
+  "timeoutMin": 60
+ },
+ {
+  "id": "ui-firefox-shengguang",
+  "args": [
+   "tools/rv2/browser_check_revive_events.mjs",
+   "--engine=firefox",
+   "--mode=ui",
+   "--hero=shengguang",
+   "--url=http://127.0.0.1:5653/ESMO-/",
+   "--out=C:/Users/ifikn/esmo-measure/rv2f/td85/ui-firefox-shengguang",
+   "--save=C:/Users/ifikn/esmo-measure/cs-competitive-quality-20261116/final-season/natural-season-complete.save.json",
+   "--attempts=4"
+  ],
+  "continue": true,
+  "timeoutMin": 60
+ },
+ {
+  "id": "ui-firefox-shiguang",
+  "args": [
+   "tools/rv2/browser_check_revive_events.mjs",
+   "--engine=firefox",
+   "--mode=ui",
+   "--hero=shiguang",
+   "--url=http://127.0.0.1:5653/ESMO-/",
+   "--out=C:/Users/ifikn/esmo-measure/rv2f/td85/ui-firefox-shiguang",
+   "--save=C:/Users/ifikn/esmo-measure/cs-competitive-quality-20261116/final-season/natural-season-complete.save.json",
+   "--attempts=4"
+  ],
+  "continue": true,
+  "timeoutMin": 60
+ },
+ {
+  "id": "ui-webkit-shengguang",
+  "args": [
+   "tools/rv2/browser_check_revive_events.mjs",
+   "--engine=webkit",
+   "--mode=ui",
+   "--hero=shengguang",
+   "--url=http://127.0.0.1:5653/ESMO-/",
+   "--out=C:/Users/ifikn/esmo-measure/rv2f/td85/ui-webkit-shengguang",
+   "--save=C:/Users/ifikn/esmo-measure/cs-competitive-quality-20261116/final-season/natural-season-complete.save.json",
+   "--attempts=4"
+  ],
+  "continue": true,
+  "timeoutMin": 60
+ },
+ {
+  "id": "ui-webkit-shiguang",
+  "args": [
+   "tools/rv2/browser_check_revive_events.mjs",
+   "--engine=webkit",
+   "--mode=ui",
+   "--hero=shiguang",
+   "--url=http://127.0.0.1:5653/ESMO-/",
+   "--out=C:/Users/ifikn/esmo-measure/rv2f/td85/ui-webkit-shiguang",
+   "--save=C:/Users/ifikn/esmo-measure/cs-competitive-quality-20261116/final-season/natural-season-complete.save.json",
+   "--attempts=4"
+  ],
+  "continue": true,
+  "timeoutMin": 60
+ }
+]

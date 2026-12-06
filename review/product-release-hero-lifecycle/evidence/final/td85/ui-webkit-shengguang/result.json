@@ -1,0 +1,385 @@
+{
+ "result": "FAIL",
+ "pass": 5,
+ "of": 6,
+ "checks": [
+  {
+   "name": "U1 實際對局＝career.v30／moba-sim.v30（引擎走 heroRevive v2），玩家隊伍有選到的復活英雄",
+   "ok": true,
+   "info": {
+    "live": "career.v30",
+    "sim": "moba-sim.v30",
+    "mine": {
+     "id": "b5",
+     "heroId": "shengguang",
+     "side": "blue",
+     "slot": "R"
+    }
+   }
+  },
+  {
+   "name": "U2 shengguang 在即時觀戰中實際復活隊友；本場全部 3 次復活都通過探針檢查（3 次是 shengguang）",
+   "ok": true,
+   "info": {
+    "attempt": 1,
+    "events": [
+     {
+      "t": 633.5,
+      "hero": "shengguang",
+      "target": "gambler",
+      "ok": true,
+      "neg": [
+       "Control"
+      ]
+     },
+     {
+      "t": 926,
+      "hero": "shengguang",
+      "target": "gambler",
+      "ok": true,
+      "neg": []
+     },
+     {
+      "t": 1254,
+      "hero": "shengguang",
+      "target": "auralith",
+      "ok": true,
+      "neg": []
+     }
+    ],
+    "errors": []
+   }
+  },
+  {
+   "name": "U3 呈現：被復活者的觀戰 HUD 在施放前顯示陣亡倒數、施放後顯示等級（存活）",
+   "ok": true,
+   "info": {
+    "target": "gambler",
+    "pre": [
+     {
+      "t": 632,
+      "text": {
+       "dead": false,
+       "badge": "9"
+      }
+     },
+     {
+      "t": 632.5,
+      "text": {
+       "dead": false,
+       "badge": "9"
+      }
+     },
+     {
+      "t": 633,
+      "text": {
+       "dead": true,
+       "badge": "24s"
+      }
+     }
+    ],
+    "post": [
+     {
+      "t": 634.5,
+      "text": {
+       "dead": false,
+       "badge": "9"
+      }
+     },
+     {
+      "t": 635,
+      "text": {
+       "dead": false,
+       "badge": "9"
+      }
+     },
+     {
+      "t": 635.5,
+      "text": {
+       "dead": false,
+       "badge": "9"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "U4 結算：恰好新增一筆正式交易；新結算收據標記 rs＝career.v30",
+   "ok": true,
+   "info": {
+    "txBefore": 18,
+    "txAfter": 19,
+    "newSettlements": [
+     {
+      "k": "settle:9ead5d6a",
+      "rs": "career.v30"
+     }
+    ]
+   }
+  },
+  {
+   "name": "U5 Replay：施放前 1 秒顯示被復活者陣亡、施放後 2 秒顯示存活",
+   "ok": false,
+   "info": {
+    "seekBefore": 632.5,
+    "textDead": {
+     "dead": false,
+     "badge": "9"
+    },
+    "seekAfter": 635.5,
+    "textAlive": {
+     "dead": false,
+     "badge": "9"
+    },
+    "cast": 633.5,
+    "target": "b3"
+   }
+  },
+  {
+   "name": "U6 Replay 返回不重發獎、重新整理後帳本不變；流程中沒有頁面例外",
+   "ok": true,
+   "info": {
+    "pageErrors": []
+   }
+  }
+ ],
+ "harnessError": null,
+ "evidence": {
+  "engine": "webkit",
+  "mode": "ui",
+  "url": "http://127.0.0.1:5653/ESMO-/",
+  "pageErrors": [],
+  "consoleErrors": [],
+  "browserVersion": "26.6",
+  "playwright": "1.63.0",
+  "attempts": [
+   {
+    "attempt": 1,
+    "picked": true,
+    "live": {
+     "rulesetId": "career.v30",
+     "simVersion": "moba-sim.v30",
+     "casters": [
+      {
+       "id": "b5",
+       "heroId": "shengguang",
+       "side": "blue",
+       "slot": "R"
+      }
+     ],
+     "reviveV30": true
+    },
+    "mine": {
+     "id": "b5",
+     "heroId": "shengguang",
+     "side": "blue",
+     "slot": "R"
+    },
+    "liveWallMs": 182514,
+    "events": [
+     {
+      "t": 633.5,
+      "caster": "b5",
+      "casterHero": "shengguang",
+      "target": "b3",
+      "targetHero": "gambler",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [
+       "Control"
+      ],
+      "dom": [
+       {
+        "t": 629.5,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 629.5,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 630,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 630.5,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 631,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 631.5,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 632,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 632.5,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 633,
+        "text": {
+         "dead": true,
+         "badge": "24s"
+        }
+       },
+       {
+        "t": 633.5,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 634,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 634,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 634.5,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 635,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 635.5,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 636,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 636.5,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 637,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       },
+       {
+        "t": 637.5,
+        "text": {
+         "dead": false,
+         "badge": "9"
+        }
+       }
+      ]
+     },
+     {
+      "t": 926,
+      "caster": "b5",
+      "casterHero": "shengguang",
+      "target": "b3",
+      "targetHero": "gambler",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "dom": []
+     },
+     {
+      "t": 1254,
+      "caster": "b5",
+      "casterHero": "shengguang",
+      "target": "b4",
+      "targetHero": "auralith",
+      "ok": true,
+      "checks": {
+       "wasDead": true,
+       "aliveAfter": true,
+       "hpRatio": true,
+       "deathAtCleared": true,
+       "naturalRespawnPending": true,
+       "cooldownsKept": true,
+       "negCleared": true
+      },
+      "negBefore": [],
+      "dom": [
+       {
+        "t": 1255.5,
+        "text": null
+       }
+      ]
+     }
+    ],
+    "errors": [],
+    "outcome": "revive observed live"
+   }
+  ],
+  "consoleErrorCount": 0
+ }
+}

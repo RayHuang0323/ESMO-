@@ -1,0 +1,13 @@
+head=eb67df3c597eafb1d59c96321e5d849d34bf1845
+[mfr_measure] rcareer2: 480 to run (0 already in C:/Users/ifikn/esmo-measure/rv2f/career/rcareer2.jsonl), workers=3
+[mfr_measure] 50/480 (69 s)
+[mfr_measure] 100/480 (124 s)
+[mfr_measure] 150/480 (178 s)
+[mfr_measure] 200/480 (238 s)
+[mfr_measure] 250/480 (293 s)
+[mfr_measure] 300/480 (348 s)
+[mfr_measure] 350/480 (399 s)
+[mfr_measure] 400/480 (450 s)
+[mfr_measure] 450/480 (501 s)
+[mfr_measure] done ok=480 errors=0 in 534 s
+exit=0
