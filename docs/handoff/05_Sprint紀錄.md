@@ -27754,3 +27754,34 @@ Owner 指派：Codex 正在做 MOBA 技能優化與 100 位英雄 3D 模型，�
 - AI 常在隊友陣亡的同一瞬間施放復活，陣亡不到 1 秒；Replay 每 2.5 秒一幀、HUD 約 0.5 秒一次，所以畫面看不到這段陣亡（TD-88）。
 - 復活邏輯本身經探針全部驗證正確。U5 條文沒有先確認「施放前 1 秒時目標已陣亡」，是檢查的缺陷。
 - 修正方案要 Owner 核准（`review/product-release-hero-lifecycle/08_Final_Release_執行紀錄.md` 第 4 節：A 修正條文／B 先做呈現層／C 不發布）。
+
+
+## Hero Revive v2 正式發布候選（2026-12-07，Owner 核准方案 B＋A）
+
+**完成**：
+- TD-88：即時觀戰 HUD 與 Replay 加上「復活」提示（`8bcec4df`）。
+  - 頭像會出現「復活」角標，擊殺欄出現「復活 施放者 → 目標」提示，顯示 3 個模擬秒。
+  - 資料只來自引擎原本就有的真實復活特效：即時直播用 snapshot 的 fx；Replay 用已存的 `frame.fx` ＋ `config.heroSkillBaseRules`。
+  - 沒有新增 Replay 欄位、沒有改模擬語意（指紋仍是 `9f09fddf391df1ff`）、沒有提高取樣頻率、沒有捏造陣亡畫面。
+  - 新檔 `src/battle/moba/presentation/reviveEvents.js`、`src/battle/ui/reviveMarks.css`；修改 `BattleObserverHUD.jsx`、`replayPresentationSource.js`。
+- TD-85 修正案 07-A1／07-A2，事前登記在 `review/product-release-hero-lifecycle/09_修正案_TD85_TD88_事前登記.md`：
+  - U3／U5 依真實的陣亡時間、復活時間、再次陣亡時間，以及實際取樣到的畫面判定；
+  - 直播以 1× 跑到比賽自然結束；
+  - 每場都從同一份固定存檔開始。
+- `check_revive_marks` 8/8 PASS（12 場真實 career.v30，12 次復活）。
+- TD-85 正式結果 `judge_td85_amended` 4/4 PASS：
+  - 9 支全部 PASS；
+  - 即時 HUD 14 次復活（9 長陣亡＋5 瞬間），Replay 14 次（2＋12）；
+  - 3 支 HARNESS_FAIL 依登記各重跑 1 次後 PASS：Firefox 聖光是工具每日容量缺陷，WebKit 兩支是本機記憶體。
+- 旗標 probe 三輪（事前登記 09 第 12 節）：
+  - 第 1 輪：65 支裡 54 綠、11 紅。紅燈全部與基準逐項相同；只有 combat_feedback X5 不同，那是預期的範圍斷言。
+  - 第 2 輪：11 支裡 9 綠。
+  - 第 3 輪：在乾淨樹上重跑，`moba_integration_scope`、`layer_isolation_v24` 都 PASS（原本是未 commit 的旗標造成 dirty src）。
+- 修正案 07-A3（`30a8bcd1`）：`match_golden_v21a` 的套用條件改用發布前旗標判定。旗標開／關都是 146/146；預期表與 fixture 不變。
+- 發布 commit：只把 `mobaHeroReviveV30` 打開；B/D 維持不變。
+
+**未完成**：Release Gate、push、Pages 部署、正式站 smoke（見下一節）。
+
+**已知風險**：
+- TD-89（新）：Playwright WebKit（Windows）在 1× 3D 直播中，記憶體每分鐘約增加 250 MB。基準 `9556dfff` 也一樣，不是本次改動造成的；這台機器的認可量偏高時，WebKit 會崩潰。
+- TD-87：不阻擋發布，理由已記入 Codex 契約。

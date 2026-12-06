@@ -130,3 +130,19 @@ v1 與 v2 共用以下規則，程式碼是同一段：
   - AI 常在隊友陣亡的同一瞬間施放復活。陣亡不到 1 秒，HUD 與 Replay 可能看不到（TD-88）。做死亡／復活特效時不要假設一定有可見的陣亡期。
   - 復活層只在 setup 帶藍方戰術時才會交給引擎（TD-87）。自建 setup 測復活時要帶戰術。
   - 歷史四引擎 judge `tools/c2/judge_c2_crossengine.mjs` 已還原成與 `43d2b757` 相同；要判其他版本請用 `tools/c2/judge_crossengine_versioned.mjs`。
+
+
+## 2026-12-07 更新：發布候選與復活提示（TD-88）
+
+- 復活 v2 進入發布：發布 commit 只把 `mobaHeroReviveV30` 打開；Release Gate、push、部署的結果以 `10_修正案_執行紀錄.md` 為準。
+- **復活事件的呈現方式**（純呈現層，Claude 負責；Codex 不要修改）：
+  - 辨識：技能特效 `ability === "hero:<slot>"`，帶 `sourceId`、`targetId`，而且施放者該槽的規則 `mechanic === "revive-target"`。實作在 `src/battle/moba/presentation/reviveEvents.js`。
+  - 即時：`BattleObserverHUD.jsx` 從每個 snapshot 的 fx 讀取，顯示 3 個模擬秒。
+  - Replay：`replayPresentationSource.js` 由已存的 `frame.fx` 加上 `replay.config.heroSkillBaseRules`，建出整場的索引。
+  - 畫面：頭像「復活」角標（`data-testid="observer-revive-mark"`），擊殺欄提示（`observer-revive-toast`），以及根節點的 `data-snapshot-ts`。樣式在 `src/battle/ui/reviveMarks.css`。
+- 整合注意：
+  - 引擎的復活 fx 形狀（`type:'ult'`、`ability`、`sourceId`、`targetId`、`skillId`）現在被呈現層讀取。改動這些欄位或 pushFx 的保留規則（技能 fx 4.2 秒、上限 60 條時最後才丟）之前，要先通知 Claude，並跑 `node tools/rv2/check_revive_marks.mjs`。
+  - 沒有新增 Replay 欄位。舊 Replay 沒有規則表時，就不顯示提示（相容）。
+  - 做死亡／復活特效時：AI 常在隊友陣亡的同一瞬間復活，陣亡不到 1 秒。畫面上不一定看得到陣亡，請以提示為準，不要依賴「看得到陣亡期」。
+- TD-87：自建 setup 沒有帶藍方戰術時，`configureMatch` 不會把 heroRevive 交給引擎。用工具測復活時，一定要帶戰術。正式 UI 不受影響。
+- TD-89：跑 WebKit 1× 長時間直播的 Gate 之前，先確認機器的認可量。

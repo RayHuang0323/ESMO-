@@ -3270,3 +3270,17 @@ v28 戰術候選 NO-GO（G10 FAIL＋F2 的 G-AC2 C5）。正式啟用仍受 v26 
 2. 卡住：TD-85 真實玩家 UI 流程（U3／U5 條文與瞬間復活衝突）。等 Owner 選 A／B／C（`review/product-release-hero-lifecycle/08_Final_Release_執行紀錄.md` 第 4 節）。
 3. A 核准後的順序：補登記修正案 → 重跑 9 支 → 旗標 probe 第二輪 → 發布 commit → Release Gate → push → Pages → Production Smoke。
 4. 不變：C ELIGIBLE、td.v1 NOT_ELIGIBLE、不開 Sprint 2B。
+
+
+### Hero Revive v2 Final Release（2026-12-07 更新）
+
+1. 已完成：
+   - TD-88：HUD／Replay 復活提示。
+   - TD-85：修正案 07-A1～07-A3，judge 4/4 PASS。
+   - 旗標 probe 三輪。
+   - TD-87：評估後不阻擋發布。
+2. 進行中：發布 commit → Release Gate（約 6～7 小時）→ assert → fast-forward push main → Pages → Production Smoke → 停在 Owner Review。
+3. 之後的技術債：
+   - TD-89：WebKit 記憶體成長，要另外追查是不是 3D 直播本身的問題；
+   - TD-87：讓沒有戰術的 setup 也帶復活層，屬於共享契約的變更，要另外排。
+4. 不變：C 維持 ELIGIBLE、td.v1 維持 NOT_ELIGIBLE；不開 Sprint 2B，不開新戰術研究。

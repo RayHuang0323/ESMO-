@@ -155,9 +155,11 @@ export const FEATURE_FLAGS = Object.freeze({
   /**
    * moba-sim.v30 A′（MOBA Product Release & Hero Lifecycle Recovery Phase 2，2026-12-06；Owner 決策：不重置冷卻、清除上一個生命週期的負面狀態）：
    * heroRevive v2，建在正式規則集 career.v20 上（career.v30）。v29 的 heroRevive v1 不動。
-   * **未核准發布，預設關閉。只在 mobaTacticalDirectorV21 關閉時生效；與 V29 同時開時取 v30。** 只有 Owner 能決定打開。
+   * **Owner 2026-12-06 核准正式發布**（Hero Revive v2 Final Release，方案 B＋A；TD-85／TD-88 見
+   * review/product-release-hero-lifecycle/09_修正案_TD85_TD88_事前登記.md）。只在 mobaTacticalDirectorV21 關閉時生效；與 V29 同時開時取 v30。
+   * 已落盤的 career.v20 比賽恢復時維持原規則集（不升級）。
    */
-  mobaHeroReviveV30: false,
+  mobaHeroReviveV30: true,
   /**
    * B（MOBA Modular Feature Recovery 線 B，2026-12-05；**Owner 2026-12-06 核准正式發布**，MOBA Product Release & Hero Lifecycle Recovery Phase 1）：
    * 賽後「團隊決策回顧」＝只讀的觀測器（不是規則集層、不進 setup 雜湊、引擎上是不可列舉的欄位 ⇒ stateDigest 不變）。
