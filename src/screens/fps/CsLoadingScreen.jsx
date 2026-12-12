@@ -21,7 +21,8 @@
 //    （Battle 端既有的可見性契約與 60 秒保底不變）。載入失敗也直接放行。
 //  ⚠ 不改 simulation、camera、平衡，也不加任何假人 fallback。
 // ============================================================================
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useCsStartingPlayers } from "./useCsStartingPlayers.js";
 import { useProfileStore } from "../../platform/profileStore.js";
 import { FPS_WEIGHTS, statZh } from "../../data/playerModel.js";
 import { fpsRolePresentation } from "../../battle/fps/fpsRoster.js";
@@ -29,11 +30,13 @@ import PlayerFace from "../../ui/PlayerFace.jsx";
 import { csLoadMark } from "../../battle/fps/csLoadTiming.js";
 import { preloadFpsCharacterAssets, fpsCharacterAssetState } from "../../battle/fps/presentation/FpsCharacterRenderer.js";
 import { preloadFpsMajorMapImages, fpsMajorMapAssetState } from "../../battle/fps/presentation/fpsMajorMapAssets.js";
+import { csFixtureOpponentSnapshot } from "../../battle/fps/csFixtureOpponent.js";
+import { careerYearOf } from "../../platform/time/worldClock.js";
 import { GC, FONT, MONO } from "../../ui/theme.js";
 
 const ACC = "#fb923c";
 const CT_C = "#38bdf8";
-const LINES = ["連線對戰伺服器…", "載入地圖資源…", "同步戰術部署…", "隊伍語音頻道就緒…", "進入凍結時間…"];
+const LINES = ["確認出賽名單…", "準備比賽地圖…", "準備戰術部署…"];
 const MIN_PRESENT_MS = 2600;
 const RIG_WAIT_CAP_MS = 45000;
 const RIG_WAIT_LINE = "正在載入選手模型…（第一次進場需要下載，之後會使用快取）";
@@ -49,9 +52,13 @@ function keyStat(p) {
 }
 
 export default function CsLoadingScreen({ config, onDone }) {
-  const players = useProfileStore((s) => s.players) ?? [];
+  const starters = useCsStartingPlayers();
   const team = useProfileStore((s) => s.team);
-  const starters = players.filter((p) => p.status === "主力").slice(0, 5);
+  const session = useProfileStore(s => s.matchmaking?.session);
+  const days = useProfileStore(s => s.meta?.days ?? 1);
+  const opponent = useMemo(() => csFixtureOpponentSnapshot({
+    session, config, existingSimulation: Boolean(session?.activeMatch?.simulation?.snapshot), year: careerYearOf(days).year,
+  }), [session, config, days]);
   const [phaseIndex, setPhaseIndex] = useState(0);
   const [rigState, setRigState] = useState(() => fpsCharacterAssetState());
   const [waitingRig, setWaitingRig] = useState(false);
@@ -122,7 +129,7 @@ export default function CsLoadingScreen({ config, onDone }) {
                 </div>
               );
             })}
-            {starters.length < 5 && <div style={{ color: GC.gold, fontSize: 9 }}>⚠ 主力不足 5 人，本場將使用引擎內建示範陣容</div>}
+            {starters.length < 5 && <div style={{ color: GC.gold, fontSize: 9 }}>出賽名單不足五人，本場使用預設備戰陣容。</div>}
           </div>
         </div>
 
@@ -131,14 +138,14 @@ export default function CsLoadingScreen({ config, onDone }) {
 
         {/* 對手 */}
         <div style={{ background: GC.card, border: `1px solid ${CT_C}44`, borderRadius: 13, padding: "10px 12px", marginBottom: 16 }}>
-          <div style={{ color: CT_C, fontSize: 11, fontWeight: 900, marginBottom: 4 }}>Compulsary <span style={{ color: GC.gray, fontWeight: 600, fontSize: 9 }}>（CT 方防守）</span></div>
-          <div style={{ color: GC.gray, fontSize: 9 }}>引擎內建陣容 · 5 人（指揮 orgaNick / 狙擊 Oniheavy / 步槍 purPeEsw / 突破 b3autiFul / 輔助 GolDenous）</div>
+          <div style={{ color: CT_C, fontSize: 11, fontWeight: 900, marginBottom: 4 }}>{opponent?.name ?? "Compulsary"} <span style={{ color: GC.gray, fontWeight: 600, fontSize: 9 }}>（CT 方防守）</span></div>
+          <div style={{ color: GC.gray, fontSize: 9 }}>{opponent ? opponent.actors.map(p => `${p.fpsRole} ${p.name}`).join(" ／ ") : "預設五人陣容"}</div>
         </div>
 
         {/* C6C：不顯示不具 authority 的百分比；只提示目前正在準備哪個進場階段。 */}
         <div data-testid="cs-loading-state" data-rig-state={rigState} data-waiting-rig={waitingRig ? "1" : "0"} role="status" aria-live="polite" aria-busy="true" style={{ display: "flex", alignItems: "center", gap: 8, color: GC.gray, fontSize: 9, lineHeight: 1.4 }}>
           <span aria-hidden="true" style={{ width: 7, height: 7, flexShrink: 0, borderRadius: "50%", background: ACC, boxShadow: `0 0 0 4px ${ACC}22`, animation: "csLoadingPulse 1.2s ease-in-out infinite" }} />
-          <span style={{ color: "#e8ebf0", fontWeight: 800 }}>正在準備 Battle…</span>
+          <span style={{ color: "#e8ebf0", fontWeight: 800 }}>正在準備比賽…</span>
           <span>{line}</span>
         </div>
         <style>{"@keyframes csLoadingPulse { 0%,100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }"}</style>

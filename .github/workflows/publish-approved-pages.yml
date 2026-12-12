@@ -1,0 +1,89 @@
+name: Publish approved ESMO Pages artifact
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: esmo-pages-publication
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'RayHuang0323/ESMO-' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    outputs:
+      name: ${{ steps.package.outputs.name }}
+      id: ${{ steps.upload.outputs.artifact-id }}
+      digest: ${{ steps.upload.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check current main, Pages protections and approval
+        run: |
+          python3 tools/pages-release/verify.py --head "$GITHUB_SHA"
+          python3 tools/pages-release/route.py
+          python3 tools/pages-release/check_channel.py
+      - name: Fetch and verify approved bytes
+        id: package
+        run: |
+          set -euo pipefail
+          tag="$(jq -er .tag pages-release/approval.json)"
+          zip="$RUNNER_TEMP/ESMO-public-dist.zip"
+          site="$RUNNER_TEMP/verified-site"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'ESMO-public-dist.zip' --output "$zip"
+          python3 tools/pages-release/verify.py --head "$GITHUB_SHA" --zip "$zip" --site "$site"
+          tar --directory "$site" -cf "$RUNNER_TEMP/artifact.tar" .
+          echo "name=esmo-pages-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: upload
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ runner.temp }}/artifact.tar
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: prepare
+    if: github.repository == 'RayHuang0323/ESMO-' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Recheck eligibility after environment approval
+        env:
+          ARTIFACT_ID: ${{ needs.prepare.outputs.id }}
+          ARTIFACT_NAME: ${{ needs.prepare.outputs.name }}
+          ARTIFACT_SHA256: ${{ needs.prepare.outputs.digest }}
+        run: |
+          python3 tools/pages-release/verify.py --head "$GITHUB_SHA"
+          test -n "$ARTIFACT_ID"
+          python3 tools/pages-release/route.py --artifact-id "$ARTIFACT_ID" --artifact-name "$ARTIFACT_NAME" --artifact-digest "$ARTIFACT_SHA256"
+          printf 'PAGES_ARTIFACT_ID=%s\nPAGES_ARTIFACT_SHA256=%s\n' "$ARTIFACT_ID" "$ARTIFACT_SHA256"
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        id: pages
+        with:
+          artifact_name: ${{ needs.prepare.outputs.name }}

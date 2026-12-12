@@ -65,7 +65,7 @@ import { seedFormLogFromCsHistory } from "./economy/formLog.js";
 //    不在 Store 裡放任何目標規則。
 import {
   emptyRetention, normalizeRetention, retentionViewOf, claimObjective as claimObjectiveIn,
-  recordTrainingActivity, recordScoutActivity, coordsOf,
+  recordTrainingActivity, coordsOf,
   //  ⚠ 花點數**只能**走這一個函式：它是「lifetime 不受影響」的唯一保證。
   spendClubPoints as spendClubPointsIn,
 } from "./retention/retentionState.js";
@@ -255,7 +255,7 @@ import { applyAgeDrift } from "./progress/ageDrift.js";
 //  V5-3：退休意向 → 退休／延役 → 名單地板補位。沒有宣布過意向的人永遠不會退休。
 import { evaluateIntents, resolveRetirements, retirementViewOf } from "./progress/retirement.js";
 //  V6-2：合約每天倒數，但**到期只在年度邊界結算**（不讓選手在星期三突然消失）。
-import { tickContracts, resolveContractExpiries, renewContract, contractViewOf,
+import { tickContracts, resolveContractExpiries, contractViewOf,
   renewCostOf, ensureRosterFloor } from "./progress/contract.js";
 //  V6-3：休賽期會期。**只在真的有決策時開**，完成後同一年不再開。
 import { openSession as openOffSeason, completeSession as completeOffSeasonSession,
@@ -274,8 +274,9 @@ import {
 } from "./contracts/matchRoom.js";
 //  TD-44：「這條流程還在跑嗎」的唯一判定，與 `canStartPracticeFrom` 共用同一份。
 import { matchFlowIdleFrom } from "./contracts/matchFlowIdle.js";
-import { createRecruitmentTransaction } from "./contracts/recruitment.js";
-import { applyRecruitmentToState } from "./recruit/applyRecruitment.js";
+import { makeRecruitmentId } from "./contracts/recruitment.js";
+import { applyRecruitCommand, defaultAgreement, finishScoutDay, recordContractEvent } from "./recruit/managementCenter.js";
+import { normalizeRecruitment } from "./recruit/marketIntel.js";
 import {
   CS_SEATS, ROSTER_TIERS, tierOf, validateSquad, createSquadSubmission,
   normalizeCsLineup, autoFillSquad,
@@ -857,10 +858,7 @@ const load = () => {
         ? saved.circuitPointsLedger
         : {},
       seasonStateV2: saved.seasonStateV2 ?? null,
-      recruitment: saved.recruitment && typeof saved.recruitment === "object"
-        && typeof saved.recruitment.signed === "object"
-        ? { signed: saved.recruitment.signed }
-        : { signed: {} },
+      recruitment: normalizeRecruitment(saved.recruitment),
       economy: seedFormLogFromCsHistory(
         normalizeEconomy(saved.economy, saved.meta?.days ?? DEFAULT.meta.days),
         arr(saved.csHistory, []),
@@ -1393,6 +1391,7 @@ export const useProfileStore = create((rawSet, get) => {
     const trained = [];
     n = effective;
     let { nextState, receipts } = advanceDaysInState(get(), n, (cur) => ({
+      ...finishScoutDay(cur, (Number(cur.meta?.days) || 1) + 1),
       players: (cur.players ?? []).map((p) => {
         //  Milestone O2：每一天都要跑恢復——沒排訓練的人回體力、
         //  連續幾天沒出賽就把連續出賽計數歸零。訓練與恢復不重複計算體力。
@@ -1486,6 +1485,14 @@ export const useProfileStore = create((rawSet, get) => {
       //  ⚠ **退休先於合約到期**：已經退役的人不在名單裡，不會被結算第二次。
       const expired = resolveContractExpiries(evaluated.state, { careerYear: entry.careerYear });
       after = expired.state;
+      for (const id of resolved.retired) {
+        const name = aged.players.find((p) => p.id === id)?.name ?? id;
+        after = { ...after, recruitment: recordContractEvent(after, "player:" + id, name, "退役離隊", 0, "生涯年度結束") };
+      }
+      for (const id of expired.departed) {
+        const name = evaluated.state.players.find((p) => p.id === id)?.name ?? id;
+        after = { ...after, recruitment: recordContractEvent(after, "player:" + id, name, "到期離隊", 0, "年度結算前未續約") };
+      }
       for (const id of expired.departed) expiries.push({ id, careerYear: entry.careerYear });
       promotedCount += expired.promoted.length;
       for (const id of resolved.retired) departures.push({ id, careerYear: entry.careerYear });
@@ -1653,15 +1660,18 @@ export const useProfileStore = create((rawSet, get) => {
     if (players.length === (get().players ?? []).length) return { ok: false, reason: "找不到這名選手" };
     const name = (get().players ?? []).find((p) => p.id === playerId)?.name ?? playerId;
     const year = careerYearOf(Number(get().meta?.days) || 1).year;
-    const filled = ensureRosterFloor({ ...get(), players }, { careerYear: year });
-    set({ players: filled.state.players });
-    get().pushInbox({ type: "roster", from: "戰隊管理處", subject: `${name} 離隊`,
-      text: `${name} 已離開球隊。${filled.promoted.length ? `可出賽人數不足，${filled.promoted.length} 名青訓選手已上調一軍。` : ""}` });
-    get().save();
+    const filled = ensureRosterFloor({ ...get(), players }, { careerYear: year, departed: [playerId] });
+    const committed = get().runAtomicCommit(() => {
+      set({ players: filled.state.players, meta: { ...filled.state.meta, players: filled.state.players.length },
+        recruitment: recordContractEvent(get(), "player:" + playerId, name, "解除合約", 0, "戰隊同意選手離隊") });
+      get().pushInbox({ type: "roster", from: "戰隊管理處", subject: `${name} 離隊`,
+        text: `${name} 已離開球隊。${filled.promoted.length ? `可出賽人數不足，${filled.promoted.length} 名青訓選手已上調一軍。` : ""}` });
+    });
+    if (!committed.ok) return { ok: false, reason: "儲存失敗，解約已還原" };
     return { ok: true, promoted: filled.promoted.length };
   },
   /**
-   * 續約。**明碼標價，沒有談判**——續約金與 V4 的市場價值同源。
+   * 休賽期依明示條款續約；改價由合約室處理。兩個入口共用同一份談判紀錄。
    * ⚠ 宣布過退役意向的人不得續約（退休優先於合約）。
    */
   renewPlayerContract(playerId) {
@@ -1675,12 +1685,14 @@ export const useProfileStore = create((rawSet, get) => {
     if (costCash > funds) {
       return { ok: false, cost, reason: `資金不足：續約 ${p.name ?? p.id} 需要 $${cost}萬` };
     }
-    const r = renewContract(get(), playerId, { careerYear: careerYearOf(Number(get().meta?.days) || 1).year });
+    const r = defaultAgreement(get(), "player:" + playerId);
     if (!r.ok) return { ok: false, cost, reason: r.reason };
-    set({ players: r.state.players, finance: { ...get().finance, funds: funds - costCash } });
-    get().pushInbox({ type: "roster", from: "戰隊管理處", subject: `${p.name ?? p.id} 完成續約`,
-      text: `${p.name ?? p.id} 續約成功，支出 $${cost}萬。` });
-    get().save();
+    const committed = get().runAtomicCommit(() => {
+      set(r.nextState);
+      get().pushInbox({ type: "roster", from: "戰隊管理處", subject: `${p.name ?? p.id} 完成續約`,
+        text: `${p.name ?? p.id} 續約成功，支出 $${cost}萬。` });
+    });
+    if (!committed.ok) return { ok: false, cost, reason: "儲存失敗，續約已還原" };
     return { ok: true, cost, reason: null };
   },
   // ── Season vNext V3：快速推進 ────────────────────────────────────────
@@ -4048,17 +4060,15 @@ export const useProfileStore = create((rawSet, get) => {
   },
 
   // ── 球探招募（Legacy RecruitModule）─────────────────────────────────
+  recruitCommand(command) {
+    const result = applyRecruitCommand(get(), command);
+    if (!result.nextState) return { ok: result.ok, reason: result.reason };
+    const committed = get().runAtomicCommit(() => set(result.nextState));
+    return committed.ok ? { ok: true } : { ok: false, reason: "儲存失敗，請重試；本次交易已還原" };
+  },
   setScouted(prospectId, level) {
-    //  V7B：日目標「球探回報」。只在**偵查等級真的往上走**時記一次，
-    //  否則對同一個人重複點就能刷滿今天的格子。
-    const prev = Number((get().scouted ?? {})[prospectId]) || 0;
-    const next = { ...(get().scouted ?? {}), [prospectId]: level };
-    const advanced = (Number(level) || 0) > prev;
-    set({
-      scouted: next,
-      ...(advanced ? { retention: recordScoutActivity(normalizeRetention(get().retention), get()._retentionCoords()) } : {}),
-    });
-    get().save();
+    const key = Number.isInteger(prospectId) ? makeRecruitmentId(7, prospectId) : prospectId;
+    return get().recruitCommand({ type: "scout", key, level });
   },
   // ── Season vNext V7B：Retention Foundation ──────────────────────────
   /**
@@ -5032,39 +5042,28 @@ export const useProfileStore = create((rawSet, get) => {
   },
 
   /**
-   * Milestone O：簽下新秀。**唯一**的招募入口（薄包裝）。
-   *
-   * 純邏輯在 `recruit/applyRecruitment.js`，本函式只負責：
-   * 建交易單 → 套用 → 存檔 → 發收件匣。
-   *
-   * 三道保護（名額／餘額／重複）與冪等都在 reducer 裡，畫面不必自己判。
-   * 回傳 receipt，`receipt.reason` 直接可顯示：
-   *   `roster_full` / `insufficient_funds` / `invalid`，或 `alreadySigned: true`。
-   *
-   * ⚠ M O 之前這裡有兩個問題：沒有呼叫 `save()`（招募重整就消失），
-   *   以及沒有重複保護（同一位新秀可無限簽、無限扣款）。
-   *
-   * @param {object} prospect data/recruitPool.js 的新秀
-   * @param {number|string} poolSeed 新秀池識別（畫面目前的 seed；日後為伺服器池 id）
-   * @returns {object} receipt
+   * 休賽期快速接受公開條款。相容舊池的 id + seed，以及招募中心公開的 key。
+   * 交易處理器從名單重讀選手與費用；已簽約時直接回傳原收據。
    */
   signProspect(prospect, poolSeed = 7) {
-    const t = deriveTime(get().meta?.days ?? 1);
-    const tx = createRecruitmentTransaction({
-      poolSeed,
-      prospect,
-      signedAt: { day: t.day, week: t.week, season: t.season },
+    const key = prospect?.key ?? makeRecruitmentId(poolSeed, prospect?.id);
+    const invalid = { ok: false, signed: false, alreadySigned: false, reason: "invalid" };
+    if (typeof key !== "string" || !key.startsWith("recruit:")) return invalid;
+    const existing = get().recruitment?.signed?.[key];
+    if (existing) return { ...existing, alreadySigned: true };
+    const result = defaultAgreement(get(), key);
+    if (!result.ok) {
+      const reason = result.reason === "名單已滿" ? "roster_full"
+        : result.reason === "資金不足，無法支付簽約金" ? "insufficient_funds" : result.reason;
+      return { ...invalid, reason };
+    }
+    const receipt = result.nextState.recruitment.signed[key];
+    const committed = get().runAtomicCommit(() => {
+      set(result.nextState);
+      get().pushInbox({ type: "recruit", from: "球探部", subject: `簽下新秀 ${receipt.name}`,
+        text: `簽下新秀 ${receipt.name}（${receipt.role}）· 簽約金 $${(receipt.cost / WAN).toFixed(1)}萬。目前名單 ${receipt.rosterSize}/${receipt.rosterCap} 人。` });
     });
-    const { nextState, receipt } = applyRecruitmentToState(get(), tx);
-    if (!nextState) return receipt;          // 未通過保護 或 已簽過 → 完全不寫入
-    set(nextState);
-    get().pushInbox({
-      type: "recruit", from: "球探部",
-      subject: `簽下新秀 ${receipt.name}`,
-      text: `簽下新秀 ${receipt.name}（${receipt.role}）· 簽約金 $${Math.round(receipt.cost / WAN)}萬。目前名單 ${receipt.rosterSize}/${receipt.rosterCap} 人，可至訓練中心安排課程提升能力。`,
-    });
-    get().save();                            // ⚠ M O 之前漏了這一行：招募不會被保存
-    return receipt;
+    return committed.ok ? receipt : { ...invalid, reason: "儲存失敗，簽約已還原" };
   },
   };
 });

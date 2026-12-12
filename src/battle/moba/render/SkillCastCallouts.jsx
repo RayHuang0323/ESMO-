@@ -18,18 +18,25 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
+import { Vector3 } from "three";
 import { compileHeroSkill } from "../skills/heroSkillContract.js";
+import { heroById } from "../../../data/heroDatabase.js";
+import { battleTalentById } from "../talents/heroBattleTalents.js";
 
 const MAX_CALLOUTS = 3;
 /** 標籤只在技能前段顯示（progress 0–1 對應整段呈現壽命）。 */
 const SHOW_UNTIL_PROGRESS = 0.6;
 const SAMPLE_MS = 120;
+const LABEL_WIDTH = 144;
+const LABEL_HEIGHT = 26;
+const LABEL_WORLD_HEIGHT = 8;
 
 /**
  * 可重用的文字動畫：四個欄位各一種語彙，全部 ≤ 0.42s。
  * keyframes 只注入一次（同一個 <style> 給所有標籤共用）。
  */
 const CALLOUT_CSS = `
+.cast-talent-name { display: block; color: #fde68a; text-align: center; line-height: 1.2; }
 @keyframes esmo-callout-q { from { opacity: 0; transform: translate(-6px, 4px) scale(.82); }
   60% { opacity: 1; transform: translate(0,0) scale(1.04); } to { opacity: 1; transform: none; } }
 @keyframes esmo-callout-w { from { opacity: 0; transform: scale(.9); }
@@ -52,7 +59,10 @@ function skillLabel(skillId, heroId) {
   const slot = skillId.slice((heroId?.length ?? 0) + 1);
   let name = null;
   try { name = compileHeroSkill(heroId, slot)?.name ?? null; } catch { name = null; }
-  const label = name ? `${slot} · ${name}` : slot;
+  const mechanic = heroById(heroId)?.skills?.[slot]?.gameplay?.mechanic ?? "";
+  const kind = /heal/.test(mechanic) ? "治療" : /shield/.test(mechanic) ? "護盾"
+    : /taunt|silence|control|root|knockup/.test(mechanic) ? "控制" : slot === "R" ? "大招" : null;
+  const label = [slot, kind, name].filter(Boolean).join(" · ");
   nameCache.set(skillId, label);
   return label;
 }
@@ -76,9 +86,9 @@ function useCalloutStyles() {
 
 export default function SkillCastCallouts({ frameRef }) {
   const [items, setItems] = useState([]);
-  const acc = useRef({ last: 0, key: "" });
+  const acc = useRef({ last: 0, key: "", position: new Vector3() });
   useCalloutStyles();
-  useFrame(() => {
+  useFrame(({ camera, size }) => {
     const now = performance.now();
     if (now - acc.current.last < SAMPLE_MS) return;
     acc.current.last = now;
@@ -86,26 +96,46 @@ export default function SkillCastCallouts({ frameRef }) {
     for (const fx of frameRef?.current?.effects ?? []) {
       const heroId = fx.presentation?.heroId;
       if (!fx.skillId || !heroId || !fx.world || !(fx.progress < SHOW_UNTIL_PROGRESS)) continue;
+      const caster = frameRef.current.heroes?.find((h) => h.id === fx.sourceId);
+      if (caster?.fogHidden) continue;
+      const world = caster?.world ?? fx.world;
+      const talent = caster?.battleTalentId ? battleTalentById(caster.battleTalentId) : null;
+      const slot = slotOf(fx.skillId);
+      const enhanced = talent?.heroId === heroId && talent.effects.some((effect) => effect.slot === slot);
       list.push({
         id: fx.id, skillId: fx.skillId, label: skillLabel(fx.skillId, heroId),
-        slot: slotOf(fx.skillId),
+        slot, talentName: enhanced ? talent.name : null,
         ult: fx.skillId.endsWith(":R"),
         side: String(fx.sourceId ?? "")[0] === "r" ? "red" : "blue",
-        x: fx.world.x, y: fx.world.y, z: fx.world.z,
+        x: world.x, y: world.y, z: world.z,
       });
     }
     list.sort((a, b) => Number(b.ult) - Number(a.ult));
-    const next = list.slice(0, MAX_CALLOUTS);
-    const key = next.map((n) => n.id).join("|");
+    const next = [];
+    const position = acc.current.position;
+    for (const candidate of list) {
+      position.set(candidate.x, candidate.y + LABEL_WORLD_HEIGHT, candidate.z).project(camera);
+      if (Math.abs(position.x) > 1 - LABEL_WIDTH / size.width ||
+          Math.abs(position.y) > 1 - LABEL_HEIGHT / size.height || Math.abs(position.z) > 1) continue;
+      const screenX = position.x * size.width * 0.5;
+      const screenY = position.y * size.height * 0.5;
+      if (next.some((item) => Math.abs(item.screenX - screenX) < LABEL_WIDTH &&
+          Math.abs(item.screenY - screenY) < LABEL_HEIGHT)) continue;
+      next.push({ ...candidate, screenX, screenY });
+      if (next.length === MAX_CALLOUTS) break;
+    }
+    const key = next.map((item) => item.id + ':' + Math.round(item.x) + ':' + Math.round(item.z)).join("|");
     if (key !== acc.current.key) { acc.current.key = key; setItems(next); }
   });
   return (
     <group name="skill-cast-callouts">
       {items.map((n) => (
-        <Html key={n.id} position={[n.x, n.y + 3.4, n.z]} center zIndexRange={[5, 0]}
+        <Html key={n.id} position={[n.x, n.y + LABEL_WORLD_HEIGHT, n.z]} center zIndexRange={[5, 0]}
           style={{ pointerEvents: "none" }}>
           <span data-testid="skill-cast-callout" data-skill={n.skillId} data-slot={n.slot} style={{
             display: "inline-block", whiteSpace: "nowrap",
+            maxWidth: LABEL_WIDTH - 8, overflow: "hidden", textOverflow: "ellipsis",
+            boxSizing: "border-box",
             font: `800 ${n.ult ? 10 : 9}px system-ui,sans-serif`,
             letterSpacing: n.ult ? ".02em" : 0,
             color: "#fff",
@@ -115,7 +145,7 @@ export default function SkillCastCallouts({ frameRef }) {
             boxShadow: n.ult ? "0 0 7px rgba(251,191,36,.66)" : "0 1px 3px rgba(0,0,0,.6)",
             textShadow: "0 1px 2px #000",
             animation: ANIM[n.slot] ?? ANIM.Q,
-          }}>{n.label}</span>
+          }}>{n.label}{n.talentName && <small className="cast-talent-name">天賦 · {n.talentName}</small>}</span>
         </Html>
       ))}
     </group>

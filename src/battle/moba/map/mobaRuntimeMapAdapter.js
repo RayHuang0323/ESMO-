@@ -110,6 +110,7 @@ export function adaptHeroes(snapshot, opts = {}) {
       playerId: String(p.id),
       championId,
       heroId: championId,
+      battleTalentId: p.heroBattleTalent?.id ?? null,
       visual,
       displayName: entry?.player?.name ?? (typeof entry?.player === "string" ? entry.player : null) ?? entry?.hero?.zh ?? entry?.hero ?? ROLE_NAME[p.role] ?? String(p.id),
       position: sim,

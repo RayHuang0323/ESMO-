@@ -16,7 +16,7 @@ import BattleEndScreen from "./BattleEndScreen.jsx";
 import BattleObserverHUD from "./BattleObserverHUD.jsx";
 import { Z } from "./battleLayout.js";
 
-export default function BattlePresentationLayer({ roster = null, showTimeline = true, onContinue = null, draft = null, tactic = null, blueName = null, redName = null }) {
+export default function BattlePresentationLayer({ skipSpectating = false, roster = null, showTimeline = true, onContinue = null, draft = null, tactic = null, blueName = null, redName = null }) {
   //  Q3.5-fix：雙方隊名由 GameView 從本場指派單讀來（唯一來源見
   //  `platform/matchTeamNames.js`）。HUD／記分板／終局畫面吃的是**同一組值**，
   //  所以三處不可能再各顯示各的。
@@ -42,11 +42,13 @@ export default function BattlePresentationLayer({ roster = null, showTimeline = 
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener('blur', blur); };
   }, []);
 
+  // Keep the feed subscribed until the authoritative terminal frame settles.
+  if (skipSpectating && !over) return null;
   return (
     <>
       <BattleHUD roster={roster} tactic={tactic} {...names} />
       {showTimeline && !over && <BattleTimeline open roster={roster} />}
-      <BattleFloatingText />
+      <BattleFloatingText roster={roster} />
       {!over && <BattleObserverHUD roster={roster} />}
 
       {/* 戰中 TAB 記分板 */}

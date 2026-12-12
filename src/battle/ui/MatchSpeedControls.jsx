@@ -8,6 +8,7 @@ export default function MatchSpeedControls({
   onRate = null,
   onQuickFinish = null,
   quickFinishPending = false,
+  skipSpectating = false,
   disabled = false,
   compact = false,
   accent = "#60a5fa",
@@ -16,7 +17,7 @@ export default function MatchSpeedControls({
   const safeRates = [...new Set((rates ?? []).filter((r) => Number.isFinite(r)))];
   const confirmFinish = () => {
     if (!onQuickFinish || disabled || quickFinishPending) return;
-    const ok = typeof window === "undefined" || typeof window.confirm !== "function"
+    const ok = skipSpectating || typeof window === "undefined" || typeof window.confirm !== "function"
       ? true
       : window.confirm("將快速模擬剩餘比賽並直接進入賽後結果。\n\n確定要快速完成本場嗎？");
     if (ok) onQuickFinish();
@@ -58,7 +59,7 @@ export default function MatchSpeedControls({
           title="使用正式模擬完成剩餘比賽"
           style={{ ...button, minWidth: compact ? 74 : 102, background: quickFinishPending ? "rgba(255,255,255,0.10)" : "rgba(168,85,247,0.90)", borderColor: "#d8b4fe" }}
         >
-          {quickFinishPending ? "處理中…" : "快速完成"}
+          {quickFinishPending ? "處理中…" : skipSpectating ? "跳過觀戰" : "快速完成"}
         </button>
       )}
     </div>

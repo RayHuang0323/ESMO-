@@ -203,9 +203,9 @@ export default function CsLongMatchProgress({ session = null, snapshot = null, c
   );
   const phase = phaseLabel(progress.phase);
   const statusText = !progress.activeMatch
-    ? "此畫面尚未接入可恢復場次"
+    ? "目前沒有可繼續的比賽"
     : progress.status === "paused"
-      ? "比賽已暫停；返回後會從最後同步的 frame 繼續。"
+      ? "比賽已暫停，返回後會從上次的進度繼續。"
       : progress.stale
         ? "比賽畫面暫停更新，正在等待比賽狀態恢復。"
       : progress.frameNumber == null

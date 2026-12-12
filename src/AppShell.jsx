@@ -158,6 +158,8 @@ export default function AppShell() {
     const hint=readCsCoachingLocation();
     return hint?.mode==='training'?'training':hint?.mode==='report'?'csResult':'dashboard';
   });
+  const [codexOpen, setCodexOpen] = useState(false);
+  const openCodex = () => setCodexOpen(true);
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState(null);
   const [draft, setDraft] = useState(null);     // S18/S19：BanPick 結果 {picks,bans}
@@ -371,7 +373,7 @@ export default function AppShell() {
       {/* Q3.5：主畫面「🏆 賽事」改指向聯賽（不另建第二個入口）。
           ⚠ 2026-09-09：原註解提到的 `MenuScreen` 已刪除（死碼，沒有任何 import、
             沒有路由、也沒有進 bundle）。賽季戰績的入口現在只有 `season` 這一條。 */}
-      {screen === "dashboard" && <DashboardScreen onMoba={go("lineup")} onSeason={go("competition")} onNav={(t) => setScreen(t)} onResumeActive={() => resumeActiveMatch()} />}
+      {screen === "dashboard" && <DashboardScreen onCodex={openCodex} onMoba={go("lineup")} onSeason={go("competition")} onNav={(t) => setScreen(t)} onResumeActive={() => resumeActiveMatch()} />}
       {/* ⚠ 出賽要導到 `lineup`（賽前配置頁）而不是 `matchmaking`。
           `MatchmakingScreen` 是 Sprint11 的**純過場動畫**（寫死對手、假計時），
           真正的房間確認／場次簽發／一次性進場在 `LineupScreen` 的 `MatchPrepFrame`
@@ -397,10 +399,10 @@ export default function AppShell() {
       {screen === "season" && <SeasonScreen onBack={home} />}
 
       {/* ── MOBA 賽前流程 ── */}
-      {screen === "lineup" && <LineupScreen onNext={enterMobaAfterPrep} onBack={home} />}
+      {screen === "lineup" && <LineupScreen onCodex={openCodex} onNext={enterMobaAfterPrep} onBack={home} />}
       {screen === "matchmaking" && <MatchmakingScreen onDone={() => { useProfileStore.getState().setActiveMatchContext({ phase: "banpick" }); setScreen("banpick"); }} onBack={go("lineup")} />}
-      {screen === "banpick" && <BanPickScreen onNext={(d) => { setDraft(d); useProfileStore.getState().setActiveMatchContext({ phase: "tactic", config: { draft: d } }); setScreen("tactic"); }} onBack={go("matchmaking")} onCodex={go("codex")} />}
-      {screen === "codex" && <CodexScreen onBack={go("banpick")} />}
+      {screen === "banpick" && <BanPickScreen onNext={(d) => { setDraft(d); useProfileStore.getState().setActiveMatchContext({ phase: "tactic", config: { draft: d } }); setScreen("tactic"); }} onBack={go("matchmaking")} onCodex={openCodex} codexOpen={codexOpen} />}
+      {codexOpen && <CodexScreen onBack={() => setCodexOpen(false)} />}
       {screen === "tactic" && <LiveTacticScreen roster={battleRoster} draft={draft} onBuildStrategyChange={(s) => useProfileStore.getState().setActiveMatchContext({ config: { buildStrategy: s } })} onNext={(t, s, talents, binding) => { const hadBinding = useProfileStore.getState().matchmaking?.session?.activeMatch?.config?.tacticPlanBinding != null; setTactic(t); setTacticPlanBinding(binding ?? null); setBuildStrategy(s ?? null); setTalentSelections(talents ?? null); useProfileStore.getState().setActiveMatchContext({ phase: "loading", config: { tactic: t, ...(binding || hadBinding ? { tacticPlanBinding: binding ?? null } : {}), ...(s ? { buildStrategy: s } : {}), ...(talents ? { talentSelections: talents } : {}) } }); setScreen("loading"); }} onBack={go("banpick")} />}
       {screen === "loading" && <LoadingScreen draft={draft} tactic={liveDisplayTactic} buildStrategy={buildStrategy} roster={battleRoster} onDone={() => { useProfileStore.getState().setActiveMatchContext({ phase: "battle" }); setScreen("battle"); }} />}
       {screen === "battle" && <GameView autoStart draft={draft} tactic={tactic} displayTactic={liveDisplayTactic} tacticPlanBinding={tacticPlanBinding} buildStrategy={buildStrategy} talentSelections={talentSelections} roster={battleRoster} onContinue={home} />}

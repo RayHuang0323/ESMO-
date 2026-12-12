@@ -21,7 +21,8 @@ const archetypes = Object.keys(NEUTRAL_ASSETS);
 class AssetBoundary extends React.Component {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error) { console.error('ESMO neutral asset loading failed', error); }
+  //  TD-90（MOBA Core Unification）：suspend-react 會永久保留失敗結果 ⇒ 清掉這組 URL 的失敗快取，下一次掛載（下一場）重新下載；這一場維持舊版野怪。
+  componentDidCatch(error) { console.error('ESMO neutral asset loading failed', error); useGLTF.clear(urls); }
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 

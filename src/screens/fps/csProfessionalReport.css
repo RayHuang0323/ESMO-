@@ -7,7 +7,7 @@
 .cs-pro-report button,.cs-pro-report select { background:var(--card2); border:1px solid var(--line); color:var(--text); border-radius:7px; padding:8px 12px; font:inherit; font-size:12px; cursor:pointer; min-height:44px; max-width:100%; }
 .cs-pro-report button:hover,.cs-pro-report button[aria-pressed=true] { border-color:var(--us); color:var(--us); }
 .cs-pro-report button:focus-visible,.cs-pro-report select:focus-visible,.cs-pro-report summary:focus-visible { outline:2px solid var(--us); outline-offset:3px; }
-.cs-report-score { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; text-align:center; background:var(--card); border-block:1px solid var(--line); margin-top:20px; padding:22px 10px; }
+.cs-report-score { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; text-align:center; border-block:1px solid var(--line); margin-top:20px; padding:22px 10px; }
 .cs-report-score strong { font-size:20px; overflow-wrap:anywhere; }
 .cs-report-score>div:first-child { color:var(--us); }
 .cs-report-score>div:last-child { color:var(--enemy); }
@@ -19,7 +19,7 @@
 .cs-report-round-ribbon button.us { border-bottom:3px solid var(--us); }
 .cs-report-round-ribbon button.enemy { border-bottom:3px solid var(--enemy); }
 .cs-report-round-ribbon span { font-size:9px; color:var(--muted); }
-.cs-report-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:2px 0 20px; }
+.cs-report-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:2px 0 20px; }
 .cs-report-tabs button { border-bottom-width:3px; font-weight:800; }
 .cs-report-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .cs-report-panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; min-width:0; }

@@ -25,6 +25,7 @@ import { hash01 } from "./mapShapePrimitives.js";
 import { buildMobaLayout } from "./mobaMapLayout.js";
 import { buildLandmarks } from "./mapLandmarks.js";
 import { buildTerrainShapes } from "./mapTerrainShapes.js";
+import { buildBlockoutGroundSampler } from "./runtimeGround.js";
 import { PALETTE, VOLUME_COLOR, HEIGHT } from "./mapVisualStyle.js";
 import { MONSTER_COLOR } from "./mapMonsterShapes.js";
 import { getRock } from "../../../environment/assets/rocks/index.js";
@@ -261,7 +262,7 @@ function buildTowerBody(t, yBase) {
   return { body: mergeGeometries(geos, false), crownY };
 }
 
-export default function MobaMapBlockout({ show = {}, ring = "desktop", castTowerShadow = false, objectiveLayout = null }) {
+export default function MobaMapBlockout({ show = {}, ring = "desktop", castTowerShadow = false, objectiveLayout = null, groundRef }) {
   //  v16 Objective Layout：坑色／壁高／地標文字跟著本場配置的物件走（碰撞不受影響）
   const L = useMemo(() => buildMobaLayout({ objectiveLayout }), [objectiveLayout]);
   const T = useMemo(() => buildTerrainShapes(L), [L]);
@@ -272,6 +273,12 @@ export default function MobaMapBlockout({ show = {}, ring = "desktop", castTower
   const showCoords = show.coords ?? false, showDecor = show.decor ?? true;
   const showLabels = show.labels ?? true;
   const showBush = show.bush ?? true, showMonsters = show.monsters ?? true;
+  useLayoutEffect(() => {
+    if (!groundRef) return undefined;
+    const sample = buildBlockoutGroundSampler(T, { bush: showBush, towers: showTowers });
+    groundRef.current = sample;
+    return () => { if (groundRef.current === sample) groundRef.current = null; };
+  }, [T, groundRef, showBush, showTowers]);
   const dynamicCamps = show.dynamicCamps ?? false;
   const showWalls = show.walls ?? true;   // G.9：獨立的「牆體」總開關（供「只看地表 / 只看基地」乾淨隔離）
   const showBase = show.base ?? true;      // G.9：基地平台 / 主堡 / 泉水總開關

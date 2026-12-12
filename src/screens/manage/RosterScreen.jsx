@@ -21,6 +21,7 @@ import { LatestGrowthHint, GrowthEntryRow } from "../../ui/GrowthUI.jsx";
 import { PlayerAvatar } from "../../ui/PlayerFace.jsx";
 import { withDerivedStats } from "../../platform/talents/playerDerivedStats.js";
 import { ROSTER_TIERS, tierOf } from "../../platform/contracts/matchSquad.js";
+import { restBookingOf } from "../../platform/condition/restBooking.js";
 import { conditionSummary } from "../../platform/condition/playerCondition.js";
 import { totalXpForLevel, xpRequiredForLevel } from "../../platform/progress/playerLevel.js";
 import { careerStageOf } from "../../ui/playerProfileFoundation.js";
@@ -153,6 +154,7 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
   const players = useProfileStore((s) => s.players) ?? [];
   //  Club Assets v1：讀合併權威（發展樹 ＋ 總教練），不自己合併。
   const developmentEffects = useProfileStore((s) => s.clubCapabilities()).total;
+  const assignTraining = useProfileStore((s) => s.assignTraining);
   const renamePlayer = useProfileStore((s) => s.renamePlayer);
   const setPlayerRole = useProfileStore((s) => s.setPlayerRole);
   const setPlayerStatus = useProfileStore((s) => s.setPlayerStatus);
@@ -339,6 +341,7 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
 
       {sel && (() => {
         const pers = personalityById(sel.personality);
+        const booking = restBookingOf(sel);
         const dsel = withDerivedStats(sel); const bp = bestPositions(dsel);
         const mp = calcPower(dsel, "moba"), fp = calcPower(dsel, "fps");
         const csRole = csRoleOf(sel);
@@ -362,6 +365,12 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
                 <button type="button" aria-label="關閉選手摘要" className="player-ui-close-button" onClick={() => setSelId(null)}>✕</button>
               </div>
 
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                <span aria-live="polite" style={{ color: GC.gray, fontSize: 12 }}>體力 {conditionSummary(sel).energy}% · {booking.kind === "rest" ? "推進日期後恢復" : booking.label}</span>
+                {booking.kind === "free" && <button type="button" data-testid="roster-quick-rest" className="player-ui-secondary-action"
+                  onClick={() => assignTraining(sel.id, "rest")}>安排休息</button>}
+                {booking.kind === "rest" && <strong style={{ color: GC.green, fontSize: 12 }}>{booking.label}</strong>}
+              </div>
               {onPlayer && (
                 <button onClick={() => onPlayer(sel.id)}
                   type="button" className="player-ui-primary-action">

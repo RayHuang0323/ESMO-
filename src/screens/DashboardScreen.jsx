@@ -424,10 +424,15 @@ function ClubStatus({ profile, players, developmentPoints, wk, fc, finBars, spon
   );
 }
 
+function CodexButton({ onSelect }) {
+  return <button type="button" data-testid="home-codex" onClick={() => onSelect("codex")}
+    style={{ color: GC.blueL, background: GC.card, border: `1px solid ${GC.line}`, padding: "8px 12px", borderRadius: 8, cursor: "pointer" }}>英雄圖鑑</button>;
+}
+
 function Compete({ modes, onSelect }) {
   return (
     <section className="esmo-section" data-dashboard-reveal>
-      <SectionHeading label="COMPETE" title="把隊伍送上舞台" note="三種玩法，共用同一個 ESMO 品牌" />
+      <SectionHeading label="COMPETE" title="把隊伍送上舞台" note={<CodexButton onSelect={onSelect} />} />
       <div className="esmo-mode-grid">
         {modes.map((mode) => (
           //  ⚠ `data-testid` 是**穩定的入口識別**，不是樣式。browser gate 以前靠
@@ -696,7 +701,7 @@ function MobileCompeteRail({ modes, onSelect, sectionRef = null }) {
           <span className="esmo-mobile-section__label">競技</span>
           <h2>選擇模式</h2>
         </div>
-        <span className="esmo-mobile-section__note">左右滑動</span>
+        <CodexButton onSelect={onSelect} />
       </div>
       <div className="esmo-mobile-compete-rail" aria-label="競技模式">
         {modes.map((mode) => (
@@ -877,7 +882,7 @@ function MobileHome({ team, meta, finance, unread, clubProgress, activeMatchView
   );
 }
 
-export default function DashboardScreen({ onMoba, onSeason, onNav, onResumeActive }) {
+export default function DashboardScreen({ onCodex, onMoba, onSeason, onNav, onResumeActive }) {
   const rootRef = useRef(null);
   const profile = useProfileStore();
   const [modal, setModal] = useState(null);
@@ -967,6 +972,7 @@ export default function DashboardScreen({ onMoba, onSeason, onNav, onResumeActiv
   ], [objectiveBadge]);
 
   const sel = (id) => {
+    if (id === "codex") return onCodex?.();
     if (id === "moba") return onMoba();
     if (id === "bracket") return onSeason();
     if (NAV[id] && onNav) return onNav(NAV[id]);
@@ -1108,7 +1114,6 @@ export default function DashboardScreen({ onMoba, onSeason, onNav, onResumeActiv
           <aside className="esmo-dashboard__rail">
             <Compete modes={modeItems} onSelect={sel} />
             <Utility items={utilityItems} onSelect={sel} />
-            <div className="esmo-footer-note">ESMO GLOBAL / COMMAND DECK v1</div>
           </aside>
         </div>
       </div>

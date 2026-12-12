@@ -28,7 +28,7 @@
 // ============================================================================
 import { heroById } from "../../../data/heroDatabase.js";
 
-export const GROUND_ARCHETYPES = Object.freeze(["strip", "fan", "wall", "crescent", "chain", "dash", "fracture", "orbit", "cross", "trail", "ring"]);
+export const GROUND_ARCHETYPES = Object.freeze(["strip", "fan", "wall", "crescent", "chain", "dash", "fracture", "orbit", "cross", "trail", "ring", "heal", "shield"]);
 
 const CHAIN_MECH = /^(root-|control-target|pull-target|target-mark|silence-target|area-silence)/;
 const ORBIT_MECH = /(shield|guard|buff|haste|empower|cdr|heal|revive|cleanse|stealth|taunt)/;
@@ -36,6 +36,8 @@ const ORBIT_MECH = /(shield|guard|buff|haste|empower|cdr|heal|revive|cleanse|ste
 /** 由 mechanic ＋ primitive 決定語彙（純函式；gate 直接列表比對）。 */
 export function groundArchetypeFor(mechanic = "", primitive = "") {
   const m = String(mechanic ?? "");
+  if (m === "target-heal" || m === "area-heal") return "heal";
+  if (m === "targeted-ally-shield" || m === "team-shield" || m === "self-shield") return "shield";
   if (m === "cone-strike") return "fan";
   if (m === "barrier-line" || m === "dash-wall") return "wall";
   if (m === "multi-strike" || m === "split-projectile") return "crescent";
@@ -91,6 +93,27 @@ export function emitGroundArchetype(e, slot, arche, emit) {
   const slab = (x, z, y, L, W, H, a, hex, ang = yaw) => emit(3, x, y + H / 2, z, W, H, L, a, hex, ang, 0, 0);
 
   switch (arche) {
+    case "shield": {
+      // Three bright facets close around the cast destination. The ongoing shield
+      // on each recipient still follows the snapshot's actual status and duration.
+      const close = clamp01(t / 0.4);
+      for (let j = 0; j < 3; j++) {
+        const angle = yaw + j * Math.PI * 2 / 3;
+        const distance = r * (1.1 - 0.45 * close);
+        slab(b.x + Math.sin(angle) * distance, b.z + Math.cos(angle) * distance,
+          y1, r * 0.65, r * 0.13, r * (0.25 + 0.55 * close), (1 - t) * 0.85, rim, angle + Math.PI / 2);
+      }
+      break;
+    }
+    case "heal": {
+      // A rising cross identifies a healing cast. Actual restored HP stays in combat feedback.
+      const lift = r * (0.12 + 0.55 * t);
+      const alpha = Math.min(1, t * 7, (1 - t) * 4);
+      bar(b.x, b.z, y1 + lift, r * 1.2, r * 0.27, alpha, "#4ade80", 0, r * 0.12);
+      bar(b.x, b.z, y1 + lift, r * 1.2, r * 0.27, alpha, "#4ade80", Math.PI / 2, r * 0.12);
+      if (ult) emit(0, b.x, y1, b.z, r * (1 + t), r * (1 + t), 1, alpha * 0.6, rim);
+      break;
+    }
     case "strip": {
       // 施放：地面長條從施放者往目標鋪過去；兩側細導線
       const reach = Math.min(1, t / 0.45) * len;
@@ -224,7 +247,8 @@ export function emitGroundArchetype(e, slot, arche, emit) {
       for (let j = 0; j < 4; j++) {
         const f = Math.max(0, u - j * 0.06) * len;
         const [x, z] = at(f, 0);
-        if (t < 0.62) emit(2, x, o.y + 0.55, z, 0.14 - j * 0.025, 0.14 - j * 0.025, 0.3, (1 - j * 0.22) * 0.8, j ? c : "#ffffff", yaw, 1.57, 0);
+        const width = r * (0.18 - j * 0.035);
+        if (t < 0.62) emit(2, x, o.y + 0.55, z, width, width, r * 0.45, (1 - j * 0.22) * 0.8, j ? c : "#ffffff", yaw, 0, 0);
       }
       if (hit > 0) for (let j = 0; j < 4; j++) bar(b.x, b.z, y1 + 0.3, r * (0.5 + hitK * 0.6), 0.09, hit * 0.85, j % 2 ? c : "#ffffff", yaw + j * 0.785, 0.05);
       break;

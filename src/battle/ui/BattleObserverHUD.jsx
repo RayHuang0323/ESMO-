@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Crown, Flag, Swords } from 'lucide-react';
 import { useGameStore } from '../../useGameStore.js';
 import { useCameraStore } from '../cameraStore.js';
 import { useBattleStore } from '../battleStore.js';
@@ -41,6 +42,51 @@ const gold = v => Number.isFinite(v) ? `$${(v / 10000).toFixed(1)}萬` : '—';
 const ITEMS_HINT_KEY = 'esmo.ui.itemsChipHintSeen.v1';
 const readHintSeen = () => { try { return window.localStorage.getItem(ITEMS_HINT_KEY) === '1'; } catch { return false; } };
 const writeHintSeen = () => { try { window.localStorage.setItem(ITEMS_HINT_KEY, '1'); } catch { /* 便利狀態，寫不進去就下次再提示 */ } };
+
+const broadcastLabels = {
+  KILL: '擊殺', FIRST_BLOOD: '首殺', MULTI_KILL: '連殺', ACE: '團滅',
+  BARON_SLAIN: '拿下巴龍', DRAGON_SLAIN: '拿下巨龍', TOWER_DESTROYED: '摧毀防禦塔',
+};
+const streakLabels = { 2: '雙殺', 3: '三殺', 4: '四殺', 5: '五殺' };
+
+function BroadcastFeed({ events, ts, roster, compact, top, children }) {
+  const rows = [];
+  for (const event of events) {
+    if (!broadcastLabels[event.type] || event.t > ts || ts - event.t >= 12) continue;
+    const previous = rows.at(-1);
+    if (event.type === 'MULTI_KILL' && previous?.type === 'KILL' && previous.t === event.t
+        && previous.data?.killer === event.data?.killer) {
+      rows.pop();
+      rows.push({ ...event, data: { ...previous.data, ...event.data } });
+    } else rows.push(event);
+  }
+  return <div className="observer-killfeed" aria-live="polite" style={top == null ? undefined : { top }}>
+    {rows.slice(compact ? -2 : -3).map(event => {
+      const { killer, victim, streak, isNexus } = event.data ?? {};
+      const actor = roster?.[killer], target = roster?.[victim];
+      const label = streakLabels[streak] ?? (isNexus ? '摧毀主堡' : broadcastLabels[event.type]);
+      const side = event.side === 'blue' ? '藍方' : event.side === 'red' ? '紅方' : '';
+      const Mark = event.type === 'ACE' || event.type === 'MULTI_KILL' ? Crown : killer ? Swords : Flag;
+      return <div key={event.id} className={`observer-kill ${event.side}`} data-broadcast={event.type}>
+        {actor?.heroId ? <HeroPortrait heroId={actor.heroId} size={26} radius={3} alt="" /> : <Mark size={19} aria-hidden />}
+        <span><small>{actor?.player ? [side, label].filter(Boolean).join(' · ') : side}</small><strong>{actor?.player ?? label}{target?.player ? ` › ${target.player}` : ''}</strong></span>
+        {target?.heroId && <HeroPortrait heroId={target.heroId} size={22} radius={3} alt="" />}
+      </div>;
+    })}
+    {children}
+  </div>;
+}
+
+function SeatHealth({ hero }) {
+  const hp = hero.dead ? 0 : pct(hero.hp);
+  const shield = hero.dead ? 0 : hero.statusEffects?.find(e => e.id === 'shield' && (e.remaining ?? 1) > 0)?.amount ?? 0;
+  const protectedWidth = hero.mhp > 0 ? Math.min(100, shield / hero.mhp * 100) : 0;
+  const label = `生命 ${hp}%${shield > 0 ? `，護盾 ${Math.round(shield)}` : ''}`;
+  return <span className="observer-hp" role="img" aria-label={label} title={label}>
+    <i style={{ width: `${hp}%` }} />
+    {protectedWidth > 0 && <s style={{ left: `${Math.min(hp, 100 - protectedWidth)}%`, width: `${protectedWidth}%` }} />}
+  </span>;
+}
 
 export function ObserverPanel({ snapshot, roster = {}, replay = false, events = [] }) {
   const mobile = useIsMobile();
@@ -126,7 +172,7 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
           {rv && <i className="observer-revive-mark" data-testid="observer-revive-mark" data-revive-at={rv.at} data-revive-source={rv.sourceId}
             title={`被 ${roster?.[rv.sourceId]?.player ?? rv.sourceId} 復活`}>復活</i>}</span>
         {!hi ? <span className="observer-seat-info"><strong>{name}</strong>
-          <span className="observer-hp"><i style={{ width: `${x.dead ? 0 : pct(x.hp)}%` }} /></span>
+          <SeatHealth hero={x} />
           <span>{x.k ?? '—'} / {x.d ?? '—'} / {x.a ?? '—'} <em>{x.dead ? '陣亡' : x.state}</em></span>
           {!!x.buffs?.length && <span className="observer-buffs">{x.buffs.map(b => <em key={b.id}>{({red:'紅',blue:'藍',dragon:'龍',baron:'巴龍'})[b.id] ?? '增益'}{b.id === 'dragon' ? `×${b.stacks}` : `${Math.ceil(b.remaining ?? 0)}s`}</em>)}</span>}
         </span>
@@ -136,7 +182,7 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
         </span>
         : <span className="observer-seat-info">
           <span className="observer-seat-head"><strong>{name}</strong><SeatItemPips hud={hi} /></span>
-          <span className="observer-hp"><i style={{ width: `${x.dead ? 0 : pct(x.hp)}%` }} /></span>
+          <SeatHealth hero={x} />
           <span className="observer-seat-line"><span>{x.k ?? '—'} / {x.d ?? '—'} / {x.a ?? '—'}</span><em>{x.dead ? '陣亡' : x.state}</em><GoldChip amount={hi.unspent} size="xs" /></span>
           {!!x.buffs?.length && <span className="observer-buffs">{x.buffs.map(b => <em key={b.id}>{({red:'紅',blue:'藍',dragon:'龍',baron:'巴龍'})[b.id] ?? '增益'}{b.id === 'dragon' ? `×${b.stacks}` : `${Math.ceil(b.remaining ?? 0)}s`}</em>)}</span>}
         </span>}
@@ -246,11 +292,8 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
     {hudItems && <BattlePurchaseToasts snapshot={snapshot} roster={roster} />}
     {/*  手機：擊殺提示放在右側控制鈕欄（倍率／快速完成／⚙，約 100px 高）下方，跟著安全區走，
          不再寫死 top:180（5v5 戰況列加入後會壓到 ⚙）。 */}
-    <div className="observer-killfeed" aria-live="polite" style={mobile && !replay ? { top: hudSafeTop(hudMode, true) + 104 } : undefined}>{events.filter(e => ['KILL','FIRST_BLOOD','MULTI_KILL','ACE'].includes(e.type) && snapshot.ts - e.t < 12).slice(-3).map(e => <div key={e.id} className={`observer-kill ${e.side}`}>
-      {e.data?.killer && <HeroPortrait heroId={roster?.[e.data.killer]?.heroId} size={28} radius={2} alt="" />}
-      <span>{e.type === 'FIRST_BLOOD' ? '首殺' : e.type === 'ACE' ? '團滅' : e.type === 'MULTI_KILL' ? '連殺' : '擊殺'}<strong>{roster?.[e.data?.killer]?.player ?? e.text}</strong></span>
-      {e.data?.victim && <HeroPortrait heroId={roster?.[e.data.victim]?.heroId} size={28} radius={2} alt={roster?.[e.data.victim]?.player ?? e.data.victim} />}
-    </div>)}
+    <BroadcastFeed events={events} ts={snapshot.ts} roster={roster} compact={mobile}
+      top={mobile && !replay ? hudSafeTop(hudMode, true) + 104 : undefined}>
       {/* TD-88：復活事件提示（真實事件；瞬間復活沒有陣亡畫面時，玩家仍看得到隊友被救回） */}
       {reviveMarks.slice(-2).map(m => { const side = players.find(x => x.id === m.targetId)?.side ?? '';
         return <div key={m.key} className={`observer-kill observer-revive ${side}`} data-testid="observer-revive-toast"
@@ -259,7 +302,7 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
           <span>復活<strong>{roster?.[m.sourceId]?.player ?? m.sourceId} → {roster?.[m.targetId]?.player ?? m.targetId}</strong></span>
           <HeroPortrait heroId={roster?.[m.targetId]?.heroId} size={28} radius={2} alt={roster?.[m.targetId]?.player ?? m.targetId} />
         </div>; })}
-    </div>
+    </BroadcastFeed>
     {detail && !replay && <BattleHeroSheet key={`${p.id}-${detail === 'items' ? 'items' : 'battle'}`} heroId={r.heroId} heroName={hero.zh ?? r.hero} playerName={r.player}
       playerId={p.id} side={p.side} spells={r.spells} lane={r.lane} onClose={() => setDetail(false)}
       initialTab={detail === 'items' && hudItems ? 'items' : 'battle'} />}

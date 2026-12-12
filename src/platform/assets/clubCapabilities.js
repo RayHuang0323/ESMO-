@@ -24,6 +24,7 @@
 //  純函式：不 import React / zustand / localStorage / 亂數 / 時鐘。
 // ============================================================================
 import { assetById } from "./assetCatalog.js";
+import { teamDevelopmentEffects } from "../development/teamDevelopment.js";
 
 export const CLUB_CAPABILITY_VERSION = "ClubCapabilities.v1";
 
@@ -127,8 +128,8 @@ export function developmentCapabilitiesOf(developmentEffects) {
  * @returns {{total: object, sources: {teamDevelopment: object, coach: object}}}
  *   `total` 是套用過 policy 與 cap 的合併值；`sources` 是**合併前**的兩份原始值。
  */
-export function clubCapabilitiesOf({ developmentEffects = null, clubAssets = null } = {}) {
-  const teamDevelopment = developmentCapabilitiesOf(developmentEffects);
+export function clubCapabilitiesOf({ developmentEffects, teamDevelopment: tree, clubAssets = null } = {}) {
+  const teamDevelopment = developmentCapabilitiesOf(developmentEffects ?? teamDevelopmentEffects(tree));
   const coach = coachCapabilitiesOf(clubAssets);
   return {
     schema: CLUB_CAPABILITY_VERSION,

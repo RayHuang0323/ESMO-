@@ -1,0 +1,29 @@
+name: Public source admission
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-public-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PR_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+      PR_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Confirm the approved repository owns the PR branch
+        run: test "$GITHUB_REPOSITORY" = 'RayHuang0323/ESMO-' && test "$PR_REPOSITORY" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify public source admission
+        run: |
+          python3 tools/pages-release/verify.py --head "$PR_SHA"
+          python3 tools/pages-release/check_channel.py

@@ -179,7 +179,7 @@ function Minimap({ mobile = false }) {
 
 const fmtClock = (sec) => { const t = Math.max(0, Math.floor(Number(sec) || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
 
-export default function GameView({ roster = ROSTER, onContinue = null, autoStart = false, draft = null, tactic = null, displayTactic = null, tacticPlanBinding = null, buildStrategy = null, talentSelections = null }) {
+export default function GameView({ roster = ROSTER, onContinue = null, autoStart = false, draft = null, tactic = null, displayTactic = null, tacticPlanBinding = null, buildStrategy = null, talentSelections = null, initialQuality = null }) {
   // Sprint19【C】：draft（Ban/Pick 結果）仍僅作 Presentation 傳遞。
   // Sprint24【D 升級】：tactic = MobaTacticConfig.v1 → start({tactic}) → engine.configureMatch
   //   （行為權重層；戰術現在「真的」進 LogicEngine，證據寫入 BattleResult.tacticExecution）。
@@ -255,7 +255,7 @@ export default function GameView({ roster = ROSTER, onContinue = null, autoStart
   const camMode = useCameraStore((s) => s.mode);
   const directorOn = camMode !== "free";
   // S29：畫質——首次依裝置自動判斷，玩家手動選擇後存 localStorage 並優先
-  const [qualityId, setQualityId] = useState(() => loadQuality());
+  const [qualityId, setQualityId] = useState(() => initialQuality ?? loadQuality());
   const pickQuality = (id) => { setQualityId(id); saveQuality(id); if (isMobile) setShowCtl(false); };
   const hud = useGameStore((s) => s.hud);
   // S29B2：手機控制鈕收納（⚙ 展開）；地圖不被常駐按鈕群遮擋
@@ -278,11 +278,17 @@ export default function GameView({ roster = ROSTER, onContinue = null, autoStart
   return (
     <div className={`battle-stage ${isMobile ? 'mobile' : 'desktop'}`} style={{ ...observerTokens, position: "relative", width: "100%", height: "100%", background: "#0d1420", borderRadius: 6, overflow: "hidden", fontFamily: "system-ui,-apple-system,sans-serif" }}>
       {/* 3D：對局進行中相機由 cameraStore 管理（director/objectiveFocus/heroFocus/free）*/}
-      <MobaRuntimeView3D quality={qualityId} roster={liveRoster} compactLabels={isMobile} playbackRate={rate} fogSide="blue" renderPaused={!!resumeProgress} />
+      <MobaRuntimeView3D quality={qualityId} roster={liveRoster} compactLabels={isMobile} playbackRate={rate} fogSide="blue" renderPaused={!!resumeProgress || fastForwarding} />
       {/* Battle Presentation Layer：HUD / Timeline / 浮動大字 / TAB 記分板 / 終局畫面 */}
-      <BattlePresentationLayer roster={liveRoster} draft={draft} tactic={displayTactic ?? tactic} onContinue={onContinue}
+      <BattlePresentationLayer skipSpectating={fastForwarding} roster={liveRoster} draft={draft} tactic={displayTactic ?? tactic} onContinue={onContinue}
         blueName={teamName} redName={oppName} />
 
+      {fastForwarding && !hud.over && (
+        <div className="battle-skip-status" data-testid="moba-skip-progress">
+          <strong role="status">正在完成剩餘比賽</strong>
+          <span>比賽時間 {fmtClock(hud.ts)} · 結束後自動開啟戰報</span>
+        </div>
+      )}
       {/* Start / Stop / 鏡頭切換 */}
       {/* 返回進行中的比賽：引擎在背景分塊追上保存時間 ⇒ 顯示進度，而不是整個畫面凍住 */}
       {resumeProgress && (
@@ -315,10 +321,9 @@ export default function GameView({ roster = ROSTER, onContinue = null, autoStart
                 請放棄本場，之後可以重新配對。如果這是賽程比賽，放棄後請到賽事頁重新出賽，或按「棄權」結束這一場，日程才能繼續推進。
               </div>
             )}
-            <div style={{ fontSize: 11, lineHeight: 1.5, color: "#94a3b8", marginBottom: 6 }}>若一再發生，請回報下方代碼。</div>
-            <div data-testid="battle-assembly-error-codes" style={{ fontSize: 11, fontFamily: "ui-monospace,monospace", color: "#fca5a5", wordBreak: "break-all", marginBottom: 12 }}>
+            {isDebugMode() && <div data-testid="battle-assembly-error-codes" style={{ fontSize: 11, fontFamily: "ui-monospace,monospace", color: "#fca5a5", wordBreak: "break-all", marginBottom: 12 }}>
               {(assemblyError.errors ?? []).slice(0, 4).map((e) => `${e.code}@${e.field}`).join("、") || assemblyError.stage}
-            </div>
+            </div>}
             {launch?.sessionId && (
               <button data-testid="battle-assembly-error-abandon" onClick={abandonRejectedMatch}
                 style={{ minHeight: 42, width: "100%", marginBottom: 8, background: "linear-gradient(135deg,#ef4444,#b91c1c)", border: "none", borderRadius: 8, color: "#fff", fontSize: 13, fontWeight: 900, cursor: "pointer" }}>
@@ -412,7 +417,7 @@ export default function GameView({ roster = ROSTER, onContinue = null, autoStart
         {/* R63：正式玩家流程也能快速完成；debug 仍沿用上面的歷史驗收入口。 */}
         {playing && !isDebugMode() && featureEnabled("devFastForward") && (
           <MatchSpeedControls rates={rates} rate={rate} onRate={setRate} onQuickFinish={fastForward}
-            quickFinishPending={fastForwarding} compact={isMobile} />
+            skipSpectating disabled={!!resumeProgress} quickFinishPending={fastForwarding} compact={isMobile} />
         )}
         {/* S29B2：控制鈕收納——手機收進 ⚙ 面板（不常駐佔畫面）；桌機維持常駐 */}
         {isMobile && (
@@ -442,7 +447,7 @@ export default function GameView({ roster = ROSTER, onContinue = null, autoStart
         </div>
       )}
       {/* 掛載信標：看得到這個 tag = 渲染的是主幹 GameView（非 Legacy App.jsx）*/}
-      <Minimap mobile={isMobile} />
+      {!fastForwarding && <Minimap mobile={isMobile} />}
     </div>
   );
 }

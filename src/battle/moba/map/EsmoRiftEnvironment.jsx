@@ -4,11 +4,12 @@ import { WORLD_SCALE } from '../../../gameData.js';
 import { armRiftGate, getRiftMapSnapshot, preloadRiftAsset, subscribeRiftAsset } from './riftAsset.js';
 import { beginMapFrameTally, noteMapFrame } from './riftMapGate.js';
 import { diagnosticsEnabled } from '../render/runtimeDiagnostics.js';
+import { buildRiftGroundSampler } from './runtimeGround.js';
 
 // Normal path: Loading waited for the Rift (riftAsset.js), so the first battle
 // frame already draws it. The blockout fallback only appears when the asset
 // failed or the wait timed out; while still inside the wait nothing is drawn.
-function RiftAsset({ gltf, quality }) {
+function RiftAsset({ gltf, quality, groundRef }) {
   const environment = useMemo(() => {
     const copy = gltf.scene.clone(true);
     copy.traverse(o => {
@@ -20,6 +21,12 @@ function RiftAsset({ gltf, quality }) {
     });
     return copy;
   }, [gltf, quality]);
+  useLayoutEffect(() => {
+    if (!groundRef) return undefined;
+    const sample = buildRiftGroundSampler(gltf.scene);
+    groundRef.current = sample;
+    return () => { if (groundRef.current === sample) groundRef.current = null; };
+  }, [gltf, groundRef]);
   return <primitive object={environment} scale={WORLD_SCALE} dispose={null} />;
 }
 class AssetBoundary extends React.Component {
@@ -34,7 +41,7 @@ function MapFrameProbe({ mode, reason = null, owner }) {
   useFrame(() => noteMapFrame(mode, reason, performance.now(), owner));
   return null;
 }
-export default function EsmoRiftEnvironment({ quality, fallback }) {
+export default function EsmoRiftEnvironment({ quality, fallback, groundRef }) {
   const { decision, gltf } = useSyncExternalStore(subscribeRiftAsset, getRiftMapSnapshot, getRiftMapSnapshot);
   const probe = useMemo(() => diagnosticsEnabled(), []);
   const owner = useMemo(() => ({}), []);
@@ -47,7 +54,7 @@ export default function EsmoRiftEnvironment({ quality, fallback }) {
   }, [probe, owner]);
   if (decision.mode === 'rift') {
     return <AssetBoundary fallback={<>{fallback}{probe && <MapFrameProbe mode="blockout" reason="error" owner={owner} />}</>}>
-      <RiftAsset gltf={gltf} quality={quality} />
+      <RiftAsset gltf={gltf} quality={quality} groundRef={groundRef} />
       {probe && <MapFrameProbe mode="rift" owner={owner} />}
     </AssetBoundary>;
   }

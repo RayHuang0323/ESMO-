@@ -5,6 +5,7 @@
 //  Legacy 無 mapSelection 的舊場次仍保留原本單圖直選，確保存檔向下相容。
 // ============================================================================
 import React, { useMemo, useState } from "react";
+import { useCsStartingPlayers } from "./useCsStartingPlayers.js";
 import { useProfileStore } from "../../platform/profileStore.js";
 import { CS_MAPS, mapFit } from "../../battle/fps/csPrepData.js";
 import { statZh } from "../../data/playerModel.js";
@@ -21,7 +22,7 @@ function MapChip({ mapKey, maps = CS_MAPS }) {
   return <span style={{ padding: "2px 7px", borderRadius: 6, background: "rgba(255,255,255,0.06)", color: "#d1d5db", fontSize: 8.5, fontWeight: 800 }}>{map?.name ?? mapKey}</span>;
 }
 export default function CsMapSelectScreen({ onNext, onBack }) {
-  const players = useProfileStore((s) => s.players) ?? [];
+  const starters = useCsStartingPlayers();
   const session = useProfileStore((s) => s.matchmaking?.session ?? null);
   const selection = session?.mapSelection ?? null;
   const maps = selection?.competitionPoolId==='original-v1'
@@ -29,7 +30,6 @@ export default function CsMapSelectScreen({ onNext, onBack }) {
   const series = session?.series ?? null;
   const applyVeto = useProfileStore((s) => s.applyCsMapVeto);
   const selectPracticeMap = useProfileStore((s) => s.selectCsPracticeSessionMap);
-  const starters = players.filter((p) => p.status === "主力").slice(0, 5);
   const [legacySelection, setLegacySelection] = useState(null);
   const [error, setError] = useState(null);
   const [prototype, setPrototype] = useState(null);
@@ -87,7 +87,7 @@ export default function CsMapSelectScreen({ onNext, onBack }) {
             : selection?.kind === "practice"
               ? "確認快速練習地圖後部署戰術"
               : official
-                ? "雙方依序 Ban／Pick；每一步都保存於本場 MatchSession"
+                ? "雙方輪流禁用與選擇地圖，離開後可接續目前進度。"
                 : "選擇對戰地圖後部署戰術"}
         </div>
 
@@ -167,7 +167,7 @@ export default function CsMapSelectScreen({ onNext, onBack }) {
                 <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                   <span style={{ fontSize: 9, color: fitC, fontWeight: 700 }}>我方適性 {fit.grade}{fit.score != null ? `（${fit.score}）` : ""}</span>
                   <span style={{ color: GC.gray, fontSize: 8 }}>吃重：{map.favors.map(statZh).join("、")}</span>
-                  <span style={{ marginLeft: "auto", fontSize: 9, color: RISK_C[map.oppRisk] || GC.gray, fontWeight: 700 }}>對手風險 {map.oppRisk}</span>
+                  {session?.origin?.kind !== "fixture" && <span style={{ marginLeft: "auto", fontSize: 9, color: RISK_C[map.oppRisk] || GC.gray, fontWeight: 700 }}>對手風險 {map.oppRisk}</span>}
                 </div>
               </button>
             );

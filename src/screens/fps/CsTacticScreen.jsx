@@ -14,6 +14,7 @@
 import React, { useMemo, useState } from "react";
 import { CS_TEAM_TACTICS, CS_MAPS, csMapByKey, mapFit, FPS_TACTIC_TYPE, TACTIC_TYPE_ZH } from "../../battle/fps/csPrepData.js";
 import { statZh } from "../../data/playerModel.js";
+import { useCsStartingPlayers } from "./useCsStartingPlayers.js";
 import { useProfileStore } from "../../platform/profileStore.js";
 import { CS_SEATS } from "../../platform/contracts/matchSquad.js";
 import { teamDevelopmentEffects } from "../../platform/development/teamDevelopment.js";
@@ -39,7 +40,7 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
   const [postPlantMode, setPostPlantMode] = useState("crossfire");
   const development = useProfileStore((s) => s.teamDevelopment);
   const developmentEffects = teamDevelopmentEffects(development);
-  const players = useProfileStore((s) => s.players) ?? [];
+  const starters = useCsStartingPlayers();
   //  ── Expansion v1 N4：地圖戰術表現 ────────────────────────────────────
   //  ⚠ 讀 Club Mastery 已在累積的計數，不新增事件流、不解鎖任何戰術。
   const clubMastery = useProfileStore((s) => s.clubMastery);
@@ -49,11 +50,7 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
     games: clubMastery?.tacticUsage?.cs?.[t.id] ?? 0,
     intent: clubMastery?.tacticIntent?.cs?.[t.id] ?? 0,
   })), [clubMastery]);
-  const csLineup = useProfileStore((s) => s.csLineup);
-  const starters = useMemo(() => {
-    const byId = new Map(players.map((player) => [player.id, player]));
-    return CS_SEATS.map((seat) => byId.get(csLineup?.[seat])).filter(Boolean);
-  }, [csLineup, players]);
+  const fixture = useProfileStore(s => s.matchmaking?.session?.origin?.kind === "fixture");
   const map = useMemo(() => CS_MAPS.find((item) => item.name === mapName) ?? csMapByKey(mapName), [mapName]);
   const mapFitResult = useMemo(() => mapFit(starters, map), [map, starters]);
   const selectedId = selectedByPhase[activePhase];
@@ -88,7 +85,7 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
           <h2 style={{ color: "white", fontSize: 17, fontWeight: 900, margin: 0 }}>戰術部署</h2>
           {mapName && <span style={{ marginLeft: "auto", background: `${ACC}22`, color: ACC, fontSize: 9, fontWeight: 700, borderRadius: 5, padding: "2px 8px" }}>🗺 {mapName}</span>}
         </div>
-        <div style={{ color: GC.gray, fontSize: 10, marginBottom: 14 }}>四層布局都會進入比賽邏輯：路線、控圖、轉點與安包後站位；開放度只改變可追溯的加權分支。</div>
+        <div style={{ color: GC.gray, fontSize: 10, marginBottom: 14 }}>分別安排開局、中局、後段與安包後的戰術，再決定隊員能多靈活地轉點。</div>
 
         {developmentEffects.unlocks.csTacticInsight && (
           <TacticInsightPanel rows={csTacticRows} color={ACC} testId="cs-tactic-insight"
@@ -97,9 +94,9 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
 
         {developmentEffects.unlocks.csMatchOverview && (
           <MatchOverviewPanel testId="cs-match-overview" color={ACC}
-            note="把已解鎖的資訊整理成一頁；本身不產生新資料。"
+            note="本場地圖、出賽陣容與部署。"
             rows={[
-              { label: "地圖", value: map ? `${map.name} · ${map.type}` : "尚未選定" },
+              { label: "地圖", value: map ? `${map.name} · ${map.type}` : mapName ?? "尚未選定" },
               { label: "地圖風格", value: map?.style ?? "—" },
               { label: "先發適配", value: mapFitResult.score != null ? `${mapFitResult.score}（${mapFitResult.grade}）` : "尚未評估",
                 tone: mapFitResult.score != null && mapFitResult.score >= 60 ? "good" : "warn" },
@@ -116,12 +113,12 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
               <>
                 <div style={{ marginTop: 3 }}>{map.name} · {map.type} · 難度 {map.diff}</div>
                 <div style={{ color: GC.gray }}>地圖風格：{map.style}</div>
-                <div style={{ color: GC.gray }}>對手筆記：{map.oppNote}</div>
+                {!fixture && <div style={{ color: GC.gray }}>對手筆記：{map.oppNote}</div>}
                 <div style={{ color: GC.gray }}>地圖提示：{map.desc}</div>
                 {mapFitResult.score != null && <div style={{ color: "#fff", marginTop: 3 }}>目前先發適配：{mapFitResult.score}（{mapFitResult.grade}）</div>}
               </>
             ) : (
-              <div style={{ color: GC.gray, marginTop: 3 }}>選定地圖後，這裡會顯示既有地圖資料與先發適配。</div>
+              <div style={{ color: GC.gray, marginTop: 3 }}>{mapName ? "這張地圖尚無賽前情報。" : "選定地圖後可查看出賽陣容適配。"}</div>
             )}
           </div>
         )}
@@ -160,7 +157,7 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
 
         {selT && (
           <div style={{ background: GC.card, border: `1px solid ${ACC}44`, borderRadius: 11, padding: "10px 12px", marginBottom: 14 }}>
-            <div style={{ color: ACC, fontSize: 10, fontWeight: 800, marginBottom: 3 }}>{selT.emoji} {selT.name} · {phaseDefs.find((phase) => phase.key === activePhase)?.label} · 引擎執行類型「{TACTIC_TYPE_ZH[FPS_TACTIC_TYPE[selT.id]] ?? "標準"}」</div>
+            <div style={{ color: ACC, fontSize: 10, fontWeight: 800, marginBottom: 3 }}>{selT.emoji} {selT.name} · {phaseDefs.find((phase) => phase.key === activePhase)?.label} · 戰術類型「{TACTIC_TYPE_ZH[FPS_TACTIC_TYPE[selT.id]] ?? "標準"}」</div>
             <div style={{ color: GC.gray, fontSize: 9, lineHeight: 1.5 }}>{selT.detail}</div>
           </div>
         )}
@@ -168,7 +165,7 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
         <div style={{ background: "rgba(255,255,255,0.025)", border: `1px solid ${GC.line}`, borderRadius: 11, padding: "10px 12px", marginBottom: 14 }}>
           <div style={{ color: ACC, fontSize: 10, fontWeight: 800, marginBottom: 7 }}>② 開放式路線規則</div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 5 }}>
-            {[{ key: "structured", label: "固定", desc: "主路線優先" }, { key: "adaptive", label: "自適應", desc: "依局勢加權" }, { key: "open", label: "開放", desc: "多路線轉點" }].map((option) => (
+            {[{ key: "structured", label: "固定", desc: "主路線優先" }, { key: "adaptive", label: "自適應", desc: "依局勢應變" }, { key: "open", label: "開放", desc: "多路線轉點" }].map((option) => (
               <button key={option.key} onClick={() => setOpenness(option.key)} style={{ minWidth: 0, padding: "7px 4px", borderRadius: 8, border: `1px solid ${openness === option.key ? ACC : GC.line}`, background: openness === option.key ? `${ACC}22` : GC.card, color: openness === option.key ? "#fff" : GC.gray, cursor: "pointer" }}>
                 <div style={{ fontSize: 10, fontWeight: 900 }}>{option.label}</div><div style={{ fontSize: 7, marginTop: 2 }}>{option.desc}</div>
               </button>

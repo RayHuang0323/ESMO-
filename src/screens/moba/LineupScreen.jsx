@@ -186,7 +186,7 @@ const Stat = ({ label, val, mono }) => (
   </div>
 );
 
-export default function LineupScreen({ onNext, onBack }) {
+export default function LineupScreen({ onNext, onBack, onCodex }) {
   const progress = useHeroProgressStore((s) => s.progress);
   const storePlayers = useProfileStore((s) => s.players);   // S26：訂閱 store → 升級/改名即時刷新
   const lineup = useProfileStore((s) => s.lineup);          // Milestone E：先發指派（席位 → 選手）
@@ -243,14 +243,14 @@ export default function LineupScreen({ onNext, onBack }) {
     <div style={{ position: "relative", height: "100%", overflow: "hidden" }}>
       <style>{`@keyframes esmoSlideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}`}</style>
       <MatchPrepFrame
-        mode="moba" title="MOBA 賽前配置" subtitle="LINEUP · 五路先發陣容"
+        mode="moba" title="MOBA 賽前配置" subtitle="五路先發陣容"
         icon="🎮" accent={PURP}
         onBack={onBack} onEnterBattle={onNext}
         onAutoFill={() => autoFillLineup("moba")}
         aboveSeats={(
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8, flexWrap: "wrap", gap: 6, minWidth: 0 }}>
             <div style={{ fontWeight: 900, color: GC.blueL, fontSize: 13 }}>{TEAMS.blue.emoji} {TEAMS.blue.name} 先發五人</div>
-            <div style={{ fontSize: 9, color: "#52525b", letterSpacing: "0.1em" }}>點擊查看詳細 · 🔁 換人</div>
+            <button type="button" data-testid="prep-codex" onClick={onCodex} style={{ ...btn(false), padding: "7px 12px", fontSize: 12 }}>英雄圖鑑</button>
           </div>
         )}
         seats={seats}

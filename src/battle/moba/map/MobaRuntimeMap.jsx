@@ -58,7 +58,7 @@ export function useRuntimeMapData(objectiveLayout = null) {
 /**
  * @param quality "high" | "mid" | "low"（沿用 battle/quality 的等級語彙）
  */
-function MobaRuntimeMap({ quality = "high", objectiveLayout = null }) {
+function MobaRuntimeMap({ quality = "high", objectiveLayout = null, groundRef }) {
   //  ⚠ 等級 id 是 low | medium | high（battle/quality.js）；"mid" 是舊寫法，兩個都收。
   const ring = quality === "low" ? "mobile-low"
     : (quality === "mid" || quality === "medium") ? "mobile" : "desktop";
@@ -66,8 +66,8 @@ function MobaRuntimeMap({ quality = "high", objectiveLayout = null }) {
   //  v16：正式 Rift 美術資產的坑色是烘焙的（左上金＝巴龍、右下紫＝巨龍）；本場配置由
   //  ObjectivePitMarkers 疊在坑上標示。程序化退路地形（blockout）直接依配置對調坑色。
   return (
-    <EsmoRiftEnvironment quality={quality} fallback={
-      <MobaMapBlockout show={show} ring={ring} castTowerShadow={quality === "high"} objectiveLayout={objectiveLayout} />
+    <EsmoRiftEnvironment quality={quality} groundRef={groundRef} fallback={
+      <MobaMapBlockout show={show} ring={ring} castTowerShadow={quality === "high"} objectiveLayout={objectiveLayout} groundRef={groundRef} />
     } />
   );
 }

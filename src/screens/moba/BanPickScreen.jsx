@@ -1,23 +1,27 @@
 // ============================================================================
 //  screens/moba/BanPickScreen.jsx — Legacy DraftModule 完整恢復（Sprint18【A】）
 //  Presentation：逐字對齊 Legacy DraftModule（line 7147–7348）——
-//    14 步輪選 SEQ（4 ban → 10 pick 蛇形）、狀態 badge、當前行動條、
-//    禁用區（各2格 32px 灰階）、已選英雄（各5格 40px ARCH_COLOR 邊框）、
+//    一般賽採 20 手禁選，離線挑戰沿用自己的 DraftPolicy。
+//    禁用區（一般賽每隊五格）、已選英雄（各5格 40px ARCH_COLOR 邊框）、
 //    選擇器（定位tab/5列網格/ⓘ鈕）、選角動態 log、✓ 完成 1200ms 後 onComplete。
 //  AI：Legacy analyzeChamp + archCounterScore 逐字移植；ban 60%、pick 50% counter。
 //  Adapter：英雄唯一來源 heroDatabase；onComplete({picks,bans}) 交 AppShell（不建 Store）；
 //    ⓘ 開 HeroCodexDetail。Sprint20：ChampFace 已接回 Legacy HERO_IMG 真實英雄圖
 //    （經 heroDatabase.heroImage()），缺圖才退回程序化色塊。
 // ============================================================================
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo, useReducer } from "react";
 import { useProfileStore } from "../../platform/profileStore.js";
 import { selectOpponentName, selectTeamName } from "../../platform/matchTeamNames.js";
 //  Expansion v1 N3：capstone，只聚合已解鎖資訊，不引入新資料。
 import { MatchOverviewPanel } from "../../ui/DevelopmentInsights.jsx";
 import { seatPlayers as seatPlayersOf, SEAT_CODE } from "../../platform/contracts/matchLineup.js";
-import { heroTags } from "../../data/heroClassification.js";
+import { heroTags, correctedArch } from "../../data/heroClassification.js";
 import { assignDraft, assignmentToHeroIds } from "../../battle/moba/mobaDraftAssignment.js";
 import { buildLoadout, SUMMONER_SPELLS } from "../../battle/moba/mobaHeroLoadout.js";
+import { PRO_DRAFT, TURN_SECONDS, newDraft, applyDraftChoice } from "./proDraft.js";
+import { useIsMobile } from "../../ui/useViewport.js";
+import { isDebugMode } from "../../ui/debugMode.js";
+import "./proDraft.css";
 import { DRAFT_SHAPE } from "../../platform/challenge/draftPolicy.js";
 
 /** assignment → buildLoadout 需要的 `{seat:{heroId}}` 形狀。 */
@@ -187,14 +191,6 @@ export function archCounterScore(a, b) {
   return score;
 }
 
-// Legacy SEQ：14 步輪選（4 ban → 10 pick 蛇形）
-const SEQ = [
-  { team: "blue", act: "ban" }, { team: "red", act: "ban" }, { team: "blue", act: "ban" }, { team: "red", act: "ban" },
-  { team: "blue", act: "pick" }, { team: "red", act: "pick" }, { team: "red", act: "pick" }, { team: "blue", act: "pick" },
-  { team: "blue", act: "pick" }, { team: "red", act: "pick" }, { team: "red", act: "pick" }, { team: "blue", act: "pick" },
-  { team: "blue", act: "pick" }, { team: "red", act: "pick" },
-];
-
 // ════ ChampFace — Legacy HERO_IMG 英雄圖（Sprint20 B 接回）════
 //  圖片一律經 heroDatabase.heroImage()（HeroPortrait 內部呼叫）；
 //  缺圖 / 載入失敗 → 退回 Sprint18 的程序化色塊頭像（不得破圖）。
@@ -213,7 +209,7 @@ export function ChampFace({ champ, size = 44 }) {
 }
 
 //  ── Slice 6：挑戰用的決定性選角序列 ──────────────────────────────────────
-//  ⚠ 形狀與一般 MOBA **不同**（一般是 4 ban + 10 pick 雙方輪選；挑戰是每方
+//  ⚠ 形狀與一般 MOBA **不同**（一般是 10 ban + 10 pick 雙方輪選；挑戰是每方
 //    3 ban + 5 pick），而且挑戰只走**我方這一半**：對手不在線，他的回應由
 //    快照裡凍結的 DraftPolicy 在建立場次時一次解出來。所以這裡沒有紅方步驟，
 //    也**完全不呼叫 `aiPick`** —— 那支是 Legacy AI，含 6 處 Math.random()，
@@ -231,7 +227,7 @@ const CHALLENGE_SEQ = [
  *     · `onAction` —— 玩家的一手，交給 Store 判合法性並落盤
  *     · `onConfirm`—— 送出，由 Store 走 canonical resolver 產生唯一的 DraftResult
  */
-export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, challengeDraft = null }) {
+export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = false, onComplete, challengeDraft = null }) {
   //  ── Milestone I：選手／英雄／五路的自動分配 ─────────────────────────────
   //    舊版是「picks[i] → 席位 b(i+1)」的順序硬對位：選到兩隻中路照樣塞，
   //    玩家看不出衝突。現在改用可解釋評分 + 窮舉最佳解（5! = 120 種，決定性）。
@@ -246,11 +242,14 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
   const oppName = useProfileStore(selectOpponentName);
   const teamName = useProfileStore(selectTeamName);
   const sideLabel = (side) => (side === "blue" ? (teamName ?? "我方") : (oppName ?? "對手"));
-  const [step, setStep] = useState(0);
-  const [bans, setBans] = useState({ blue: [], red: [] });
-  const [picks, setPicks] = useState({ blue: [], red: [] });
-  const [log, setLog] = useState([]);
-  const [showPicker, setShowPicker] = useState(false);
+  const [{ step, bans, picks, history }, dispatch] = useReducer(applyDraftChoice, undefined, newDraft);
+  const [challengeLog, setLog] = useState([]);
+  const log = challengeDraft ? challengeLog : history.slice().reverse().map(({ team, act, hero }) =>
+    `${sideLabel(team)} ${act === "ban" ? "禁用" : "選擇"} ${hero.zh}`);
+  const mobile = useIsMobile();
+  const [quickMode, setQuickMode] = useState(false);
+  const [clock, setClock] = useState(TURN_SECONDS);
+  const [lane, setLane] = useState("");
   const [pickFilter, setPickFilter] = useState("全部");
   //  Hotfix2：關鍵字搜尋。英雄池 100 隻 ＝ 20 列，只靠定位頁籤最少也還有 3–4 列；
   //    想拿特定一隻仍得一路滑。搜尋是把「找特定英雄」從捲動問題變成輸入問題。
@@ -261,7 +260,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
   const [planOpen, setPlanOpen] = useState(false);
   //  Hotfix2：英雄格捲到底了沒（決定要不要畫底部漸層提示）。純呈現狀態。
   const [gridAtEnd, setGridAtEnd] = useState(true);
-  const usedRef = useRef(new Set());
+  const used = useMemo(() => new Set(history.map(({ hero }) => hero.id)), [history]);
   const gridRef = useRef(null);
   //  Hotfix2：分辨「點選」與「滑動」。手指在英雄卡上往下滑要捲動，不可以選到英雄。
   //    瀏覽器在捲動後本來就會抑制 click，但那是各家實作；這裡自己記一份手勢狀態，
@@ -277,7 +276,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
   //    `challengerActions` 畫出來，並把玩家的下一手送回去；合法性由 Store 判。
   //    這樣 reload 之後接得回同一手，也不會出現「畫面一份、Store 一份」。
   const cdView = challengeDraft?.view ?? null;
-  const SEQ_ACTIVE = challengeDraft ? CHALLENGE_SEQ : SEQ;
+  const SEQ_ACTIVE = challengeDraft ? CHALLENGE_SEQ : PRO_DRAFT;
   const cdHeroes = (ids) => (ids ?? []).map((id) => CHAMPIONS_100.find((c) => c.id === id)).filter(Boolean);
   const effBans = challengeDraft ? { blue: cdHeroes(cdView?.bans), red: [] } : bans;
   const effPicks = challengeDraft ? { blue: cdHeroes(cdView?.picks), red: [] } : picks;
@@ -350,12 +349,13 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
   //    與 `createDraftResult` 的 `used` 規則同一套。畫面自己算一套遲早分歧。
   const pool = challengeDraft
     ? CHAMPIONS_100.filter((c) => (cdView?.available ?? []).includes(c.id))
-    : CHAMPIONS_100.filter((c) => !usedRef.current.has(c.id));
+    : CHAMPIONS_100.filter((c) => !used.has(c.id));
   //  Hotfix2：畫面上實際列出的英雄 ＝ 定位頁籤 ∩ 關鍵字。
   //    關鍵字比對中文名、英文名、id、稱號與預設路線——玩家記得哪個就打哪個。
   const query = pickQuery.trim().toLowerCase();
   const shownPool = pool.filter((c) =>
-    (pickFilter === "全部" || c.arch === pickFilter)
+    (pickFilter === "全部" || heroTags(c).includes(pickFilter))
+    && (!lane || c.lane === lane)
     && (!query
       || c.zh.includes(query)
       || (c.en ?? "").toLowerCase().includes(query)
@@ -408,7 +408,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
     const el = gridRef.current;
     if (el) el.scrollTop = 0;
     syncGridEdge();
-  }, [pickFilter, pickQuery, step, showPicker]);
+  }, [pickFilter, pickQuery, lane, effStep]);
 
   const playerChoose = (champ) => {
     if (!isMyTurn) return;
@@ -420,16 +420,13 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
       setLog((l) => [`🔵 你 ${cur.act === "ban" ? "禁用" : "選擇"} ${champ.zh}`, ...l].slice(0, 8));
       return;
     }
-    usedRef.current.add(champ.id);
-    if (cur.act === "ban") { setBans((b) => ({ ...b, blue: [...b.blue, champ] })); setLog((l) => [`🔵 你 禁用 ${champ.zh}`, ...l].slice(0, 8)); }
-    else { setPicks((p) => ({ ...p, blue: [...p.blue, champ] })); setLog((l) => [`🔵 你 選擇 ${champ.zh}（${champ.arch}）`, ...l].slice(0, 8)); }
-    setShowPicker(false);
-    setStep((s) => s + 1);
+    dispatch({ step, team: cur.team, act: cur.act, heroId: champ.id });
   };
 
   //  Milestone I：把分配結果與召喚師技能一併往下傳（純附加欄位；
   //    下游沒有讀 assignment 的舊路徑仍可用 picks 的順序對位）。
   const confirmDraft = () => {
+    if (!done) return;
     if (challengeDraft) {
       //  ⚠ 畫面**不產生** DraftResult。只說「我選完了」，
       //    唯一那一份由 Store 的 `createDraftResult` 算一次然後凍結。
@@ -445,31 +442,36 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
     if (onNext) onNext(payload);
   };
 
+  // 計時與輸入共用同一手的序號。手動操作與逾時同時送出時，只會接受一手。
+  const timeRef = useRef({ step: -1, ms: 0 });
   useEffect(() => {
-    //  J-close：選角完成後**不再自動跳頁**。舊版是 1.2 秒的 setTimeout，
-    //    最終分路結果只閃現不到一秒就換到戰術頁（Ray 的原話）。
-    //    現在停在這裡，由玩家自己按「確認出戰配置」——要看多久看多久。
-    if (done) return;
-    //  ⚠ 挑戰模式不跑 Legacy AI。對手離線，他的回應在建立場次時由
-    //    凍結的 DraftPolicy 一次解出；這裡動一次就等於第二套 draft 邏輯。
-    if (challengeDraft) { setShowPicker(true); return; }
-    if (isMyTurn) { setShowPicker(true); return; }
-    const t = setTimeout(() => {
-      const champ = aiPick(cur.team, cur.act);
-      if (!champ) { setStep((s) => s + 1); return; }
-      usedRef.current.add(champ.id);
-      //  Hotfix2：對手選角的播報原本會附「（克制你的 XXX）」。那是 Ban/Pick 裡
-      //    另一處克制關係顯示，本輪一併移除；AI 的選角行為（aiPick）一行未動，
-      //    這裡也沒有動到任何隨機抽樣，所以同 seed 的選角結果不變。
-      //  Q3.5-fix：播報要指名對手。本 effect 的 deps 只有 [step]，所以**不能**
-      //    用外層閉包的 oppName（會是舊值）——這裡當場向 Store 讀一次。
-      const opp = selectOpponentName(useProfileStore.getState()) ?? "對手";
-      if (cur.act === "ban") { setBans((b) => ({ ...b, red: [...b.red, champ] })); setLog((l) => [`🔴 ${opp} 禁用 ${champ.zh}`, ...l].slice(0, 8)); }
-      else { setPicks((p) => ({ ...p, red: [...p.red, champ] })); setLog((l) => [`🔴 ${opp} 選擇 ${champ.zh}`, ...l].slice(0, 8)); }
-      setStep((s) => s + 1);
-    }, 700);
-    return () => clearTimeout(t);
-  }, [step]);
+    if (!cur || challengeDraft) return;
+    if (timeRef.current.step !== step) {
+      timeRef.current = { step, ms: TURN_SECONDS * 1000 };
+      setClock(TURN_SECONDS);
+    }
+    if (codexOpen || detailId) return;
+    const choose = () => {
+      const hero = isMyTurn ? pool[0] : aiPick(cur.team, cur.act);
+      if (hero) dispatch({ step, team: cur.team, act: cur.act, heroId: hero.id });
+    };
+    if (!isMyTurn) {
+      const timer = setTimeout(choose, quickMode ? 0 : 1100);
+      return () => clearTimeout(timer);
+    }
+    if (quickMode) return;
+    const deadline = Date.now() + timeRef.current.ms;
+    const timer = setInterval(() => {
+      const ms = Math.max(0, deadline - Date.now());
+      setClock(Math.ceil(ms / 1000));
+      if (!ms) { clearInterval(timer); choose(); }
+    }, 200);
+    return () => {
+      clearInterval(timer);
+      timeRef.current.ms = Math.max(0, deadline - Date.now());
+    };
+    // pool、cur 與對手已選陣容只會隨手數改變，搜尋與篩選不會重啟時鐘。
+  }, [step, challengeDraft, codexOpen, detailId, quickMode]);
 
   return (
     /*  ── Hotfix2：整頁改成「固定框 ＋ 一個捲動區」 ────────────────────────────
@@ -492,11 +494,13 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
       display: "flex", flexDirection: "column", overflow: "hidden",
     }}>
       <div style={{
-        maxWidth: 460, width: "100%", margin: "0 auto", flex: 1, minHeight: 0, boxSizing: "border-box",
+        maxWidth: 1140, width: "100%", margin: "0 auto", flex: 1, minHeight: 0, boxSizing: "border-box",
         display: "flex", flexDirection: "column",
         //  最後一列不能被 home indicator／瀏覽器工具列蓋住 ⇒ 底部留安全區。
         padding: "12px 12px calc(env(safe-area-inset-bottom, 0px) + 10px)",
       }}>
+        <div className={mobile ? "draft-workspace draft-narrow" : "draft-workspace draft-wide"}>
+        <section className="draft-status" aria-label="禁選狀態">
         <div style={{ flexShrink: 0, display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
             {onBack && <button onClick={onBack} style={{ background: "none", border: "none", color: GC2.gray, fontSize: 14, cursor: "pointer", padding: 0, flexShrink: 0 }}>←</button>}
@@ -518,7 +522,14 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
           </div>
         </div>
 
-        {cur && <div style={{ flexShrink: 0, background: GC2.card, borderRadius: 10, padding: "10px 14px", marginBottom: 12, borderLeft: `3px solid ${cur.team === "blue" ? GC2.blue : GC2.red}` }}><span style={{ color: cur.team === "blue" ? GC2.blue : GC2.red, fontSize: 12, fontWeight: 700 }}>{cur.team === "blue" ? `🔵 ${sideLabel("blue")}` : `🔴 ${sideLabel("red")}`}</span><span style={{ color: "white", fontSize: 11, marginLeft: 8 }}>{cur.act === "ban" ? "禁用英雄" : "選擇英雄"}{isMyTurn ? " — 點下方選擇" : ""}</span></div>}
+        {cur && <div className="draft-turn" style={{ "--draft-accent": cur.team === "blue" ? GC2.blue : GC2.red }} data-testid="draft-turn" data-step={effStep} data-team={cur.team} data-act={cur.act}>
+          <div><strong>{cur.phase ?? (cur.act === "ban" ? "禁用英雄" : "選擇英雄")}</strong>
+            <span>{sideLabel(cur.team)} · 第 {effStep + 1}／{SEQ_ACTIVE.length} 手</span></div>
+          {!challengeDraft && <div>
+            <b role="timer">{isMyTurn ? (quickMode ? "不限時" : `${clock} 秒`) : "對手思考中"}</b>
+            {isDebugMode() && <label><input type="checkbox" checked={quickMode} onChange={(e) => setQuickMode(e.target.checked)} />快速模式</label>}
+          </div>}
+        </div>}
 
         {/*  ── Hotfix1：禁用與已選英雄合併成一個精簡區塊 ────────────────────
             原本是兩個獨立段落（各有標題列與雙欄小標），加上警告清單約 260px。
@@ -573,11 +584,11 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
                 ))}
               </div>
               {/*  禁用縮到同一列的最右側（原本自成一段，含標題共約 90px）。 */}
-              <div style={{ display: "flex", gap: 2, flexShrink: 0, paddingLeft: 4, borderLeft: "1px solid rgba(255,255,255,0.07)" }} title="禁用">
+              <div className="draft-bans" style={{ display: "flex", gap: 2, flexShrink: 0, paddingLeft: 4, borderLeft: "1px solid rgba(255,255,255,0.07)" }} title="禁用">
                 {effBans[t].map((c) => (
                   <div key={c.id} style={{ width: 20, height: 20, borderRadius: 5, overflow: "hidden", opacity: 0.42, filter: "grayscale(1)" }}><ChampFace champ={c} size={20} /></div>
                 ))}
-                {Array.from({ length: (challengeDraft ? DRAFT_SHAPE.bansPerSide : 2) - effBans[t].length }).map((_, i) => (
+                {Array.from({ length: (challengeDraft ? DRAFT_SHAPE.bansPerSide : 5) - effBans[t].length }).map((_, i) => (
                   <div key={i} style={{ width: 20, height: 20, borderRadius: 5, background: "rgba(255,255,255,0.035)", border: "1px dashed rgba(255,255,255,0.10)" }} />
                 ))}
               </div>
@@ -597,7 +608,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
 
         {developmentEffects.unlocks.mobaMatchOverview && (
           <MatchOverviewPanel testId="moba-match-overview"
-            note="把已解鎖的資訊整理成一頁；本身不產生新資料。"
+            note="對手選角與本場陣容"
             rows={[
               { label: "對手", value: oppName ?? "對手" },
               { label: "對手已選英雄", value: opponentReport.picks.length > 0 ? opponentReport.picks.map((champ) => champ.zh).join("、") : "尚未選角" },
@@ -632,7 +643,9 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
             ── Hotfix2：這張卡改成**撐滿剩餘高度**的框（flex:1 ＋ minHeight:0）。
             標題／篩選／搜尋釘在框頂不動，只有英雄格自己捲 ⇒ 全頁只有一個捲動軸，
             而且它是**真的**捲得動的那一個（根元素已被 height:100% 框住）。 */}
-        {isMyTurn && showPicker ? (
+        </section>
+        <section className="draft-selection" aria-label="英雄選擇">
+        {isMyTurn ? (
           <>
             <div data-testid="hero-picker" style={{
               flex: 1, minHeight: 0, display: "flex", flexDirection: "column", position: "relative",
@@ -654,6 +667,10 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
                   <button data-testid="hero-search-clear" aria-label="清除搜尋" onClick={() => setPickQuery("")}
                     style={{ flexShrink: 0, background: "none", border: "none", cursor: "pointer", color: GC2.gray, fontSize: 11, padding: 0 }}>✕</button>
                 )}
+                <select aria-label="篩選路線" value={lane} onChange={(event) => setLane(event.target.value)}>
+                  <option value="">全部路線</option>
+                  {[...new Set(CHAMPIONS_100.map((hero) => hero.lane))].map((name) => <option key={name}>{name}</option>)}
+                </select>
                 <span data-testid="pick-count" data-count={shownPool.length} style={{ flexShrink: 0, color: GC2.gray, fontSize: 9, fontWeight: 700 }}>{shownPool.length} 位</span>
               </div>
               {/*  ★ 全頁唯一的捲動區。min-height:0 是關鍵：沒有它，flex 子元素的
@@ -671,14 +688,14 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
                   overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", touchAction: "pan-y",
                   scrollbarWidth: "thin", paddingRight: 2,
                 }}>
-                <div data-testid="hero-grid" style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 6, alignContent: "start" }}>
+                <div data-testid="hero-grid" style={{ display: "grid", gridTemplateColumns: mobile ? "repeat(5,minmax(0,1fr))" : "repeat(auto-fill,minmax(72px,1fr))", gap: 6, alignContent: "start" }}>
                   {shownPool.map((c) => (
                     <div key={c.id} data-testid="hero-card" data-hero={c.id} style={{ background: GC2.card2, border: "1px solid rgba(255,255,255,0.05)", borderRadius: 8, padding: "6px 3px", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, position: "relative" }}>
                       <button onClick={() => { if (isRealTap()) setDetailId(c.id); }} style={{ position: "absolute", top: 2, right: 2, width: 15, height: 15, borderRadius: "50%", background: "rgba(0,0,0,0.5)", border: "none", cursor: "pointer", color: "#a1a1aa", fontSize: 9, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}>ⓘ</button>
                       <button data-testid="hero-choose" data-hero={c.id} onClick={() => { if (isRealTap()) playerChoose(c); }} style={{ background: "transparent", border: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, width: "100%", padding: 0 }}>
                         <ChampFace champ={c} size={34} />
-                        <span style={{ color: "white", fontSize: 7, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{c.zh}</span>
-                        <span style={{ color: ARCH_DIM[c.arch] ?? GC2.gray, fontSize: 6.5 }}>{c.arch}</span>
+                        <span style={{ color: "white", fontSize: mobile ? 10 : 12, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{c.zh}</span>
+                        <span style={{ color: ARCH_DIM[c.arch] ?? GC2.gray, fontSize: mobile ? 9 : 10 }}>{correctedArch(c)}</span>
                       </button>
                     </div>
                   ))}
@@ -721,7 +738,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
                 <div style={{ color: GC2.green, fontSize: 13, fontWeight: 800, marginBottom: 8 }}>✓ 選角完成 —— 上方是本場最終分路</div>
                 <div style={{ color: GC2.gray, fontSize: 10, marginBottom: 10, lineHeight: 1.6 }}>
                   確認每一路的選手、英雄、適性與衝突提示之後再繼續。<br />
-                  這份配置就是接下來 Loading、對戰、戰報與重播看到的同一份。
+                  確認後將進入戰術配置。
                 </div>
                 <button data-testid="confirm-draft" onClick={confirmDraft}
                   style={{ background: "linear-gradient(135deg,#3b82f6,#1d4ed8)", border: "2px solid #93c5fd", borderRadius: 10, padding: "10px 26px", color: "#fff", fontSize: 14, fontWeight: 900, cursor: "pointer" }}>
@@ -731,6 +748,8 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
             )}
           </div>
         )}
+        </section>
+        </div>
       </div>
       {/*  Milestone K（Ray 裁決）：ⓘ 開的就是 Hero Codex 本身，五頁都要有。
            `showMatchups` 是**呼叫端的選擇**，不是元件的全域預設——
@@ -742,7 +761,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, onComplete, cha
       {/*  Hotfix2：捲軸不再是「全部藏起來」。英雄格是這一頁唯一要捲的東西，
           給它一條 4px 細軌當可捲動的靜態暗示（另有底部漸層當動態暗示）。 */}
       <style>{`
-        *::-webkit-scrollbar{display:none}
+
         [data-testid="hero-grid-scroll"]::-webkit-scrollbar{display:block;width:4px}
         [data-testid="hero-grid-scroll"]::-webkit-scrollbar-track{background:transparent}
         [data-testid="hero-grid-scroll"]::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.22);border-radius:2px}
