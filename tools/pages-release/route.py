@@ -69,7 +69,9 @@ def route(get, head, tag):
     require(branches['total_count'] == 1 and
             {(p['name'],p['type']) for p in branches['branch_policies']} == {('main','branch')},
             'github-pages must accept only main and no tags')
-    require(get(f'actions/workflows/{LEGACY}')['state'] == 'disabled_manually',
+    legacy = get(f'actions/workflows/{LEGACY}')
+    require(legacy['id'] == LEGACY and legacy['path'] == '.github/workflows/deploy.yml'
+            and legacy['state'] == 'disabled_manually',
             'legacy build/deploy workflow is not disabled')
     for status in NON_TERMINAL:
         require(get(f'actions/workflows/{LEGACY}/runs?status={status}&per_page=1')['total_count'] == 0,

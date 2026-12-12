@@ -1,0 +1,12 @@
+name: Retired deployment workflow
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  retired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - run: |
+          echo 'Retired workflow. Use the approved Pages publication workflow.'
+          exit 1

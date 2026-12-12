@@ -4,7 +4,7 @@
 
 ## 啟用順序
 
-1. Owner 審查本地橋接提交、公開封裝與前置證據。核對現行遠端 main、候選及 11 張原始 Gate 收據。舊 workflow ID `307104926` 必須先於 GitHub Actions 永久停用，再確認所有非終態均為 0。歷史重跑會保留原提交與 ref，所以保留停用狀態。
+1. Owner 審查本地橋接提交、公開封裝與前置證據。核對現行遠端 main、候選及 11 張原始 Gate 收據。舊 workflow ID `307104926` 必須先於 GitHub Actions 永久停用，再確認所有非終態均為 0。歷史重跑會保留原提交與 ref，所以保留停用狀態。刪除 YAML 會讓該 ID 變成 deleted，實測仍可重跑，完整 SHA 政策則會攔截舊版浮動 action。正式庫保留完整 SHA 政策，原路徑只放無部署權限且無自動觸發的占位檔，確認 ID 不變後將它明確停用；部署前後均驗證停用及占位檔雜湊。
 2. 保持原 Pages 網址與 GitHub Actions 發布來源。保留 `github-pages` 環境僅允許 main 分支，加入 Owner 授權的審核者並禁止管理員略過。先在公開 PR 實跑 validate-public-release，確認成功後才啟用 main 的 PR ruleset。必要核准人數為 0，CI 必須成功，禁止 force push、刪除及任何 bypass。Pages 由 Owner 透過環境審核核准，允許啟動者本人審核。任何遠端設定都在核准啟用後執行。
 3. 正式原始碼同步使用經審閱的公開 tree。第一個橋接提交只以既有公開 main 為父，tree 是獨立公開根加部署控制檔。可先以經審查的橋接 tree 經 PR 同步。採 squash 時，需檢查實際新 main 的父提交與 tree，並將 release tag 綁定到實際 main SHA；獨立公開來源 SHA 不受橋接方式影響。保護現有 private worktrees；公開 push 只指定接受的公開 ref。
 4. 在核准後上傳已驗證 ZIP 到檔案指定的 Release tag。先重核校驗與時效，再於 Actions 從 main 手動啟動全新 run。環境審核前收集驗證結果，審核後再次查 main、舊 workflow、分支規則、收據期限及 Actions artifact 的 ID、run、commit 和服務端 SHA-256。

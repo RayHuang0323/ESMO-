@@ -44,7 +44,7 @@ def fixture_objects():
         },
         'environments/github-pages/deployment-branch-policies': {
             'total_count': 1, 'branch_policies': [{'name':'main','type':'branch'}]},
-        f'actions/workflows/{route.LEGACY}': {'state': 'disabled_manually'},
+        f'actions/workflows/{route.LEGACY}': {'state': 'disabled_manually','id':route.LEGACY,'path':'.github/workflows/deploy.yml'},
         f'commits/{TAG}': {'sha': HEAD},
         f'releases/tags/{TAG}': {'tag_name': TAG, 'draft': False, 'prerelease': False},
     }
@@ -100,6 +100,9 @@ class ChannelTests(unittest.TestCase):
             ('environments/github-pages','protection_rules',[]),
             ('environments/github-pages/deployment-branch-policies','total_count',2),
             (f'actions/workflows/{route.LEGACY}','state','active'),
+            (f'actions/workflows/{route.LEGACY}','state','deleted'),
+            (f'actions/workflows/{route.LEGACY}','state','unknown'),
+            (f'actions/workflows/{route.LEGACY}','id',123),
             (f'actions/workflows/{route.LEGACY}/runs?status=waiting&per_page=1','total_count',1),
             (f'commits/{TAG}','sha','9'*40),
             (f'releases/tags/{TAG}','draft',True),
@@ -191,7 +194,11 @@ class ChannelTests(unittest.TestCase):
         self.assertEqual(workflow.count('    id-token: write'),1)
         self.assertEqual(workflow.count('    pages: write'),1)
         self.assertEqual(workflow.count('needs: prepare'),1)
-        self.assertFalse((ROOT/'.github/workflows/deploy.yml').exists())
+        retired = (ROOT/'.github/workflows/deploy.yml').read_text(encoding='utf8')
+        self.assertIn('permissions: {}',retired)
+        self.assertIn('workflow_dispatch:',retired)
+        self.assertNotRegex(retired,r'\b(?:push|schedule|uses|environment|pages):')
+        self.assertIn('exit 1',retired)
 
 
 if __name__ == '__main__':
