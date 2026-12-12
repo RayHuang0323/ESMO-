@@ -14,6 +14,7 @@ import tempfile
 import zipfile
 
 OVERLAY = {
+    '.github/workflows/deploy.yml',
     '.github/workflows/publish-approved-pages.yml', '.github/workflows/validate-public-release.yml',
     'pages-release/approval.json',
     'pages-release/site-manifest.json', 'pages-release/restricted-sha256.json',
@@ -122,6 +123,9 @@ def verify_source(root, policy, head):
     paths = git(root,'ls-tree','-rz','--name-only',head).decode().rstrip('\0').split('\0')
     overlay = {p for p in paths if p.startswith(('.github/','pages-release/','tools/pages-release/'))}
     require(overlay == OVERLAY, 'unexpected or missing deployment files')
+    require(sha_file(root / '.github/workflows/deploy.yml') ==
+            'e1347562197e1e935aadb818672f42bb2c290e36dcf7ac2ca7bcf22227ef84ba',
+            'retired workflow marker differs from approved inert bytes')
     with tempfile.TemporaryDirectory() as temp:
         env = {**os.environ, 'GIT_INDEX_FILE': str(Path(temp)/'index')}
         git(root,'read-tree',head,env=env)
