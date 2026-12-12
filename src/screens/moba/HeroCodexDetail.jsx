@@ -23,6 +23,7 @@
 //     才能做到「點對位卡開別隻英雄 → 返回時停在原英雄的『對位』頁」。
 // ============================================================================
 import React, { useState } from "react";
+import { battleTalentOptions } from "../../battle/moba/talents/heroBattleTalents.js";
 import { heroById } from "../../data/heroDatabase.js";
 import HeroSkillIcon from "../../battle/ui/HeroSkillIcon.jsx";
 import {
@@ -111,7 +112,7 @@ export default function HeroCodexDetail({
             </div>
           ))}
         </div>
-        <div style={{ fontSize: 9, color: GC.gray, textAlign: "center", marginTop: -8, marginBottom: 12 }}>勝率/選用率/禁用率：資料層未提供（Legacy 為前端示意值）</div>
+        <div style={{ fontSize: 9, color: GC.gray, textAlign: "center", marginTop: -8, marginBottom: 12 }}>尚無英雄使用統計</div>
         <Section title="✓ 優勢" color={GC.green} items={h.strengths} />
         <Section title="✗ 劣勢" color={GC.red} items={h.weaknesses} />
       </>
@@ -136,7 +137,14 @@ export default function HeroCodexDetail({
     );
     if (tab === "skills") return (
       <>
-        <div style={{ fontSize: 11, color: GC.gray, marginBottom: 8 }}>技能等級成長（冷卻 / 傷害）</div>
+        <div style={{ fontSize: 11, color: GC.gray, marginBottom: 8 }}>戰鬥天賦</div>
+        {battleTalentOptions(h.id).map((talent) => (
+          <div key={talent.id} style={{ padding: "8px 12px", marginBottom: 6, borderLeft: `2px solid ${GC.purp}`, background: GC.card2 }}>
+            <strong style={{ color: GC.purp, fontSize: 13 }}>{talent.name}</strong>
+            <div style={{ color: GC.blueL, fontSize: 12 }}>{talent.description}</div>
+          </div>
+        ))}
+        <div style={{ fontSize: 11, color: GC.gray, margin: "12px 0 8px" }}>技能等級成長（冷卻 / 傷害）</div>
         {["P", "Q", "W", "E", "R"].map((key) => {
           const sk = h.skills[key], sd = h.skillData[key];
           if (!sk?.name) return null;
@@ -181,8 +189,8 @@ export default function HeroCodexDetail({
             </div>
           </div>
         ))}
-        <div style={{ fontSize: 11, color: GC.gray, margin: "14px 0 6px" }}>推薦出裝（依職業核心 build）</div>
-        <div style={{ background: GC.card2, borderRadius: 10, padding: "12px", fontSize: 10.5, color: GC.gray, textAlign: "center" }}>裝備系統尚未整合，資料層無出裝資料</div>
+        <div style={{ fontSize: 11, color: GC.gray, margin: "14px 0 6px" }}>推薦出裝</div>
+        <div style={{ background: GC.card2, borderRadius: 10, padding: "12px", fontSize: 10.5, color: GC.gray, textAlign: "center" }}>尚無此英雄的推薦出裝</div>
         <div style={{ fontSize: 11, color: GC.gray, margin: "14px 0 6px" }}>技能加點順序</div>
         <div style={{ background: GC.card2, borderRadius: 10, padding: "12px 13px" }}>
           <div style={{ display: "flex", gap: 16, marginBottom: 8 }}>
@@ -201,14 +209,14 @@ export default function HeroCodexDetail({
   };
 
   return (
-    <div onClick={onClose} style={{ position: "absolute", inset: 0, zIndex: 40, background: "rgba(4,8,16,0.75)", backdropFilter: "blur(5px)", display: "flex", alignItems: "flex-end", justifyContent: "center", fontFamily: FONT }}>
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 40, background: "rgba(4,8,16,0.75)", backdropFilter: "blur(5px)", display: "flex", alignItems: "flex-end", justifyContent: "center", fontFamily: FONT }}>
       {/*  Milestone K：唯一的縱向捲動軸就是這個面板本身（沒有巢狀捲動）；
            底部補 safe-area，最後一張對位卡不會被手機底部手勢列吃掉。 */}
       <div data-testid="codex-detail" data-hero={h.id} data-tab={tab}
         onClick={(e) => e.stopPropagation()}
         style={{ width: "100%", maxWidth: 460, maxHeight: "88%", overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", background: `linear-gradient(180deg,${h.color}18,${GC.card} 22%)`, border: `1px solid ${h.color}55`, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: "18px 18px 26px", paddingBottom: "calc(26px + env(safe-area-inset-bottom, 0px))" }}>
         {/* 標題 */}
-        <div style={{ display: "flex", alignItems: "center", gap: 13, marginBottom: 16 }}>
+        <div style={{ position: "sticky", top: -18, zIndex: 1, padding: "8px 0", background: GC.card, display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
           {/* Sprint20：標題區 Legacy HERO_IMG 英雄圖；缺圖 → 原程序化色塊 */}
           <HeroPortrait heroId={h.id} size={60} radius={14} border={`2px solid ${h.color}`} alt={h.zh}
             fallback={<div style={{ width: 60, height: 60, borderRadius: 14, background: `radial-gradient(circle,${h.color}33,${GC.bg})`, border: `2px solid ${h.color}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, flexShrink: 0 }}>🦸</div>} />
@@ -228,7 +236,7 @@ export default function HeroCodexDetail({
               ←{backLabel ? ` ${backLabel}` : ""}
             </button>
           )}
-          <button onClick={onClose} style={{ width: 34, height: 34, borderRadius: "50%", background: "rgba(255,255,255,0.08)", border: "none", color: "#fff", fontSize: 16, cursor: "pointer", flexShrink: 0 }}>✕</button>
+          <button aria-label="關閉英雄詳情" onClick={onClose} style={{ width: 34, height: 34, borderRadius: "50%", background: "rgba(255,255,255,0.08)", border: "none", color: "#fff", fontSize: 16, cursor: "pointer", flexShrink: 0 }}>✕</button>
         </div>
         {/*  分頁 tab：五頁在 360px 仍排得下；排不下時橫向捲（不換行、不縮到看不見）。
              overflowY 明確關掉 ⇒ 這條不會變成第二個縱向捲動軸。 */}

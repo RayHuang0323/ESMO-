@@ -1,331 +1,771 @@
-// ============================================================================
-//  screens/manage/RecruitScreen.jsx — 球探招募（Sprint21）
-//  Legacy 來源：EsportsGame.jsx RecruitModule(line5643) Component 化。
-//  Presentation 逐項保留：預算徽章 / 球探出勤中橫幅（推進偵查日）/ 搜尋列 /
-//    路線篩選（金）＋等級篩選（紫）＋換一批 / 候選列（分級色塊、潛力依偵查
-//    等級遮蔽為 ??? → 區間 → 精確值、競爭中標記、簽約金）/ 詳情 Modal
-//    （淺層 2 天・深度 4 天偵查、個性、最適位置、16 項能力、簽約鈕）。
-//  Adapter（不造假）：
-//    · 新秀池＝data/recruitPool.genProspects(seed)（Legacy 逐字、決定性亂數）
-//    · 預算＝profileStore.finance.funds（以「萬」顯示）；偵查進度＝profileStore.scouted
-//    · 簽約＝profileStore.signProspect（扣款 → 進 players[] → 發收件匣）
-//  誠實差異：Legacy 的「轉會市場 / 我的報價」分頁屬 NegotiationModule 領域
-//    （母隊報價・還價・合約談判），不在 Sprint21 八模組清單內 → 本頁只做自由選手。
-// ============================================================================
-import React, { useMemo, useState } from "react";
-import { Search } from "lucide-react";
-import { useProfileStore, WAN } from "../../platform/profileStore.js";
-import { genProspects, TIERS, SCOUT_DAYS } from "../../data/recruitPool.js";
-import { STAT_DEF, STAT_CATS, MOBA_ROLES, ROSTER_CAP, bestPositions, personalityById } from "../../data/playerModel.js";
-import { makeRecruitmentId } from "../../platform/contracts/recruitment.js";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Bookmark,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  Crosshair,
+  FileText,
+  Filter,
+  Layers,
+  Search,
+} from "lucide-react";
+import { useProfileStore } from "../../platform/profileStore.js";
+import { recruitmentCenterView } from "../../platform/recruit/managementCenter.js";
+import { DAYS_PER_WEEK } from "../../platform/economy/timeline.js";
 import { GC } from "../../ui/theme.js";
 import ManageFrame from "./ManageFrame.jsx";
+import {
+  cash,
+  range,
+  dateOf,
+  offerLabel,
+  statusLabel,
+  levelLabel,
+  Empty,
+  Section,
+  Sheet,
+  Facts,
+  Comparison,
+  Terms,
+  ScoutingDesk,
+  initialRecordFilters,
+  matchesRecord,
+  RecordFilters,
+} from "./RecruitDeskPanels.jsx";
+import "./recruitDesk.css";
 
-const GRADES = ["全部", "S+", "S", "A+", "A", "B+", "B", "C", "D"];
+const sections = [
+  ["overview", "總覽", Layers],
+  ["market", "招募市場", Search],
+  ["reports", "球探室", Crosshair],
+  ["contracts", "合約室", FileText],
+  ["history", "招募紀錄", ClipboardList],
+];
+const defaults = {
+  query: "",
+  role: "",
+  source: "",
+  nationality: "",
+  grade: "",
+  confidence: "",
+  age: "",
+  affordable: false,
+  sort: "default",
+};
+const theme = Object.fromEntries(Object.entries(GC).map(([k, v]) => ["--rc-" + k, v]));
+const pending = (o) => ["counter", "ready"].includes(o.status);
 
-export default function RecruitScreen({ onBack }) {
-  const funds = useProfileStore((s) => s.finance.funds);
-  const players = useProfileStore((s) => s.players) ?? [];
-  const scouted = useProfileStore((s) => s.scouted) ?? {};
-  const setScouted = useProfileStore((s) => s.setScouted);
-  const signProspect = useProfileStore((s) => s.signProspect);
-  //  Milestone O：已簽約狀態改讀**招募帳本**（冪等鍵 = 池 seed + 池內編號）。
-  //  之前是比對「名字相同」——不同批新秀撞名就會被誤判成已簽約。
-  const signedLedger = useProfileStore((s) => s.recruitment?.signed) ?? {};
-  //  ⚠ Club Assets v1：這一頁是**唯一**需要分流的消費端。
-  //    `total` = 發展樹 ＋ 總教練；`sources.teamDevelopment` = 只有發展樹。
-  //    球探跑多快吃 total，抽到什麼樣的人才只吃發展樹——理由見下面兩處。
-  const capabilities = useProfileStore((s) => s.clubCapabilities());
-  const developmentEffects = capabilities.total;
-  const devOnlyEffects = capabilities.sources.teamDevelopment;
-  const [notice, setNotice] = useState(null);
-
-  const [seed, setSeed] = useState(7);
-  const [roleF, setRoleF] = useState("全部");
-  const [tierF, setTierF] = useState("全部");
-  const [q, setQ] = useState("");
-  const [selId, setSelId] = useState(null);
-  const [scoutQueue, setScoutQueue] = useState({});   // {id:{level,daysLeft,totalDays}} 出勤中的球探
-
-  //  V0B：球探網絡等級只提高**初始已知程度**（資訊品質），不改任何新秀能力。
-  //  `management_scout_network` 每階 amount 為 1 ⇒ scoutDaysReduction 的數值即等級。
-  //
-  //  ⚠ **這裡只讀發展樹那一份，不讀合併值。**
-  //    `scoutNetworkRank` 會改變抽新秀的分布（超新星權重 5 → 8.6、特殊個體
-  //    26% → 35%，見 `data/recruitPool.js`）。買一位教練可以讓球探**跑得快**，
-  //    但不該讓你**抽到更好的人**——那是 ownership 直接換成 power，是本輪明文
-  //    禁止的事。要切開這兩者，就必須讀 provenance 而不是 total。
-  const prospects = useMemo(
-    () => genProspects(seed, { scoutNetworkRank: devOnlyEffects.scoutDaysReduction }),
-    [seed, devOnlyEffects.scoutDaysReduction]);
-  const budgetWan = Math.floor(funds / WAN);
-  const full = players.length >= ROSTER_CAP;
-  const isSignedOf = (p) => !!signedLedger[makeRecruitmentId(seed, p.id)];
-  //  簽約 → 依 receipt.reason 給明確回饋，畫面不自己再判一次規則
-  const doSign = (p) => {
-    const r = signProspect(p, seed);
-    if (r?.signed) { setSelId(null); setNotice({ ok: true, text: `已簽下 ${r.name}（${r.role}）· 名單 ${r.rosterSize}/${r.rosterCap} 人` }); return; }
-    const msg = r?.alreadySigned ? "這位新秀已經簽過了"
-      : r?.reason === "roster_full" ? `名單已滿（${ROSTER_CAP} 人）`
-      : r?.reason === "insufficient_funds" ? "資金不足，無法支付簽約金"
-      : "簽約未完成";
-    setNotice({ ok: false, text: msg });
-  };
-
-  const scoutOf = (p) => Math.max(p.scoutLv, scouted[p.id] ?? 0);
-  const list = prospects.filter((p) =>
-    (roleF === "全部" || p.role === roleF) &&
-    (tierF === "全部" || p.tier.grade === tierF) &&
-    (!q || p.name.toLowerCase().includes(q.toLowerCase()))
-  );
-  const sel = prospects.find((p) => p.id === selId) || null;
-
-  const dispatchScout = (p, depth) => {
-    if (scoutQueue[p.id] || scoutOf(p) >= 2) return;
-    //  天數吃**合併值**：球探總監的作用就在這裡（見上面 prospects 的說明）。
-    const days = Math.max(1, SCOUT_DAYS[depth] - developmentEffects.scoutDaysReduction);
-    setScoutQueue((s) => ({ ...s, [p.id]: { level: depth, daysLeft: days, totalDays: days } }));
-  };
-  const advanceScoutDay = () => {
-    setScoutQueue((queue) => {
-      const next = {};
-      for (const [id, info] of Object.entries(queue)) {
-        const daysLeft = info.daysLeft - 1;
-        if (daysLeft <= 0) setScouted(id, info.level);
-        else next[id] = { ...info, daysLeft };
-      }
-      return next;
-    });
-  };
-
+function Overview({ view, mode, go, findRole, open }) {
+  const deadlines = view.contracts
+    .filter((c) => ["expiring", "expired"].includes(c.status))
+    .sort((a, b) => a.days - b.days);
+  const offers = view.offers.filter(pending);
+  const nextScout = [...view.jobs].sort((a, b) => a.dueDay - b.dueDay)[0];
   return (
-    <ManageFrame
-      title="球探招募" subtitle="SCOUTING" onBack={onBack}
-      right={<span style={{ background: "rgba(251,191,36,0.15)", color: GC.gold, fontSize: 12, fontWeight: 800, borderRadius: 8, padding: "4px 10px", whiteSpace: "nowrap" }}>預算 ${budgetWan}萬</span>}
-    >
-      <div style={{ color: GC.gray, fontSize: 10, marginBottom: 10 }}>
-        {prospects.length} 名潛力新秀 · 派球探偵查（免費，需時間）才能看清能力 · 名單 {players.length}/{ROSTER_CAP}
-      </div>
-
-      {/* 球探出勤中 */}
-      {Object.keys(scoutQueue).length > 0 && (
-        <div style={{ background: `linear-gradient(135deg,rgba(52,211,153,0.12),${GC.card})`, border: `1px solid ${GC.green}44`, borderRadius: 12, padding: "11px 13px", marginBottom: 10 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div>
-              <div style={{ color: GC.green, fontSize: 11, fontWeight: 700 }}>🔍 {Object.keys(scoutQueue).length} 名球探出勤中</div>
-              <div style={{ color: GC.gray, fontSize: 9, marginTop: 2 }}>推進日數讓球探回報</div>
-            </div>
-            <button onClick={advanceScoutDay} style={{ background: GC.green, border: "none", borderRadius: 9, padding: "8px 16px", cursor: "pointer", color: "#0a0b0f", fontSize: 12, fontWeight: 800 }}>⏭️ 推進偵查日</button>
+    <>
+      <div className="rc-stats">
+        {[
+          ["可用預算", cash(view.budget)],
+          ["隊伍週薪", cash(view.weeklyPayroll)],
+          ["球探出勤", view.jobs.length + " 件"],
+          ["合約提醒", deadlines.length + " 人"],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <small>{label}</small>
+            <strong>{value}</strong>
           </div>
-        </div>
-      )}
-
-      {/* Milestone O：招募狀態列（圖形化，手機優先）──────────────────────
-          名額用量表、資金用金額 + 是否負擔得起的顏色。純呈現，數字全部來自
-          既有 Store（players.length / finance.funds），不另算一套。 */}
-      <div style={{ background: GC.card, border: `1px solid ${GC.line}`, borderRadius: 12, padding: "10px 12px", marginBottom: 8 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 7, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 13 }}>👥</span>
-          <span style={{ color: "white", fontSize: 12, fontWeight: 800 }}>隊伍名額</span>
-          <span style={{ color: full ? GC.red : GC.gray, fontSize: 11, fontWeight: 700 }}>{players.length} / {ROSTER_CAP}</span>
-          <span style={{ marginLeft: "auto", color: GC.gray, fontSize: 10 }}>可用資金</span>
-          <span style={{ color: GC.gold, fontSize: 13, fontWeight: 900 }}>${budgetWan}萬</span>
-        </div>
-        {/* 名額量表：每一格是一個席次，滿了轉紅 */}
-        <div style={{ display: "flex", gap: 3 }}>
-          {Array.from({ length: ROSTER_CAP }, (_, i) => (
-            <div key={i} style={{
-              flex: 1, height: 6, borderRadius: 99,
-              background: i < players.length ? (full ? GC.red : GC.green) : "rgba(255,255,255,0.10)",
-              transition: "background .2s",
-            }} />
-          ))}
-        </div>
-        {notice && (
-          <div style={{
-            marginTop: 8, borderRadius: 9, padding: "7px 9px", fontSize: 11, fontWeight: 700,
-            background: notice.ok ? "rgba(52,211,153,0.14)" : "rgba(248,113,113,0.14)",
-            color: notice.ok ? GC.green : GC.red,
-          }}>
-            {notice.ok ? "✓ " : "⚠ "}{notice.text}
-          </div>
-        )}
-      </div>
-
-      {/* 搜尋 */}
-      <div style={{ display: "flex", alignItems: "center", gap: 6, background: GC.card, borderRadius: 10, padding: "7px 11px", marginBottom: 8, border: "1px solid rgba(255,255,255,0.08)" }}>
-        <Search size={13} style={{ color: GC.gray }} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋選手名…"
-          style={{ flex: 1, background: "transparent", border: "none", outline: "none", color: "white", fontSize: 12 }} />
-      </div>
-
-      {/* 路線篩選 */}
-      <div style={{ display: "flex", gap: 5, marginBottom: 6, overflowX: "auto" }}>
-        {["全部", ...MOBA_ROLES].map((r) => (
-          <button key={r} onClick={() => setRoleF(r)} style={{ flexShrink: 0, padding: "5px 12px", borderRadius: 99, border: "none", cursor: "pointer", background: roleF === r ? GC.gold : "rgba(255,255,255,0.06)", color: roleF === r ? "#0a0b0f" : GC.gray, fontSize: 11, fontWeight: 700 }}>{r}</button>
         ))}
       </div>
-
-      {/* 等級篩選 + 換一批 */}
-      <div style={{ display: "flex", gap: 5, marginBottom: 10, overflowX: "auto" }}>
-        {GRADES.map((t) => (
-          <button key={t} onClick={() => setTierF(t)} style={{ flexShrink: 0, padding: "4px 10px", borderRadius: 99, border: "none", cursor: "pointer", background: tierF === t ? GC.purp : "rgba(255,255,255,0.06)", color: tierF === t ? "#fff" : GC.gray, fontSize: 10, fontWeight: 700 }}>{t}</button>
-        ))}
-        <button onClick={() => setSeed((s) => s + 1)} style={{ flexShrink: 0, padding: "4px 10px", borderRadius: 99, border: `1px solid ${GC.green}`, cursor: "pointer", background: "transparent", color: GC.green, fontSize: 10, fontWeight: 700 }}>🔄 換一批</button>
-      </div>
-
-      {/* 候選列表 */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {list.map((p) => {
-          const sc = scoutOf(p);
-          const bp = bestPositions(p);
-          const isSigned = isSignedOf(p);
-          const afford = budgetWan >= p.cost;
-          const decade = Math.floor(p.potential / 10) * 10;
-          const potShow = sc >= 2 ? p.potential : sc >= 1 ? `${decade}~${decade + 9}` : "???";
-          const tierShow = sc >= 1 ? p.tier.grade : "?";
-          return (
-            <button key={p.id} data-testid="recruit-player-card" data-player-id={p.id} onClick={() => setSelId(p.id)}
-              style={{ display: "flex", alignItems: "center", gap: 11, background: GC.card, border: `1px solid ${sc >= 1 ? p.tier.color + "33" : "rgba(255,255,255,0.06)"}`, borderRadius: 13, padding: "11px 13px", cursor: "pointer", textAlign: "left", width: "100%" }}>
-              <div style={{ width: 42, height: 42, borderRadius: 11, background: sc >= 1 ? `linear-gradient(135deg,${p.tier.color},#0a0b0f)` : "rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 14, fontWeight: 900, color: "#fff" }}>{tierShow}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ color: "white", fontSize: 13, fontWeight: 800 }}>{p.name}</span>
-                  <span style={{ color: GC.gray, fontSize: 9 }}>{p.role} · {p.age}歲</span>
-                  {p.competing && <span style={{ color: "#fb923c", fontSize: 8, fontWeight: 700 }}>🔥 競爭中</span>}
-                </div>
-                <div style={{ display: "flex", gap: 8, marginTop: 3, fontSize: 8 }}>
-                  <span style={{ color: GC.gray }}>潛力 <span style={{ color: sc >= 1 ? p.tier.color : GC.gray, fontWeight: 700 }}>{potShow}</span></span>
-                  {sc >= 2 ? (
-                    <span style={{ color: GC.gray }}>適 <span style={{ color: GC.purp, fontWeight: 700 }}>{bp.moba.pos.replace("MOBA", "")}</span>/<span style={{ color: "#fb923c", fontWeight: 700 }}>{bp.fps.pos.replace("FPS", "")}</span></span>
-                  ) : (
-                    <span style={{ color: GC.gray }}>偵查 {sc}/2</span>
-                  )}
-                </div>
-              </div>
-              <div style={{ textAlign: "right", flexShrink: 0 }}>
-                <div style={{ color: afford ? GC.gold : GC.red, fontSize: 13, fontWeight: 800 }}>${p.cost}萬</div>
-                <div style={{ color: isSigned ? GC.green : GC.gray, fontSize: 8 }}>{isSigned ? "已簽約" : afford ? "可簽約" : "預算不足"}</div>
-              </div>
+      <div className="rc-overview">
+        <Section
+          title="陣容深度"
+          aside={
+            <small>
+              名單 {view.rosterSize} / {view.capacity}
+            </small>
+          }
+        >
+          <p className="rc-caption">選擇位置，查看可補強的人選。</p>
+          <div className={"rc-depth rc-depth-" + mode}>
+            {view.needs.map((n) => (
+              <button key={n.role} data-position={n.role} onClick={() => findRole(n.role)}>
+                <span className="rc-depth-mark" aria-hidden="true">
+                  {[0, 1, 2].map((i) => (
+                    <i className={i < n.count ? "filled" : ""} key={i} />
+                  ))}
+                </span>
+                <strong>{n.role}</strong>
+                <small>{n.count ? n.count + " 人" : "位置缺額"}</small>
+              </button>
+            ))}
+          </div>
+          <button className="rc-primary" onClick={() => go("market")}>
+            開啟招募市場
+            <ArrowRight size={16} />
+          </button>
+        </Section>
+        <Section title="待辦決策">
+          {[
+            [
+              "reports",
+              "等待球探回報",
+              view.jobs.length + " 件",
+              nextScout && nextScout.name + "・" + dateOf(nextScout.dueDay),
+            ],
+            [
+              "contracts",
+              "即將到期或已到期",
+              deadlines.length + " 份",
+              deadlines[0] && deadlines[0].name + "・剩 " + deadlines[0].days + " 天",
+            ],
+            [
+              "contracts",
+              "等待回應的報價",
+              offers.length + " 件",
+              offers[0] && offers[0].name + "・" + offerLabel[offers[0].status],
+            ],
+          ].map(([dest, label, count, detail]) => (
+            <button key={label} className="rc-task" onClick={() => go(dest)}>
+              <span>
+                {label}
+                {detail && <small>{detail}</small>}
+              </span>
+              <b>{count}</b>
+              <ChevronRight size={14} />
             </button>
-          );
-        })}
-        {list.length === 0 && <div style={{ textAlign: "center", color: GC.gray, fontSize: 12, padding: 30 }}>找不到符合的選手</div>}
+          ))}
+        </Section>
       </div>
+      <Section title="資金預估" aside={<strong>{cash(view.forecast.endFunds)}</strong>}>
+        <details className="rc-disclosure">
+          <summary>未來 {view.forecast.weeks.length} 週末餘額</summary>
+          <Facts values={view.forecast.weeks.map((week) => [
+            dateOf(week.week * DAYS_PER_WEEK),
+            cash(week.funds),
+          ])} />
+          <p className="rc-caption">按目前名單和已知收入推估。</p>
+        </details>
+        {view.forecast.bankruptWeek !== null && (
+          <p className="rc-caption">預估 {dateOf(view.forecast.bankruptWeek * DAYS_PER_WEEK)} 結算後資金為負。</p>
+        )}
+      </Section>
+      <Section title="觀察名單" aside={<small>{view.watchlist.length} 人</small>}>
+        {view.watchlist.length ? (
+          view.watchlist.slice(0, 5).map((r) => (
+            <button key={r.key} className="rc-line" onClick={() => open(r.key)}>
+              <span>
+                <b>{r.name}</b>
+                <small>
+                  {r.role} · {r.source}
+                </small>
+              </span>
+              <span>
+                {r.confidence}
+                <ChevronRight size={14} />
+              </span>
+            </button>
+          ))
+        ) : (
+          <Empty>在招募市場收藏選手，即可持續追蹤對方的情報與報價。</Empty>
+        )}
+      </Section>
+    </>
+  );
+}
+function SelectFilter({ label, value, change, options }) {
+  return (
+    <label>
+      {label}
+      <select aria-label={label} value={value} onChange={(e) => change(e.target.value)}>
+        <option value="">全部</option>
+        {options.map((v) => (
+          <option key={v} value={v}>
+            {v}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+function Market({
+  view,
+  filters,
+  setFilters,
+  scope,
+  setScope,
+  open,
+  command,
+  compare,
+  setCompare,
+  showComparison,
+}) {
+  const update = (k, v) => setFilters((old) => ({ ...old, [k]: v }));
+  const all = scope === "watch" ? view.watchlist : view.market;
+  const canRefresh = view.nextPoolDay === view.day;
+  const unique = (k) => [...new Set(all.map((r) => r[k]).filter((v) => v && v !== "待偵查"))];
+  const list = all.filter(
+    (r) =>
+      (!filters.query || r.name.toLocaleLowerCase().includes(filters.query.toLocaleLowerCase().trim())) &&
+      ["role", "source", "nationality", "grade", "confidence"].every(
+        (k) => !filters[k] || r[k] === filters[k],
+      ) &&
+      (!filters.age || r.age <= Number(filters.age)) &&
+      (!filters.affordable || r.fee <= view.budget),
+  );
+  if (filters.sort === "fee") list.sort((a, b) => a.fee - b.fee);
+  if (filters.sort === "age") list.sort((a, b) => a.age - b.age);
+  if (filters.sort === "current") list.sort((a, b) => (b.current?.[0] ?? -1) - (a.current?.[0] ?? -1));
+  if (filters.sort === "potential") list.sort((a, b) => (b.potential?.[0] ?? -1) - (a.potential?.[0] ?? -1));
+  const toggleCompare = (k) =>
+    setCompare((old) => (old.includes(k) ? old.filter((x) => x !== k) : [...old, k]));
+  return (
+    <Section
+      title="招募市場"
+      aside={
+        <button className="rc-btn" disabled={!canRefresh}
+          onClick={() => command({ type: "nextPool", seed: view.seed, day: view.day })}>
+          {canRefresh ? "查看下一批" : "今日已換批"}
+        </button>
+      }
+    >
+      {!canRefresh && <p className="rc-caption">下一次換批時間 {dateOf(view.nextPoolDay)}。</p>}
+      <div className="rc-topline">
+        <div className="rc-pills">
+          <button aria-pressed={scope === "all"} onClick={() => setScope("all")}>
+            全部選手 {view.market.length}
+          </button>
+          <button aria-pressed={scope === "watch"} onClick={() => setScope("watch")}>
+            觀察名單 {view.watchlist.length}
+          </button>
+        </div>
+        <button className="rc-btn" disabled={compare.length < 2} onClick={showComparison}>
+          比較選手 {compare.length}/3
+        </button>
+      </div>
+      <div className="rc-search">
+        <Search size={17} />
+        <input
+          aria-label="搜尋選手姓名"
+          placeholder="搜尋選手姓名"
+          value={filters.query}
+          onChange={(e) => update("query", e.target.value)}
+        />
+      </div>
+      <details className="rc-disclosure">
+        <summary>
+          <Filter size={14} />
+          位置、來源與條件篩選
+        </summary>
+        <div className="rc-filters">
+          {[
+            ["role", "位置"],
+            ["source", "來源"],
+            ["nationality", "國籍"],
+            ["grade", "已知競技分級"],
+            ["confidence", "情報可信度"],
+          ].map(([k, l]) => (
+            <SelectFilter
+              key={k}
+              label={l}
+              value={filters[k]}
+              change={(v) => update(k, v)}
+              options={unique(k)}
+            />
+          ))}
+          <label>
+            年齡上限
+            <input
+              type="number"
+              min="1"
+              max="100"
+              value={filters.age}
+              placeholder="不限"
+              onChange={(e) => update("age", e.target.value)}
+            />
+          </label>
+          <label className="rc-check">
+            <input
+              type="checkbox"
+              checked={filters.affordable}
+              onChange={(e) => update("affordable", e.target.checked)}
+            />
+            預算內
+          </label>
+        </div>
+      </details>
+      <div className="rc-topline">
+        <span className="rc-caption">
+          {list.length} 名選手 {filters.role && " · " + filters.role}
+        </span>
+        {Object.keys(defaults).some((k) => defaults[k] !== filters[k]) && (
+          <button className="rc-text" onClick={() => setFilters(defaults)}>
+            重設條件
+          </button>
+        )}
+        <select aria-label="選手排序" value={filters.sort} onChange={(e) => update("sort", e.target.value)}>
+          {[
+            ["default", "市場順序"],
+            ["fee", "簽約金由低至高"],
+            ["age", "年齡由小至大"],
+            ["current", "已知即戰力由高至低"],
+            ["potential", "已知潛力由高至低"],
+          ].map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="rc-market-head" aria-hidden="true">
+        <span>選手／來源</span>
+        <span>即戰力／潛力</span>
+        <span>簽約金要求</span>
+        <span>收藏／比較</span>
+      </div>
+      {list.map((r) => (
+        <div className="rc-market-row" key={r.key}>
+          <button
+            className="rc-candidate"
+            data-testid="recruit-player-card"
+            data-player-id={r.id ?? r.key}
+            onClick={() => open(r.key)}
+          >
+            <span className="rc-id">
+              <b>{r.name}</b>
+              <small>
+                {r.role} · {r.age} 歲 · {r.source}
+              </small>
+            </span>
+            <span className="rc-scores">
+              <em>
+                <span className="rc-mobile-label">即戰力 </span>
+                {range(r.current)}
+              </em>
+              <small>潛力 {range(r.potential)}</small>
+            </span>
+            <span className="rc-value">
+              <b>{cash(r.fee)}</b>
+              <small>{r.signed ? "已簽約" : r.job ? "偵查中" : r.confidence}</small>
+            </span>
+          </button>
+          <div className="rc-row-tools">
+            <button
+              className="rc-icon"
+              aria-label={(r.watched ? "取消收藏 " : "收藏 ") + r.name}
+              aria-pressed={r.watched}
+              onClick={() => command({ type: "watch", key: r.key, value: !r.watched })}
+            >
+              <Bookmark size={15} fill={r.watched ? "currentColor" : "none"} />
+            </button>
+            <label className="rc-compare-check" title="加入選手比較">
+              <input
+                type="checkbox"
+                aria-label={"比較 " + r.name}
+                checked={compare.includes(r.key)}
+                disabled={!compare.includes(r.key) && compare.length >= 3}
+                onChange={() => toggleCompare(r.key)}
+              />
+            </label>
+          </div>
+        </div>
+      ))}
+      {!list.length && (
+        <Empty>
+          {scope === "watch"
+            ? "目前沒有符合條件的觀察對象，可至全部選手加入收藏。"
+            : "此批名單沒有符合條件的選手，可調整篩選條件。"}
+        </Empty>
+      )}
+    </Section>
+  );
+}
 
-      {/* 詳情 Modal */}
-      {sel && (() => {
-        const sc = scoutOf(sel);
-        const bp = bestPositions(sel);
-        const pers = personalityById(sel.personality);
-        const isSigned = isSignedOf(sel);
-        const afford = budgetWan >= sel.cost;
-        const inQueue = Boolean(scoutQueue[sel.id]);
-        const decade = Math.floor(sel.potential / 10) * 10;
-        return (
-          <div data-testid="recruit-player-detail" data-player-id={sel.id} onClick={() => setSelId(null)} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.82)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, backdropFilter: "blur(4px)" }}>
-            <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: 380, width: "100%", background: GC.card2, borderRadius: 16, padding: 18, border: `1px solid ${sc >= 1 ? sel.tier.color : GC.line}`, maxHeight: "88vh", overflowY: "auto" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-                <div style={{ width: 50, height: 50, borderRadius: 13, background: sc >= 1 ? `linear-gradient(135deg,${sel.tier.color},#0a0b0f)` : "rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 900, color: "#fff" }}>{sc >= 1 ? sel.tier.grade : "?"}</div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ color: "white", fontSize: 16, fontWeight: 900 }}>{sel.name}</div>
-                  <div style={{ color: GC.gray, fontSize: 10 }}>{sel.role} · {sel.age}歲 · 潛力 {sc >= 2 ? sel.potential : sc >= 1 ? `${decade}~${decade + 9}` : "???"}</div>
-                  {sc >= 1 && <div style={{ color: sel.tier.color, fontSize: 9, fontWeight: 700, marginTop: 2 }}>{sel.tier.label}</div>}
+function Contracts({ view, open }) {
+  const active = view.offers.filter(pending);
+  return (
+    <>
+      <Section title="進行中的談判" aside={<small>{active.length} 件</small>}>
+        {!active.length && <Empty>從市場中的候選人或隊內選手開出第一份報價。</Empty>}
+        {active.map((o) => (
+          <button key={o.key} className="rc-line" onClick={() => open(o.key)}>
+            <span>
+              <b>{o.name}</b>
+              <small>{dateOf(o.day)}</small>
+            </span>
+            <span>
+              {offerLabel[o.status]}
+              <ChevronRight size={14} />
+            </span>
+          </button>
+        ))}
+      </Section>
+      <Section title="隊內合約" aside={<small>依到期日排序</small>}>
+        <p className="rc-caption">合約歸零後，選手會在年度結束時離隊。</p>
+        {[...view.contracts]
+          .sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity))
+          .map((c) => (
+            <button key={c.key} className="rc-line" onClick={() => open(c.key)}>
+              <span>
+                <b>{c.name}</b>
+                <small>
+                  {c.role} · 週薪 {cash(c.wage)}
+                </small>
+              </span>
+              <span>
+                <strong>{c.days == null ? "期限未登錄" : "剩 " + c.days + " 天"}</strong>
+                <small>{statusLabel[c.status] ?? c.status}</small>
+              </span>
+            </button>
+          ))}
+      </Section>
+    </>
+  );
+}
+function Candidate({ r, view, mode, command, goReports }) {
+  return (
+    <>
+      <div className="rc-topline">
+        <span className="rc-badge">{r.grade || "競技分級待評估"}</span>
+        <button
+          className="rc-btn"
+          aria-pressed={r.watched}
+          onClick={() => command({ type: "watch", key: r.key, value: !r.watched })}
+        >
+          <Bookmark size={15} />
+          {r.watched ? "已收藏" : "加入觀察名單"}
+        </button>
+      </div>
+      <div className="rc-grade-pair">
+        <div>
+          <small>目前競技能力</small>
+          <strong>{range(r.current)}</strong>
+        </div>
+        <div>
+          <small>長期潛力</small>
+          <strong>{range(r.potential)}</strong>
+        </div>
+      </div>
+      <Facts
+        values={[
+          ["來源", r.source],
+          ["國籍", r.nationality ?? "未登錄"],
+          ["年齡", r.age + " 歲"],
+          ["職涯階段", r.stage],
+          ["打法風格", r.style],
+          ["市場身價", r.value == null ? "未估價" : cash(r.value)],
+          ["週薪要求", cash(r.wage)],
+          ["簽約金要求", cash(r.fee)],
+        ]}
+      />
+      <Section title="球探評估" aside={<span className="rc-badge">{r.confidence}</span>}>
+        <Facts
+          values={[
+            ["戰隊適配", r.fit],
+            ["優勢", r.strength],
+            ["待加強", r.weakness],
+            ["風險", r.risk],
+          ]}
+        />
+        {r.job ? (
+          <p className="rc-caption">球探出勤中，預計 {dateOf(r.job.dueDay)} 回報。</p>
+        ) : (
+          r.scout &&
+          !r.signed && (
+            <button
+              className="rc-btn"
+              disabled={r.scout.cost > view.budget}
+              onClick={() => command({ type: "scout", key: r.key, mode, level: r.scout.level })}
+            >
+              <Crosshair size={15} />
+              {r.scout.cost > view.budget ? "偵查預算不足" : "安排" + levelLabel[r.scout.level]} ·{" "}
+              {r.scout.days} 天 · {cash(r.scout.cost)}
+            </button>
+          )
+        )}
+        {r.details && (
+          <details className="rc-disclosure">
+            <summary>個性、能力與最適位置</summary>
+            <Facts
+              values={[
+                ["個性", r.details.personality],
+                ["個人特質", r.details.traits.join("・")],
+                ...r.details.positions.map((pos) => [pos.label, "適配 " + pos.fit]),
+              ]}
+            />
+            <div className="rc-abilities">
+              {r.details.stats.map((stat) => (
+                <div key={stat.key}>
+                  <span>{stat.label}</span>
+                  <meter min="0" max="100" value={stat.value} />
+                  <b>{stat.value}</b>
                 </div>
-                <button aria-label="關閉候選選手詳情" onClick={() => setSelId(null)} style={{ width: 40, height: 40, minWidth: 40, borderRadius: "50%", background: "rgba(255,255,255,0.08)", border: "none", cursor: "pointer", color: "#a1a1aa", fontSize: 14 }}>✕</button>
-              </div>
-
-              {/* 球探派遣 */}
-              <div style={{ background: GC.card, borderRadius: 10, padding: "10px 12px", marginBottom: 10 }}>
-                {sc >= 2 ? (
-                  <div style={{ textAlign: "center", color: GC.green, fontSize: 11, fontWeight: 700, padding: 4 }}>✓ 已完全掌握</div>
-                ) : inQueue ? (
-                  <div style={{ textAlign: "center", color: GC.blue, fontSize: 11, fontWeight: 700, padding: 4 }}>🔍 球探出勤中 · 剩 {scoutQueue[sel.id].daysLeft} 天</div>
-                ) : (
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <button onClick={() => dispatchScout(sel, 1)} style={{ flex: 1, background: "rgba(96,165,250,0.15)", border: "none", borderRadius: 8, padding: 8, cursor: "pointer", color: GC.blue, fontSize: 10, fontWeight: 700 }}>淺層偵查 · {SCOUT_DAYS[1]} 天</button>
-                    <button onClick={() => dispatchScout(sel, 2)} style={{ flex: 1, background: "rgba(52,211,153,0.15)", border: "none", borderRadius: 8, padding: 8, cursor: "pointer", color: GC.green, fontSize: 10, fontWeight: 700 }}>深度偵查 · {SCOUT_DAYS[2]} 天</button>
-                  </div>
-                )}
-                <div style={{ color: GC.gray, fontSize: 8, marginTop: 6 }}>
-                  {sc === 0 ? "派球探偵查可揭露能力（偵查越久揭露越多）" : sc === 1 ? "已知潛力，深度偵查可見完整能力" : "已完全掌握"}
-                </div>
-              </div>
-
-              {sc >= 1 && pers && (
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, background: "rgba(255,255,255,0.04)", borderRadius: 8, padding: "6px 10px" }}>
-                  <span style={{ fontSize: 14 }}>{pers.emoji}</span>
-                  <span style={{ color: GC.purp, fontSize: 11, fontWeight: 700 }}>{pers.zh}</span>
-                  <span style={{ color: GC.gray, fontSize: 9 }}>{pers.desc}</span>
-                </div>
-              )}
-
-              {sc >= 1 && sel.traits?.length > 0 && (
-                <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 10 }}>
-                  {sel.traits.map((t) => (
-                    <span key={t} style={{ background: "rgba(251,191,36,0.12)", color: GC.gold, fontSize: 9, fontWeight: 700, borderRadius: 6, padding: "3px 8px" }}>{t}</span>
-                  ))}
-                </div>
-              )}
-
-              {sc >= 2 ? (
-                <>
-                  <div style={{ background: GC.card, borderRadius: 10, padding: "10px 12px", marginBottom: 10 }}>
-                    <div style={{ color: GC.gray, fontSize: 9, fontWeight: 700, marginBottom: 6 }}>最適合位置（MOBA / FPS）</div>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <div style={{ flex: 1, background: "rgba(167,139,250,0.12)", borderRadius: 8, padding: "6px 9px" }}>
-                        <div style={{ color: GC.purp, fontSize: 8 }}>MOBA</div>
-                        <div style={{ color: "white", fontSize: 11, fontWeight: 700 }}>{bp.moba.pos.replace("MOBA", "")} · 適配 {bp.moba.fit}</div>
-                      </div>
-                      <div style={{ flex: 1, background: "rgba(251,146,60,0.12)", borderRadius: 8, padding: "6px 9px" }}>
-                        <div style={{ color: "#fb923c", fontSize: 8 }}>FPS</div>
-                        <div style={{ color: "white", fontSize: 11, fontWeight: 700 }}>{bp.fps.pos.replace("FPS", "")} · 適配 {bp.fps.fit}</div>
-                      </div>
-                    </div>
-                  </div>
-                  {STAT_CATS.map((cat) => (
-                    <div key={cat} style={{ marginBottom: 7 }}>
-                      <div style={{ color: GC.gray, fontSize: 9, fontWeight: 700, marginBottom: 3 }}>{cat}</div>
-                      {STAT_DEF.filter((s) => s.cat === cat).map((s) => {
-                        const v = sel.stats?.[s.key] ?? 50;
-                        const b = pers?.boost?.includes(s.key), n = pers?.nerf?.includes(s.key);
-                        return (
-                          <div key={s.key} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                            <span style={{ color: b ? GC.gold : n ? GC.red : "#a1a1aa", fontSize: 9, width: 52, flexShrink: 0 }}>{s.zh}{b ? "↑" : n ? "↓" : ""}</span>
-                            <div style={{ flex: 1, height: 4, background: "rgba(255,255,255,0.06)", borderRadius: 99, overflow: "hidden" }}>
-                              <div style={{ height: "100%", width: `${v}%`, background: v >= 80 ? GC.gold : v >= 65 ? GC.green : "#60a5fa" }} />
-                            </div>
-                            <span style={{ color: "white", fontSize: 9, fontFamily: "monospace", width: 20, textAlign: "right" }}>{v}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </>
-              ) : (
-                <div style={{ textAlign: "center", color: GC.gray, fontSize: 10, padding: "16px 0" }}>完整能力需偵查至 2/2 才會顯示</div>
-              )}
-
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.08)" }}>
-                <div>
-                  <div style={{ color: GC.gray, fontSize: 9 }}>簽約金</div>
-                  <div style={{ color: afford ? GC.gold : GC.red, fontSize: 18, fontWeight: 900 }}>${sel.cost}萬</div>
-                </div>
-                {isSigned ? (
-                  <div style={{ color: GC.green, fontSize: 12, fontWeight: 700 }}>✓ 已簽約</div>
-                ) : full ? (
-                  <div style={{ color: GC.red, fontSize: 11, fontWeight: 700 }}>名單已滿 {ROSTER_CAP} 人</div>
-                ) : (
-                  <button onClick={() => { doSign(sel); }} disabled={!afford}
-                    style={{ padding: "11px 22px", borderRadius: 11, border: "none", cursor: afford ? "pointer" : "not-allowed", background: afford ? `linear-gradient(135deg,${GC.green},#059669)` : "rgba(255,255,255,0.06)", color: afford ? "#fff" : GC.gray, fontSize: 13, fontWeight: 800 }}>
-                    {afford ? "簽約" : "預算不足"}
-                  </button>
-                )}
-              </div>
+              ))}
+            </div>
+          </details>
+        )}
+        {view.reports.some((report) => report.key === r.key) && (
+          <button className="rc-text" onClick={goReports}>
+            查看歷次偵查報告
+          </button>
+        )}
+      </Section>
+      {r.signed ? (
+        <p className="rc-badge">
+          <Check size={16} />
+          已簽約
+        </p>
+      ) : (
+        <Terms
+          key={r.offer?.revision ?? 0}
+          row={r}
+          command={command}
+          budget={view.budget}
+          day={view.day}
+          full={view.rosterSize >= view.capacity}
+        />
+      )}
+    </>
+  );
+}
+function ContractDetail({ row, view, command, release }) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <>
+      <Facts
+        values={[
+          ["剩餘期限", row.days == null ? "未登錄" : row.days + " 天"],
+          ["目前週薪", cash(row.wage)],
+          ["期限內預估薪資", row.remainingPayroll == null ? "期限未登錄" : cash(row.remainingPayroll)],
+          ["合約狀態", statusLabel[row.status] ?? row.status],
+        ]}
+      />
+      {row.status === "expired" && <p className="rc-caption">年度結算前仍可續約，屆時未續約將離隊。</p>}
+      <Terms key={row.offer?.revision ?? 0} row={row} command={command} budget={view.budget} day={view.day} renewal />
+      <Section title="解除合約">
+        {confirm ? (
+          <div>
+            <p>確定讓 {row.name} 離隊？解約免費，名單不足時將由青訓補位。</p>
+            <div className="rc-actions">
+              <button className="rc-btn" onClick={() => setConfirm(false)}>
+                保留選手
+              </button>
+              <button className="rc-danger" onClick={() => release(row)}>
+                確認解約
+              </button>
             </div>
           </div>
-        );
-      })()}
+        ) : (
+          <button className="rc-btn" onClick={() => setConfirm(true)}>
+            安排解約
+          </button>
+        )}
+      </Section>
+    </>
+  );
+}
+export default function RecruitScreen({ onBack, initialKey = null }) {
+  const profile = useProfileStore();
+  useLayoutEffect(() => {
+    // 手機從名單底部的招募入口進場時，瀏覽器會保留上一頁的文件捲動位置。
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+  const [mode, setMode] = useState("moba"),
+    [tab, setTab] = useState(
+      initialKey?.startsWith("player:") ? "contracts" : initialKey ? "market" : "overview",
+    );
+  const [selected, select] = useState(initialKey),
+    [scope, setScope] = useState("all"),
+    [filters, setFilters] = useState(defaults);
+  const [compared, setCompared] = useState([]),
+    [comparing, setComparing] = useState(false),
+    [notice, setNotice] = useState(null);
+  const [logKind, setLogKind] = useState("");
+  const [logFilters, setLogFilters] = useState(initialRecordFilters);
+  const nav = useRef(null);
+  const view = useMemo(() => recruitmentCenterView(profile, mode), [profile, mode]);
+  const history = tab === "history"
+    ? view.history.filter((h) => (!logKind || h.action === logKind) && matchesRecord(h, logFilters, view.day))
+    : [];
+  const pool = useMemo(
+    () => new Map([...view.contacts, ...view.watchlist, ...view.market].map((r) => [r.key, r])),
+    [view],
+  );
+  const contract = view.contracts.find((c) => c.key === selected),
+    candidate = pool.get(selected);
+  const comparison = compared.filter((k) => pool.has(k));
+  const open = (k) => {
+    setNotice(null);
+    select(k);
+  };
+  const close = () => {
+    select(null);
+    setNotice(null);
+  };
+  const go = (dest) => {
+    close();
+    setTab(dest);
+    nav.current?.scrollIntoView({ block: "nearest" });
+  };
+  const command = (cmd) => {
+    const result = profile.recruitCommand({ mode, ...cmd });
+    const msg = {
+      watch: cmd.value ? "已加入觀察名單" : "已移出觀察名單",
+      nextPool: "已開啟下一批市場名單",
+      scout: "已派出球探",
+      offer: "報價已送出",
+      accept: "雙方已簽署合約",
+      withdraw: "報價已撤回",
+    };
+    setNotice({ ok: result.ok, text: result.ok ? msg[cmd.type] : result.reason });
+    if (result.ok && cmd.type === "nextPool")
+      setCompared(comparison.filter((k) => view.watchlist.some((r) => r.key === k)));
+  };
+  const release = (row) => {
+    const result = profile.releasePlayer(row.playerId);
+    if (result.ok) select(null);
+    setNotice({ ok: result.ok, text: result.ok ? row.name + " 已解約離隊" : result.reason });
+  };
+  const alert = notice && (
+    <div role="status" className={"rc-notice " + (notice.ok ? "ok" : "error")}>
+      {notice.text}
+    </div>
+  );
+  return (
+    <ManageFrame title="俱樂部經營" wide onBack={onBack}>
+      <main className="rc" style={theme}>
+        <header className="rc-mast">
+          <div>
+            <small>{dateOf(view.day)}</small>
+            <h1>招募與合約中心</h1>
+          </div>
+          <div className="rc-mode" aria-label="競技項目">
+            {["moba", "cs"].map((v) => (
+              <button
+                aria-pressed={v === mode}
+                key={v}
+                onClick={() => {
+                  setMode(v);
+                  setFilters((f) => ({ ...f, role: "", grade: "", confidence: "" }));
+                }}
+              >
+                {v.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </header>
+        <nav className="rc-nav" aria-label="招募中心分頁" ref={nav}>
+          {sections.map(([k, l, Icon]) => (
+            <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>
+              <Icon size={16} />
+              {l}
+            </button>
+          ))}
+        </nav>
+        {!selected && alert}
+        {tab === "overview" && (
+          <Overview
+            view={view}
+            mode={mode}
+            go={go}
+            open={open}
+            findRole={(role) => {
+              setFilters({ ...defaults, role });
+              setScope("all");
+              go("market");
+            }}
+          />
+        )}
+        {tab === "market" && (
+          <Market
+            view={view}
+            filters={filters}
+            setFilters={setFilters}
+            scope={scope}
+            setScope={setScope}
+            open={open}
+            command={command}
+            compare={comparison}
+            setCompare={setCompared}
+            showComparison={() => setComparing(true)}
+          />
+        )}
+        {tab === "reports" && (
+          <ScoutingDesk view={view} open={open} goMarket={() => go("market")} back={onBack} />
+        )}
+        {tab === "contracts" && <Contracts view={view} open={open} />}
+        {tab === "history" && (
+          <Section title="招募紀錄">
+            {view.history.length > 0 && (
+              <RecordFilters filters={logFilters} setFilters={setLogFilters} showAmount>
+                <SelectFilter
+                  label="事件"
+                  value={logKind}
+                  change={setLogKind}
+                  options={[...new Set(view.history.map((h) => h.action))]}
+                />
+              </RecordFilters>
+            )}
+            {history.length > 0 ? (
+              history
+                .sort((a, b) => b.day - a.day)
+                .map((h) => (
+                  <article className="rc-record" key={h.id}>
+                    <div>
+                      <small>{dateOf(h.day)}</small>
+                      <b>
+                        {h.name} · {h.action}
+                      </b>
+                      <p>{h.reason}</p>
+                      {h.terms && (
+                        <small>
+                          週薪 {cash(h.terms.wage)}・簽約金 {cash(h.terms.bonus)}・{h.terms.days} 天
+                        </small>
+                      )}
+                    </div>
+                    <strong>{h.cost ? "支出 " + cash(h.cost) : "無支出"}</strong>
+                  </article>
+                ))
+            ) : (
+              <Empty>{view.history.length ? "沒有符合條件的招募紀錄。" : "偵查、報價與合約異動將依遊戲日期留存在此。"}</Empty>
+            )}
+          </Section>
+        )}
+        {(candidate || contract) && (
+          <Sheet
+            key={selected}
+            data-testid="recruit-player-detail"
+            data-player-id={(candidate ?? contract).id ?? selected}
+            close={close}
+            title={(candidate ?? contract).name}
+            subtitle={mode.toUpperCase() + " · " + (candidate ?? contract).role}
+          >
+            {alert}
+            {contract ? (
+              <ContractDetail row={contract} view={view} command={command} release={release} />
+            ) : (
+              <Candidate
+                r={candidate}
+                view={view}
+                mode={mode}
+                command={command}
+                goReports={() => go("reports")}
+              />
+            )}
+          </Sheet>
+        )}
+        {comparing && (
+          <Sheet
+            close={() => setComparing(false)}
+            closeLabel="關閉選手比較"
+            title="選手比較"
+            subtitle={mode.toUpperCase() + " · 已揭露情報"}
+          >
+            <Comparison rows={comparison.map((k) => pool.get(k))} />
+          </Sheet>
+        )}
+      </main>
     </ManageFrame>
   );
 }

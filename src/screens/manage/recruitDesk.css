@@ -1,0 +1,757 @@
+/* 俱樂部前台使用 GC 的藍色標記球探情報，金色標記俱樂部可採取的行動。 */
+.rc,
+.rc-dialog {
+  color-scheme: dark;
+  color: color-mix(in srgb, var(--rc-blueL) 8%, white);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.rc *,
+.rc-dialog * {
+  box-sizing: border-box;
+}
+.rc h1,
+.rc h2,
+.rc p,
+.rc dl,
+.rc dd {
+  margin: 0;
+}
+.rc small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--rc-gray) 64%, white);
+}
+.rc button,
+.rc input,
+.rc select {
+  font: inherit;
+}
+.rc button {
+  cursor: pointer;
+  color: inherit;
+}
+.rc button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.rc button:focus-visible,
+.rc input:focus-visible,
+.rc select:focus-visible,
+.rc summary:focus-visible {
+  outline: 2px solid var(--rc-blueL);
+  outline-offset: 2px;
+}
+.rc button,
+.rc a,
+.rc summary {
+  touch-action: manipulation;
+}
+.rc-mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 21px 22px;
+  border: 1px solid var(--rc-line);
+  border-left: 4px solid var(--rc-gold);
+  background: linear-gradient(
+    112deg,
+    var(--rc-card2),
+    var(--rc-card) 70%,
+    color-mix(in srgb, var(--rc-blue) 16%, var(--rc-card))
+  );
+}
+.rc-mast small,
+.rc-sheet-head small {
+  color: var(--rc-blueL);
+  font-weight: 650;
+  letter-spacing: 0.035em;
+}
+.rc-mast h1 {
+  font-size: clamp(23px, 4vw, 38px);
+  letter-spacing: -0.055em;
+  line-height: 1.15;
+  margin-top: 5px;
+}
+.rc-mode,
+.rc-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.rc-mode {
+  padding: 3px;
+  border: 1px solid var(--rc-line);
+  border-radius: 5px;
+  background: var(--rc-bg);
+}
+.rc-mode button,
+.rc-pills button {
+  min-height: 37px;
+  padding: 5px 12px;
+  background: transparent;
+  font-weight: 700;
+  border: 0;
+  border-radius: 3px;
+}
+.rc-mode button[aria-pressed="true"] {
+  background: var(--rc-blueL);
+  color: var(--rc-bg);
+}
+.rc-pills button {
+  border-bottom: 2px solid transparent;
+  color: color-mix(in srgb, var(--rc-gray) 65%, white);
+}
+.rc-pills button[aria-pressed="true"] {
+  border-color: var(--rc-gold);
+  color: var(--rc-gold);
+}
+.rc-nav {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--rc-card);
+  border: 1px solid var(--rc-line);
+  border-top: 0;
+  margin-bottom: 14px;
+}
+.rc-nav button {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: color-mix(in srgb, var(--rc-gray) 65%, white);
+  min-height: 44px;
+  font-weight: 700;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+}
+.rc-nav button[aria-current="page"] {
+  background: var(--rc-card2);
+  color: var(--rc-gold);
+  box-shadow: inset 0 -2px var(--rc-gold);
+}
+.rc-stats,
+.rc-grade-pair {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--rc-line);
+  border: 1px solid var(--rc-line);
+  margin-bottom: 14px;
+}
+.rc-stats > div,
+.rc-grade-pair > div {
+  background: var(--rc-card);
+  padding: 15px 17px;
+}
+.rc-stats strong,
+.rc-grade-pair strong {
+  display: block;
+  font-size: clamp(18px, 3vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.rc-stats > div:first-child strong {
+  color: var(--rc-gold);
+}
+.rc-overview {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+}
+.rc-section {
+  min-width: 0;
+  border: 1px solid var(--rc-line);
+  background: var(--rc-card);
+  padding: 17px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+}
+.rc-heading,
+.rc-topline,
+.rc-actions,
+.rc-line,
+.rc-task,
+.rc-sheet-head,
+.rc-report summary,
+.rc-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.rc-heading,
+.rc-topline,
+.rc-actions {
+  flex-wrap: wrap;
+}
+.rc-heading {
+  margin-bottom: 12px;
+}
+.rc-heading h2,
+.rc-sheet-head h2 {
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+.rc-caption,
+.rc-empty,
+.rc-record p {
+  color: color-mix(in srgb, var(--rc-gray) 62%, white);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.rc-empty {
+  padding: 14px 2px;
+}
+.rc-empty button,
+.rc-text {
+  border: 0;
+  background: transparent;
+  color: var(--rc-blueL) !important;
+  padding: 9px 4px;
+  text-decoration: underline;
+}
+.rc-caption {
+  margin-bottom: 8px !important;
+}
+.rc-depth {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 4px;
+  margin: 15px 0;
+}
+.rc-depth button {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  border: 0;
+  background: var(--rc-card2);
+  padding: 9px 6px;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+.rc-depth-mark {
+  display: flex;
+  gap: 3px;
+}
+.rc-depth-mark i {
+  width: 8px;
+  height: 12px;
+  background: var(--rc-line);
+  transform: skew(-12deg);
+}
+.rc-depth-mark i.filled {
+  background: var(--rc-blueL);
+}
+.rc-depth-moba {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(3, auto);
+  gap: 4px;
+  padding: 12px;
+  background: var(--rc-bg);
+  border: 1px solid var(--rc-line);
+}
+.rc-depth-moba::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 12px;
+  background: linear-gradient(
+      143deg,
+      transparent 47%,
+      var(--rc-line) 47%,
+      var(--rc-line) 51%,
+      transparent 51%
+    ),
+    repeating-linear-gradient(0deg, transparent 0 19px, var(--rc-line) 19px 20px),
+    repeating-linear-gradient(90deg, transparent 0 19px, var(--rc-line) 19px 20px);
+  border: 1px solid var(--rc-line);
+  border-radius: 22% 10%;
+}
+.rc-depth-moba button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 7px;
+  background: var(--rc-card2);
+  border: 1px solid color-mix(in srgb, var(--rc-blueL) 27%, var(--rc-card2));
+  padding: 5px 7px;
+  box-shadow: 0 1px 5px var(--rc-bg);
+}
+.rc-depth-moba button small {
+  grid-column: 2;
+}
+.rc-depth-moba .rc-depth-mark {
+  grid-row: 1/3;
+  gap: 2px;
+}
+.rc-depth-moba .rc-depth-mark i {
+  width: 4px;
+}
+.rc-depth-moba [data-position="上路"] {
+  grid-area: 1/1/2/3;
+}
+.rc-depth-moba [data-position="打野"] {
+  grid-area: 1/4/2/6;
+}
+.rc-depth-moba [data-position="中路"] {
+  grid-area: 2/3/3/5;
+}
+.rc-depth-moba [data-position="輔助"] {
+  grid-area: 3/3/4/5;
+}
+.rc-depth-moba [data-position="下路"] {
+  grid-area: 3/5/4/7;
+}
+.rc-mobile-label {
+  display: none;
+}
+.rc-abilities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 6px 17px;
+  margin-bottom: 12px;
+}
+.rc-abilities > div {
+  display: grid;
+  grid-template-columns: 5em minmax(25px, 1fr) 2ch;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+}
+.rc-abilities meter {
+  width: 100%;
+  height: 11px;
+}
+.rc-abilities meter::-webkit-meter-optimum-value {
+  background: var(--rc-blueL);
+}
+.rc-btn,
+.rc-primary,
+.rc-danger,
+.rc-icon {
+  min-height: 42px;
+  border: 1px solid var(--rc-line);
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--rc-card2);
+  font-weight: 650 !important;
+  font-size: 13px !important;
+}
+.rc-primary {
+  color: var(--rc-bg) !important;
+  background: var(--rc-gold);
+  border-color: var(--rc-gold);
+}
+.rc-danger {
+  color: var(--rc-redL) !important;
+  border-color: var(--rc-red);
+}
+.rc-icon {
+  width: 40px;
+  padding: 0;
+}
+.rc-icon[aria-pressed="true"],
+.rc-btn[aria-pressed="true"] {
+  color: var(--rc-gold);
+}
+.rc-line,
+.rc-task {
+  width: 100%;
+  min-height: 51px;
+  padding: 9px 2px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rc-line);
+}
+.rc-line > span:last-child {
+  text-align: right;
+  color: var(--rc-blueL);
+}
+.rc-line > span svg {
+  vertical-align: middle;
+}
+.rc-line b,
+.rc-line strong {
+  font-size: 14px;
+}
+.rc-task b {
+  margin-left: auto;
+  color: var(--rc-blueL);
+}
+.rc-topline {
+  margin: 10px 0;
+}
+.rc-actions {
+  justify-content: flex-start;
+}
+.rc-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid var(--rc-line);
+  border-radius: 4px;
+  padding: 1px 10px;
+  background: var(--rc-bg);
+  color: var(--rc-blueL);
+}
+.rc input:not([type="checkbox"]),
+.rc select {
+  background: var(--rc-bg);
+  border: 1px solid var(--rc-line);
+  border-radius: 4px;
+  color: inherit;
+  min-width: 0;
+  min-height: 40px;
+  padding: 5px 8px;
+  font-size: 14px;
+}
+.rc-search input:not([type="checkbox"]) {
+  flex: 1;
+  border: 0;
+  outline-offset: -2px;
+}
+.rc-disclosure,
+.rc-report {
+  border-bottom: 1px solid var(--rc-line);
+  margin-bottom: 9px;
+}
+.rc-disclosure > summary,
+.rc-report > summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.rc-disclosure summary svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.rc-filters,
+.rc-term-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  padding: 6px 0 12px;
+}
+.rc-record-filters input,
+.rc-record-filters select {
+  min-width: 0;
+  width: 100%;
+}
+.rc label:not(.rc-compare-check) {
+  display: grid;
+  gap: 4px;
+  color: color-mix(in srgb, var(--rc-gray) 55%, white);
+  font-size: 12px;
+}
+.rc .rc-check {
+  display: flex !important;
+  align-items: center;
+}
+.rc input[type="checkbox"] {
+  accent-color: var(--rc-blueL);
+  height: 16px;
+  width: 16px;
+}
+.rc-market-head,
+.rc-market-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 86px;
+  align-items: center;
+  min-width: 0;
+}
+.rc-market-head {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.8fr) 86px;
+  font-size: 11px;
+  color: var(--rc-blueL);
+  background: var(--rc-card2);
+  padding-block: 7px;
+}
+.rc-market-head > span:first-child {
+  padding-left: 8px;
+}
+.rc-candidate {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 5px;
+  align-items: center;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  min-width: 0;
+  padding: 10px 3px 10px 8px;
+}
+.rc-market-row {
+  border-bottom: 1px solid var(--rc-line);
+}
+.rc-market-row:nth-child(even) {
+  background: color-mix(in srgb, var(--rc-card2) 25%, transparent);
+}
+.rc-market-row:hover,
+.rc-line:hover,
+.rc-task:hover,
+.rc-depth button:hover {
+  background: var(--rc-card2);
+}
+.rc-candidate span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rc-id b {
+  font-size: 16px;
+}
+.rc-scores em {
+  font: inherit;
+  font-weight: 700;
+  color: var(--rc-blueL);
+}
+.rc-value b {
+  color: var(--rc-gold);
+}
+.rc-row-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+.rc-compare-check {
+  display: grid;
+  place-items: center;
+  width: 41px;
+  min-height: 42px;
+  cursor: pointer;
+}
+.rc-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(580px, calc(100% - 24px));
+  max-height: 88dvh;
+  padding: 0;
+  margin: auto;
+  border: 1px solid color-mix(in srgb, var(--rc-blueL) 35%, var(--rc-card));
+  border-radius: 9px;
+  background: var(--rc-card);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rc-dialog::backdrop {
+  background: color-mix(in srgb, var(--rc-bg) 84%, transparent);
+}
+.rc-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rc-line);
+  background: var(--rc-card2);
+}
+.rc-sheet-head h2 {
+  font-size: 23px;
+}
+.rc-sheet-body {
+  padding: 14px;
+}
+.rc-sheet-body .rc-section {
+  padding: 13px;
+  background: var(--rc-bg);
+}
+.rc-grade-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 10px 0;
+}
+.rc-grade-pair strong {
+  color: var(--rc-blueL);
+}
+.rc-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  margin: 8px 0 14px !important;
+}
+.rc-facts > div {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rc-line);
+  overflow-wrap: anywhere;
+}
+.rc-facts dt,
+.rc-comparison span {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--rc-gray) 60%, white);
+}
+.rc-facts dd {
+  font-weight: 650;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.rc-badge {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--rc-blueL);
+  font-weight: 700;
+}
+.rc-compare-line {
+  display: grid;
+  grid-template-columns: minmax(48px, 0.7fr) repeat(var(--rc-count), minmax(0, 1fr));
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rc-line);
+  align-items: start;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.rc-compare-label strong {
+  color: var(--rc-gold);
+}
+.rc-compare-line b {
+  font-size: 13px;
+}
+.rc-notice {
+  padding: 10px 12px;
+  border-left: 3px solid currentColor;
+  background: var(--rc-card2);
+  margin: 8px 0;
+  font-size: 13px;
+}
+.rc-notice.ok {
+  color: var(--rc-green);
+}
+.rc-notice.error {
+  color: var(--rc-redL);
+}
+.rc-report summary {
+  justify-content: flex-start;
+}
+.rc-report summary strong {
+  color: var(--rc-blueL);
+  margin-left: auto;
+}
+.rc-report .rc-actions,
+.rc-disclosure form {
+  margin: 0 0 10px;
+}
+.rc-record {
+  border-bottom: 1px solid var(--rc-line);
+  padding: 11px 1px;
+}
+.rc-record strong {
+  font-size: 12px;
+  text-align: right;
+  flex-shrink: 0;
+  color: var(--rc-gold);
+}
+@media (max-width: 700px) {
+  .rc-overview {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .rc-nav button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 3px;
+    padding: 3px 0;
+  }
+  .rc-mast {
+    padding: 14px;
+  }
+  .rc-section {
+    padding: 12px;
+  }
+  .rc-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rc-stats > div {
+    padding: 10px;
+  }
+  .rc-depth {
+    grid-template-columns: repeat(auto-fit, minmax(45px, 1fr));
+  }
+  .rc-depth button {
+    font-size: 13px;
+    padding-inline: 3px;
+  }
+  .rc-depth-moba {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 7px;
+  }
+  .rc-depth-moba button {
+    min-height: 44px;
+    gap: 2px 3px;
+  }
+  .rc-mobile-label {
+    display: inline;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .rc-market-head {
+    display: none;
+  }
+  .rc-market-row {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+  .rc-candidate {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 8px 3px;
+  }
+  .rc-id {
+    grid-column: 1/-1;
+  }
+  .rc-scores small,
+  .rc-value small {
+    font-size: 11px;
+  }
+  .rc-row-tools {
+    flex-direction: column;
+    gap: 0;
+  }
+  .rc-row-tools .rc-icon,
+  .rc-compare-check {
+    width: 44px;
+    min-height: 44px;
+  }
+  .rc-dialog {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 88dvh;
+    margin: 0;
+    border-radius: 10px 10px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .rc-topline select {
+    max-width: 100%;
+  }
+  .rc-filters,
+  .rc-term-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rc button {
+    transition:
+      background-color 0.14s,
+      color 0.14s;
+  }
+  .rc button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}

@@ -9,8 +9,8 @@
 //    （HeroCodexDetail 只負責畫）。對位卡 → push／← 上一隻 → pop／
 //    關閉 → 記住最後的 {英雄, 頁籤}。對位資料本身讀 data/heroMatchups.js。
 // ============================================================================
-import React, { useState, useMemo } from "react";
-import { CHAMPIONS_100, heroesByArch, ARCHETYPES, heroById } from "../../data/heroDatabase.js";
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import { CHAMPIONS_100, ARCHETYPES, heroById } from "../../data/heroDatabase.js";
 //  Milestone I：圖鑑的過濾改用「主定位 + 次要標籤」。
 //    根因不是過濾寫錯，是資料分布——法師只有 10 名（見 heroClassification.js 檔頭）。
 import { heroTags, heroHasTag, correctedArch } from "../../data/heroClassification.js";
@@ -22,6 +22,12 @@ import { Frame } from "./LineupScreen.jsx";
 const ARCH_COLOR = { 坦克: GC.blue, 戰士: "#fb923c", 刺客: GC.red, 法師: GC.purp, 射手: GC.green, 輔助: "#22d3ee" };
 
 export default function CodexScreen({ onBack }) {
+  const dialogRef = useRef(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
   const [arch, setArch] = useState("全部");
   const [q, setQ] = useState("");
   //  Milestone K：詳情不再只是一個 heroId，而是 {heroId, tab}，外加一條瀏覽堆疊。
@@ -58,8 +64,10 @@ export default function CodexScreen({ onBack }) {
   }, [arch, q]);
 
   return (
-    <Frame title="英雄圖鑑" sub={`CODEX · ${CHAMPIONS_100.length} 位英雄 · 點擊查看技能與強度`} onBack={onBack}>
-      <div style={{ width: "100%", maxWidth: 420, padding: "0 12px", boxSizing: "border-box", fontFamily: FONT }}>
+    <dialog ref={dialogRef} aria-label="英雄圖鑑" onCancel={(event) => { event.preventDefault(); if (view) closeDetail(); else onBack(); }}
+      style={{ width: "min(840px, 96vw)", height: "min(810px, 92dvh)", padding: 0, background: GC.bg, color: "white", border: `1px solid ${GC.line}`, borderRadius: 14 }}>
+    <Frame title="英雄圖鑑" sub={`${CHAMPIONS_100.length} 位英雄 · 定位、技能與天賦`} onBack={onBack}>
+      <div style={{ width: "100%", maxWidth: 800, padding: "0 12px", boxSizing: "border-box", fontFamily: FONT }}>
         {/* 搜尋 */}
         <input data-testid="codex-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 搜尋英雄名稱 / 稱號"
           style={{ width: "100%", boxSizing: "border-box", background: GC.card2, border: `1px solid ${GC.line}`, borderRadius: 10, padding: "10px 13px", color: "white", fontSize: 13, marginBottom: 10, outline: "none" }} />
@@ -70,7 +78,7 @@ export default function CodexScreen({ onBack }) {
           ))}
         </div>
         {/* 英雄網格 */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 9, maxHeight: 400, overflow: "auto", paddingRight: 2 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(64px, 1fr))", gap: 9, paddingRight: 2 }}>
           {list.map((c) => (
             <button key={c.id} data-testid="codex-hero" data-hero={c.id} onClick={() => openFromGrid(c.id)} style={{ background: GC.card, border: `1px solid ${GC.line}`, borderRadius: 12, padding: "10px 4px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, transition: "border 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.borderColor = c.color)} onMouseLeave={(e) => (e.currentTarget.style.borderColor = GC.line)}>
@@ -89,7 +97,7 @@ export default function CodexScreen({ onBack }) {
             </button>
           ))}
         </div>
-        <div style={{ fontSize: 9.5, color: GC.gray, marginTop: 8, textAlign: "center" }}>{list.length} 位英雄 · 全部讀自 heroDatabase（唯一來源）</div>
+        <div style={{ fontSize: 11, color: GC.gray, marginTop: 8, textAlign: "center" }}>{list.length} 位英雄</div>
       </div>
       {view && (
         <HeroCodexDetail
@@ -104,5 +112,6 @@ export default function CodexScreen({ onBack }) {
         />
       )}
     </Frame>
+    </dialog>
   );
 }

@@ -2,7 +2,7 @@ import { conditionSummary } from "../platform/condition/playerCondition.js";
 import { growthLogOf } from "../platform/progress/growthLog.js";
 import { statZh } from "../data/playerModel.js";
 //  V4：生涯階段與市場價值都是**推導**的，畫面不自己算，也不落盤。
-import { careerStageOf as derivedCareerStageOf } from "../platform/progress/careerStage.js";
+import { CAREER_STAGE_LABELS as activeStages, careerStageOf as derivedCareerStageOf } from "../platform/progress/careerStage.js";
 import { marketValueOf } from "../platform/economy/marketValue.js";
 
 const finite = (value) => Number.isFinite(Number(value));
@@ -15,18 +15,8 @@ export const PROFILE_TABS = Object.freeze([
 ]);
 
 export const CAREER_STAGE_LABELS = Object.freeze({
-  rookie: "新秀",
-  growth: "成長期",
-  peak: "巔峰期",
-  mature: "成熟期",
-  veteran: "老將",
-  retired: "退役",
-  新秀: "新秀",
-  成長期: "成長期",
-  巔峰期: "巔峰期",
-  成熟期: "成熟期",
-  老將: "老將",
-  退役: "退役",
+  ...activeStages, retired: "退役", 退役: "退役",
+  ...Object.fromEntries(Object.values(activeStages).map((label) => [label, label])),
 });
 
 /**

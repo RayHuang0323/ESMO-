@@ -44,6 +44,10 @@ export const CAREER_STAGES = Object.freeze({
   rookie: "rookie", growth: "growth", peak: "peak", mature: "mature", veteran: "veteran",
 });
 
+export const CAREER_STAGE_LABELS = Object.freeze({
+  rookie: "新秀", growth: "成長期", peak: "巔峰期", mature: "成熟期", veteran: "老將",
+});
+
 /**
  * 階段區間，依 `effectiveAge` 由小到大。`until` 為上界（不含）。
  *

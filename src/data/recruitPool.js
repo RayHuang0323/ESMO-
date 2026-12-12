@@ -23,6 +23,16 @@ export const TIERS = [
   { grade: "D",  label: "待培養",     color: "#71717a", min: 0 },
 ];
 
+export const RECRUIT_SOURCES = ["青訓梯隊", "校園聯賽", "公開選拔", "地區聯賽"];
+const NATIONALITIES = ["臺灣", "韓國", "日本", "丹麥", "瑞典", "巴西", "越南", "法國", "德國", "加拿大"];
+
+// 管道依年齡及名單身分決定，保留既有能力與報價亂數序列。
+function sourceOf(seed, index, age) {
+  const pool = age <= 18 ? RECRUIT_SOURCES.slice(0, 3)
+    : age <= 22 ? RECRUIT_SOURCES.slice(1) : RECRUIT_SOURCES.slice(2);
+  return pool[Math.abs(seed + index * 17) % pool.length];
+}
+
 const ROLES = ["上路", "打野", "中路", "下路", "輔助"];
 const FNAMES = ["Zywuu", "Ole", "Fickle", "Gunner", "Kdash", "Maple", "Doggo", "Karsa", "Bin", "Knight", "Rookie", "Scout", "Shadow", "Viper", "Chovy", "Faker", "Showmaker", "Canyon", "Keria", "Ruler", "TheShy", "Deft", "Caps", "Zeus", "Perkz", "Rekkles", "Jankos", "Wunder", "Nemesis", "Hylissang", "Mikyx", "Rookie2", "Doinb", "Tian", "Uzi", "Clearlove", "Scout2", "Ming", "Jackeylove", "Tarzan"];
 export const TRAITS = ["天賦異稟", "團隊核心", "大賽型", "穩定輸出", "視野大師", "操作怪物", "戰術理解", "抗壓強", "Carry能力", "新星潛力", "老將經驗", "多位置", "國際賽經驗", "直播人氣"];
@@ -252,7 +262,8 @@ export function genProspects(seed = 7, { scoutNetworkRank = 0 } = {}) {
     return {
       id: i,
       name: FNAMES[i % FNAMES.length] + (i >= FNAMES.length ? String(i) : ""),
-      role, potential, current, age, tier, stats,
+      role, potential, current, age, tier, stats, source: sourceOf(seed, i, age),
+      nationality: NATIONALITIES[Math.abs(seed * 13 + i * 7) % NATIONALITIES.length],
       archetype: arch.id, archetypeLabel: arch.label, growthSpace: room,
       twist: twist?.id ?? null, twistLabel: twist?.label ?? null,
       personality: pers.id, traits, cost, scoutLv, competing,

@@ -26,6 +26,9 @@ import { ROSTER_CAP, conditionFor } from "../../data/playerModel.js";
 import { validateRecruitmentTransaction } from "../contracts/recruitment.js";
 import { WAN } from "../economy/units.js";
 
+export const ROOKIE_CONTRACT_DAYS = 365;
+export const ROOKIE_LEVEL = 1;
+
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 /** 選手 id：由冪等鍵推導 ⇒ 同一張交易單永遠產生同一個 id（可重播）。 */
@@ -62,6 +65,10 @@ export function applyRecruitmentToState(state, tx) {
   }
 
   const players = state.players ?? [];
+  // 舊備份可能有可識別的新秀，卻缺少其收據。保留該選手與餘額，不補造歷史金額。
+  if (players.some((p) => p.id === recruitPlayerId(tx.poolSeed, tx.prospectId) || p.signedVia === tx.transactionId)) {
+    return { nextState: null, receipt: { ok: false, signed: false, alreadySigned: true, reason: "already_signed" } };
+  }
   //  ① 名額
   if (players.length >= ROSTER_CAP) {
     return {
@@ -92,7 +99,7 @@ export function applyRecruitmentToState(state, tx) {
     status: "預備隊",
     training: null,
     //  S25：新秀從 0 累積總 XP，lv 由 xp 導出（等級閉環在選手層）
-    lv: 1,
+    lv: ROOKIE_LEVEL,
     xp: 0,
     talentPoints: 0,
     talents: {},
@@ -102,7 +109,7 @@ export function applyRecruitmentToState(state, tx) {
     morale: initialMorale(snap),
     energy,
     condition: conditionFor(energy),
-    contract: 365,
+    contract: ROOKIE_CONTRACT_DAYS,
     //  ⚠ 這個欄位是**身價／轉會用**，不是週薪。
     //    週薪自 N2 起一律由 economy/salary.js 依能力推導，週結算不讀它。
     salary: Math.max(1, Math.round(num(tx.costWan) / 10)),

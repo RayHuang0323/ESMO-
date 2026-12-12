@@ -22,7 +22,7 @@ import { TIERS } from "../../data/recruitPool.js";
 import { calculateLevelProgress } from "../../platform/progress/playerLevel.js";
 import { getStatLayers } from "../../platform/talents/playerDerivedStats.js";
 import { getPlayerTalentState } from "../../platform/contracts/playerTalentState.js";
-import { conditionSummary, isLowEnergy, FATIGUE } from "../../platform/condition/playerCondition.js";
+import { conditionSummary, isLowEnergy } from "../../platform/condition/playerCondition.js";
 import { restBookingOf } from "../../platform/condition/restBooking.js";
 import { growthLogOf } from "../../platform/progress/growthLog.js";
 import { GrowthEntryRow, LevelXpBar } from "../../ui/GrowthUI.jsx";
@@ -232,7 +232,7 @@ export default function PlayerDetailScreen({ playerId, onBack, onTalent, onOpenT
                 出賽能力 {condition.fatiguePercent}%
               </span>
               {(() => {
-                //  hotfix/cs-loading-rest-ux：快捷休息。體力 < 70（疲勞開始影響能力）就出現，< 40 用強調樣式。
+                //  hotfix/cs-loading-rest-ux：快捷休息。所有體力都可安排，低體力時強調入口。
                 //  已有安排 ⇒ 講清楚是休息還是哪門訓練，並給「調整」⇒ 訓練中心（既有的取消課程）。
                 //  一律走 store 的 `assignTraining(id,"rest")`（`restBookingOf` 只讀狀態）。
                 const booking = restBookingOf(p);
@@ -253,7 +253,6 @@ export default function PlayerDetailScreen({ playerId, onBack, onTalent, onOpenT
                     </span>
                   );
                 }
-                if (energy >= FATIGUE.freshAbove) return null;
                 const low = isLowEnergy(p);
                 return (
                   <button type="button" data-testid="player-quick-rest" data-emphasis={low ? "low" : "normal"}

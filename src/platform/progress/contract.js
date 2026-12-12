@@ -22,7 +22,7 @@
 //  ⚠ 本輪不做轉會市場（V6-3），也不做談判 AI——續約就是一個明碼標價的決定。
 //  ⚠ 純函式：不 import Store / React / localStorage。
 // ============================================================================
-import { STAT_DEF } from "../../data/playerModel.js";
+import { contractAcademyPlayer } from "./contractAcademy.js";
 import { marketValueOf } from "../economy/marketValue.js";
 
 export const CONTRACT_VERSION = "ContractLifecycle.v1";
@@ -32,6 +32,7 @@ export const CONTRACT = Object.freeze({
   warnWithinDays: 84,
   /** 續約長度（天）。 */
   renewDays: 365,
+  termOptions: Object.freeze([180, 365, 730]),
   /** 續約金 = 市場價值 × 此比例。年輕高潛比較貴——與 V4 的估值直接接軌。 */
   renewCostRate: 0.5,
   rosterFloor: 5,
@@ -39,16 +40,7 @@ export const CONTRACT = Object.freeze({
 });
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const hasContract = (p) => p?.contract != null && Number.isFinite(Number(p.contract));
-
-function hash32(input) {
-  const s = String(input);
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h >>> 0;
-}
-const rand = (key) => (hash32(key) % 10_000) / 10_000;
 
 /** 合約剩餘天數。沒有這個欄位 ⇒ `null`（**不憑空給一份合約**）。 */
 export const contractDaysOf = (player) => (hasContract(player) ? Math.max(0, num(player.contract)) : null);
@@ -80,22 +72,6 @@ export function tickContracts(state, { days = 1 } = {}) {
 export const renewCostOf = (player) =>
   Math.round(marketValueOf(player) * CONTRACT.renewCostRate * 10) / 10;
 
-/** 免費補位（與 V5-3 的青訓同一個形狀：年輕、明顯較弱）。 */
-function academyPlayer(seedKey, index) {
-  const a = CONTRACT.academy;
-  const stats = {};
-  for (const { key } of STAT_DEF) stats[key] = Math.round(a.statLow + rand(`${seedKey}|${index}|${key}`) * (a.statHigh - a.statLow));
-  const base = Math.round(Object.values(stats).reduce((s, v) => s + v, 0) / STAT_DEF.length);
-  return {
-    id: `academy:contract:${seedKey}:${index}`,
-    name: `青訓 ${index + 1} 號`, role: "中路",
-    age: Math.round(a.ageLow + rand(`${seedKey}|${index}|age`) * (a.ageHigh - a.ageLow)),
-    potential: clamp(base + a.potentialBonus, 50, 95),
-    lv: 1, xp: 0, energy: 100, morale: 70, stats,
-    contract: CONTRACT.renewDays, fromAcademy: true,
-  };
-}
-
 /**
  * 名單地板：不足就用**免費、明顯較弱**的青訓補到 `rosterFloor`。
  *
@@ -104,17 +80,23 @@ function academyPlayer(seedKey, index) {
  * ⚠ 缺額**先算好**：把 `rosterFloor - players.length` 寫在迴圈條件裡，
  *   會邊補邊縮短上界（補一個、缺額少一個）⇒ 只補到一半。
  */
-export function ensureRosterFloor(state, { careerYear = 1 } = {}) {
+export function ensureRosterFloor(state, { careerYear = 1, departed = [] } = {}) {
   const players = [...(state?.players ?? [])];
   const promoted = [];
   const short = Math.max(0, CONTRACT.rosterFloor - players.length);
-  for (let i = 0; i < short; i++) {
-    const fresh = academyPlayer(`c${careerYear}`, i);
+  const reserved = new Set([...players.map((p) => p.id), ...departed]);
+  const previous = state.meta?.contractAcademy;
+  let index = previous?.year === careerYear && Number.isSafeInteger(previous.nextIndex)
+    ? Math.max(0, previous.nextIndex) : 0;
+  while (promoted.length < short) {
+    const fresh = contractAcademyPlayer(careerYear, index++, CONTRACT);
+    if (reserved.has(fresh.id)) continue;
     promoted.push(fresh.id);
     players.push(fresh);
   }
   if (!promoted.length) return { state, promoted: [] };
-  return { state: { ...state, players }, promoted };
+  const meta = { ...state.meta, contractAcademy: { year: careerYear, nextIndex: index } };
+  return { state: { ...state, players, meta }, promoted };
 }
 
 /**
@@ -128,7 +110,7 @@ export function resolveContractExpiries(state, { careerYear = 1 } = {}) {
     if (contractStatusOf(p) === "expired") departed.push(p.id);
     else kept.push(p);
   }
-  const filled = ensureRosterFloor({ ...state, players: kept }, { careerYear });
+  const filled = ensureRosterFloor({ ...state, players: kept }, { careerYear, departed });
   if (!departed.length && !filled.promoted.length) return { state, departed: [], promoted: [] };
   return { state: filled.state, departed, promoted: filled.promoted };
 }
@@ -137,7 +119,8 @@ export function resolveContractExpiries(state, { careerYear = 1 } = {}) {
  * 續約。**明碼標價，沒有談判**。
  * @returns {{ok:boolean, state:object, cost:number, reason:string|null}}
  */
-export function renewContract(state, playerId, { careerYear = 1 } = {}) {
+export function renewContract(state, playerId, { days = CONTRACT.renewDays } = {}) {
+  if (!CONTRACT.termOptions.includes(days)) return { ok: false, state, cost: 0, reason: "合約期限不適用" };
   const p = (state?.players ?? []).find((x) => x.id === playerId);
   if (!p) return { ok: false, state, cost: 0, reason: "找不到這名選手" };
   //  ⚠ 宣布過退役意向的人不得續約——優先順序在這裡也要成立。
@@ -146,7 +129,7 @@ export function renewContract(state, playerId, { careerYear = 1 } = {}) {
   }
   const cost = renewCostOf(p);
   const players = state.players.map((x) => (
-    x.id === playerId ? { ...x, contract: num(x.contract) + CONTRACT.renewDays } : x
+    x.id === playerId ? { ...x, contract: num(x.contract) + days } : x
   ));
   return { ok: true, state: { ...state, players }, cost, reason: null };
 }

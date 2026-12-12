@@ -12,6 +12,7 @@
 //  純函式：不 import React / zustand / localStorage。
 // ============================================================================
 import { SALARY } from "./economyConfig.js";
+import { WAN } from "./units.js";
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -41,6 +42,10 @@ export function overallOf(player) {
  * 三個加項都以 floor 為界不往下扣 ⇒ 低能力新秀拿下限，不會出現負薪。
  */
 export function weeklySalaryOf(player) {
+  const agreed = player?.employment?.weeklyWage;
+  if (Number.isSafeInteger(agreed) && agreed % 1000 === 0 && agreed >= SALARY.min * WAN && agreed <= SALARY.max * WAN) {
+    return agreed / WAN;
+  }
   const overall = overallOf(player);
   const lv = num(player?.lv);
   const pot = num(player?.potential);

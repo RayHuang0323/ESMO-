@@ -17,6 +17,7 @@ import { useProfileStore } from "../../platform/profileStore.js";
 import { ALERT_KINDS, useCommitAlertStore } from "../../platform/persistence/matchCommit.js";
 import { makeTransactionId } from "../../platform/contracts/matchProgressTransaction.js";
 import { GC, FONT, MONO } from "../../ui/theme.js";
+import { ReportScore } from "../../ui/MatchReport.jsx";
 import RewardReceiptPanel from "../../ui/RewardReceiptPanel.jsx";
 import CsProfessionalReport from './CsProfessionalReport.jsx';
 import {csCoachingTrainingBlock} from './csCoachingNavigation.js';
@@ -45,7 +46,7 @@ export default function CsResultScreen({ result, onDone, settlementReceipt = nul
     return (
       <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, color: GC.gray, fontFamily: FONT }}>
         <div style={{ fontSize: 13 }}>尚無賽後資料</div>
-        <button onClick={onDone} style={{ padding: "9px 18px", borderRadius: 9, border: "none", background: K.t, color: "#1a1205", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>返回 Dashboard</button>
+        <button onClick={onDone} style={{ padding: "9px 18px", borderRadius: 9, border: "none", background: K.t, color: "#1a1205", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>返回戰隊總部</button>
       </div>
     );
   }
@@ -65,21 +66,8 @@ export default function CsResultScreen({ result, onDone, settlementReceipt = nul
         {/* 比分頭欄（Legacy） */}
         <div style={{ background: `linear-gradient(135deg,${GC.card2},${GC.card})`, borderRadius: 14, padding: "16px", border: `1px solid ${win ? K.t + "55" : GC.line}` }}>
           <div style={{ textAlign: "center", color: "#5a606e", fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", marginBottom: 10 }}>{csMapByKey(r.mapId)?.name ?? r.mapName ?? r.mapId} · {win ? "勝利" : "落敗"} · CS 訓練賽</div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div style={{ textAlign: "center", flex: 1 }}>
-              <div style={{ color: K.tL, fontSize: 13, fontWeight: 800 }}>{r.teamName ?? "德國海豹"}</div>
-              {win && <div style={{ color: GC.gold, fontSize: 9, fontWeight: 700, marginTop: 3 }}>🏆 勝</div>}
-            </div>
-            <div style={{ textAlign: "center", padding: "0 14px", fontFamily: MONO }}>
-              <span style={{ fontSize: 34, fontWeight: 900, color: win ? K.t : "white" }}>{r.ourScore}</span>
-              <span style={{ color: "#5a606e", fontSize: 26 }}> : </span>
-              <span style={{ fontSize: 34, fontWeight: 900, color: !win ? K.ct : "white" }}>{r.enemyScore}</span>
-            </div>
-            <div style={{ textAlign: "center", flex: 1 }}>
-              <div style={{ color: K.ctL, fontSize: 13, fontWeight: 800 }}>{r.oppName ?? "Compulsary"}</div>
-              {!win && <div style={{ color: GC.gold, fontSize: 9, fontWeight: 700, marginTop: 3 }}>🏆 勝</div>}
-            </div>
-          </div>
+          <ReportScore teams={[r.teamName ?? "我方", r.oppName ?? "對手"]} scores={[r.ourScore, r.enemyScore]}
+            labels={[win ? "勝方" : "我方", win ? "對手" : "勝方"]} unit="回合比分" />
           <div style={{ textAlign: "center", color: GC.gray, fontSize: 9, marginTop: 10 }}>
             部署：<span style={{ color: K.tL }}>{r.tacticName ?? "—"}</span>
             {r.engineTactic?.ours && <>　執行：<span style={{ color: K.tL }}>{r.engineTactic.ours}</span></>}
@@ -154,7 +142,7 @@ export default function CsResultScreen({ result, onDone, settlementReceipt = nul
           </details>)}
         </details>}
 
-        <button onClick={onDone} style={{ width: "100%", marginTop: 4, padding: "12px", borderRadius: 10, border: "none", background: `linear-gradient(135deg,${K.t},#f97316)`, color: "#1a1205", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>返回 Dashboard</button>
+        <button onClick={onDone} style={{ width: "100%", marginTop: 4, padding: "12px", borderRadius: 10, border: "none", background: `linear-gradient(135deg,${K.t},#f97316)`, color: "#1a1205", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>返回戰隊總部</button>
       </div>
     </div>
   );

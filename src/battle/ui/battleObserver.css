@@ -1,4 +1,12 @@
 /* Palette injected from GC. Ivory text and black shadows are neutral contrast surfaces. */
+.observer-hp{position:relative;overflow:hidden}
+.observer-killfeed .observer-kill{--side:var(--battle-blue);border:0;border-inline-start:3px solid var(--side);background:linear-gradient(100deg,var(--battle-card),var(--battle-bg));padding:5px 8px;min-width:0}
+.observer-killfeed .red{--side:var(--battle-red)}
+.observer-killfeed small{font:700 10px/1.1 system-ui;color:var(--side)}
+.observer-killfeed .observer-kill strong{line-height:1.2;overflow-wrap:anywhere}
+.observer-killfeed [data-broadcast="MULTI_KILL"],.observer-killfeed [data-broadcast="ACE"]{box-shadow:inset 0 1px var(--battle-gold),0 3px 12px #0008}
+@media(prefers-reduced-motion:no-preference){.observer-killfeed>.observer-kill{animation:observer-event-in 180ms ease-out both}@keyframes observer-event-in{from{opacity:0;transform:translateX(5px)}to{opacity:1;transform:translateX(0)}}}
+.observer-hp>s{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(120deg,var(--battle-blue) 0 2px,var(--battle-card) 2px 3px);border-inline:1px solid var(--battle-blue)}
 .observer-ui.sheet-open{z-index:20000001}.observer-ui .observer-team-sheet{top:12px}.observer-team-sheet p{font-size:12px;line-height:1.5;color:var(--battle-muted)}
 .observer-ui{color:#f3f0e7;font-family:'Segoe UI',system-ui,sans-serif;pointer-events:none;position:absolute;inset:0;z-index:11;font-variant-numeric:tabular-nums}
 .observer-ui *{box-sizing:border-box}.observer-ui button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto;background:var(--battle-card);border:1px solid var(--battle-line);border-radius:3px}
@@ -165,3 +173,19 @@
 /* Hero Passive P v1：只有 snapshot 帶 heroPassive 的 pilot 英雄才是「試行中」（綠底），其餘仍是虛線「未生效」 */
 .observer-ability.passive.live{border-style:solid!important;border-color:rgba(52,211,153,.6)!important}
 .observer-ability.passive.live small{background:rgba(6,78,59,.88);color:#a7f3d0}
+
+.battle-skip-status {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .65rem;
+  padding: 1rem;
+  text-align: center;
+  color: var(--obs-text, white);
+  background: #0d1420;
+}
+.battle-skip-status span { font-variant-numeric: tabular-nums; font-size: .85rem; }
+.battle-stage:has(.battle-skip-status) [data-hud-ctl] { display: none !important; }

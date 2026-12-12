@@ -21,16 +21,22 @@
 import React, { useEffect, useMemo, useRef, useLayoutEffect, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { makeAuraMaterial, makeMoteMaterial } from "./auraSprite.js";
+import { auraTexture, makeAuraMaterial, makeMoteMaterial } from "./auraSprite.js";
 import { WORLD_SCALE } from "../map/coordinateMapping.js";
 import { LAYER_Y } from "../map/mapVisualStyle.js";
 import { countMount, countUnmount } from "./runtimeDiagnostics.js";
 import { archetypeData, HERO_VISUALS } from "../presentation/heroArchetypes.js";
-import ChichuanHeroProxy from "./ChichuanHeroProxy.jsx";
-import DadiHeroProxy from "./DadiHeroProxy.jsx";
-import { heroProxyEnabled, heroProxyVariant } from "../../../featureFlags.js";
 import { heroById } from "../../../data/heroDatabase.js";
 import { pixelsPerWorld, isCompactViewport, overheadScaleOf, nameplateScaleOf } from "./overheadScale.js";
+import { useReducedBattleMotion } from "./useReducedBattleMotion.js";
+import { sampleHeroActionPose } from "./heroActionPose.js";
+import { ownsHeroAttack } from "../skills/heroSkillContract.js";
+
+import { combatAssetRecord, combatBatch, combatModels, loadCombatCatalog, setCombatModelStatus } from "./candidate/localCombatOptions.js";
+
+const CandidateHeroModel = import.meta.env.DEV && import.meta.env.MODE === "hero-combat-local"
+  ? React.lazy(() => import("./candidate/CandidateHeroModel.jsx"))
+  : null;
 
 const S = WORLD_SCALE;
 const TEAM_COLOR = { blue: 0x4d95f0, red: 0xf0574d };
@@ -105,11 +111,26 @@ const NAMEPLATE = Object.freeze({
  */
 export default function MobaRuntimeHeroes({
   heroes = [],
+  groundRef = null,
   frameRef = null,
   showLabels = true,
   compactLabels = false,
+  quality = "high",
+  socketRegistry = null,
 }) {
   const groupRefs = useRef(new Map());
+  const [catalog, setCatalog] = useState();
+  useEffect(() => {
+    if (!combatModels) return undefined;
+    const controller = new AbortController();
+    loadCombatCatalog(controller.signal).then((value) => {
+      if (!controller.signal.aborted) setCatalog(value);
+    }, (error) => {
+      if (!controller.signal.aborted) console.warn('[hero-combat]', error);
+    });
+    return () => controller.abort();
+  }, []);
+  const reduced = useReducedBattleMotion();
 
   //  共用資源：本體 / 肩塊 / 選取環 / 血條（10 名英雄共用同一組 geometry）
   const geo = useMemo(() => ({
@@ -186,7 +207,7 @@ export default function MobaRuntimeHeroes({
       //  ⚠ 刻意**不**關 depthTest：關掉的話環會穿透牆與塔畫在最上層，那是遮蔽錯誤。
       //  接地陰影：不帶隊色、不發光。它的工作只有「讓角色踩在地上」。
       contactShadow: new THREE.MeshBasicMaterial({
-        color: 0x05080d, transparent: true, opacity: 0.32, side: THREE.DoubleSide,
+        map: auraTexture(), color: 0x05080d, transparent: true, opacity: 0.44, side: THREE.DoubleSide,
         depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
       }),
       //  角色柔光：一張徑向漸層貼圖（中心亮、邊緣透明）＋ Additive
@@ -251,20 +272,17 @@ export default function MobaRuntimeHeroes({
         root, body, shoulder, accessory, signature, headFeature, classLanguage,
         badge, crest, teamBand, contactShadow, aura, motes,
         bar, hitMarker, label, bodyAliveMaterial, secondaryAliveMaterial,
-        proxyReady,
+        proxyReady, candidateReady,
       } = node;
       const hitFx = effects.find((fx) => String(fx.targetId ?? "") === h.id && fx.phase === "impact");
-      const actionFx = effects.find((fx) => String(fx.sourceId ?? "") === h.id);
-      const hit = hitFx ? Math.max(0, 1 - (hitFx.phaseProgress ?? 0)) : 0;
-      const action = actionFx ? Math.sin(Math.PI * Math.max(0, Math.min(1, actionFx.phaseProgress ?? 0))) : 0;
-      const cast = actionFx?.phase === "cast" ? action : 0;
-      const release = actionFx?.phase === "travel" ? action : 0;
-      const shake = hit > 0 ? Math.sin(now * 58 + h.id.length) * 0.44 * S * hit : 0;
+      const actionFx = effects.find((fx) => String(fx.sourceId ?? "") === h.id && ownsHeroAttack(fx));
+      const pose = sampleHeroActionPose(node.motion, h, actionFx, hitFx, frameRef?.current?.ts, now, reduced);
+      const hit = pose.hit, cast = pose.wind, release = pose.release;
+      node.pivot.rotation.set(pose.pitch, pose.yaw, pose.roll, 'YXZ');
+      node.pivot.position.set(0, pose.lift * S + HERO.radius * 0.95 * pose.fall, pose.forward * S);
       //  ⚠ 地面不在 y = 0（見檔頭 GROUND_Y 註解）⇒ 英雄整體抬到走道表面。
       root.position.set(
-        h.world.x + shake,
-        GROUND_Y + hit * 0.17 * S + cast * 0.2 * S,
-        h.world.z - shake * 0.52 - hit * 0.12 * S,
+        h.world.x, groundRef?.current?.(h.world.x, h.world.z) ?? GROUND_Y, h.world.z,
       );
       //  feature/moba-spectacle-vision：戰爭迷霧中的敵方英雄整隻隱藏（含血條）；掛載結構不變。
       root.visible = !h.fogHidden;
@@ -286,7 +304,7 @@ export default function MobaRuntimeHeroes({
       // 不新增動畫狀態機，Live 與 Replay 都直接讀同一份 effects。
       if (signature) {
         signature.rotation.x = -release * 0.68;
-        signature.rotation.z = cast * 0.28;
+        signature.rotation.z = cast * 0.32 - release * 0.24;
       }
       if (accessory) {
         accessory.rotation.x = -release * 0.82;
@@ -306,7 +324,7 @@ export default function MobaRuntimeHeroes({
         classLanguage.position.z = cls === "marksman" ? -release * 0.42 * S
           : cls === "tank" ? cast * 0.28 * S : 0;
         classLanguage.scale.setScalar(1 + cast * 0.2 + release * 0.14);
-        classLanguage.visible = h.alive;
+        classLanguage.visible = !candidateReady && (h.alive || pose.fall < 0.76);
       }
       if (hitMarker) {
         hitMarker.visible = h.alive && hit > 0.02;
@@ -321,17 +339,16 @@ export default function MobaRuntimeHeroes({
       //  ── 陣亡呈現（見檔頭 TEAM_DEAD / DEAD 註解）──────────────────────────
       //  倒地：本體由站姿轉成橫躺，高度降到「躺在地上」而不是「陷進地裡」
       //  ⇒ 剪影與站立的英雄完全不同，遠看也分得出來。
-      body.rotation.x = h.alive ? 0 : -Math.PI / 2;
-      body.position.y = h.alive ? HERO.height / 2 + HERO.radius : HERO.radius * 0.95;
+      body.position.y = HERO.height / 2 + HERO.radius;
       body.material = h.alive
         ? bodyAliveMaterial
         : (h.team === "blue" ? mats.blueDead : mats.redDead);
       //  proxy 就緒 ⇒ 隱藏占位幾何，讓 GLB 當主體；找不到模型 ⇒ 占位物照舊出現（fallback）。
-      const placeholderVisible = h.alive && !proxyReady;
+      const placeholderVisible = (h.alive || pose.fall < 0.76) && !proxyReady;
       //  ⚠ 死亡時 body 必須留著：上一行才剛把屍體材質（blueDead/redDead）指定上去，
       //  若跟著 placeholderVisible 一起關掉，**所有英雄的屍體都會直接消失**
       //  （proxy 英雄的 GLB 在死亡時本來就會被 DadiHeroProxy 隱藏）。
-      body.visible = h.alive ? !proxyReady : true;
+      body.visible = !candidateReady && (h.alive ? !proxyReady : true);
       if (bodyAliveMaterial) bodyAliveMaterial.emissiveIntensity = 0.14 + hit * 1.65;
       //  肩塊只在活著時出現：屍體是一具橫躺的膠囊，多一塊方塊只會變回「色塊」
       if (shoulder) {
@@ -347,7 +364,7 @@ export default function MobaRuntimeHeroes({
       //  接地陰影：活著／倒地都在（屍體也該有影子），只是倒地時淡一點。
       if (contactShadow) {
         contactShadow.visible = true;
-        contactShadow.material.opacity = h.alive ? 0.32 : 0.18;
+        contactShadow.material.opacity = h.alive ? 0.44 : 0.22;
       }
       //  Buff 優先序：Baron > 巨龍 > 紅 Buff > 藍 Buff（同時吃到多個時只顯示最強的）
       const buffIds = h.alive ? new Set((h.buffs ?? []).map((buff) => buff.id)) : new Set();
@@ -361,7 +378,7 @@ export default function MobaRuntimeHeroes({
           ? { baron: mats.auraBaron, dragon: mats.auraDragon, red: mats.auraRedBuff, blue: mats.auraBlueBuff }[topBuff]
           : (h.team === "blue" ? mats.auraBlue : mats.auraRed);
         //  有 Buff ⇒ 亮一點、呼吸快一點；平時只是很淡的隊色光。
-        const base = topBuff ? 0.62 : 0.34;
+        const base = topBuff ? 0.62 : candidateReady ? 0.21 : 0.34;
         const beat = topBuff ? Math.sin(now * 3.0) * 0.12 : Math.sin(now * 1.4) * 0.05;
         aura.material.opacity = Math.max(0, base + beat + hit * 0.5);
         aura.scale.set(HERO.ringR * 2.5, HERO.height * 1.7, 1);
@@ -410,7 +427,7 @@ export default function MobaRuntimeHeroes({
       applyLevelUpFx(node, h, now);
       applyStealth(node, h, now, mats);
     }
-  });
+  }, -2);
 
   return (
     <group name="moba-runtime-heroes">
@@ -418,11 +435,16 @@ export default function MobaRuntimeHeroes({
         <HeroUnit
           key={h.id}
           hero={h}
+          candidate={combatAssetRecord(h.heroId, catalog)}
           geo={geo}
           mats={mats}
           frameRef={frameRef}
+          groundRef={groundRef}
           showLabel={showLabels}
           compactLabel={compactLabels}
+          quality={quality}
+          socketRegistry={socketRegistry}
+          reducedMotion={reduced}
           register={(id, node) => {
             if (node) groupRefs.current.set(id, node);
             else groupRefs.current.delete(id);
@@ -521,9 +543,11 @@ function applyStealth(node, h, now, mats) {
   }
 }
 
-function HeroUnit({ hero, geo, mats, frameRef, showLabel, compactLabel, register }) {
+function HeroUnit({ hero, candidate, geo, mats, frameRef, groundRef, showLabel, compactLabel, quality, socketRegistry, reducedMotion, register }) {
   const rootRef = useRef();
   const bodyRef = useRef();
+  const pivotRef = useRef();
+  const motionRef = useRef({});
   const shoulderRef = useRef();
   const barRef = useRef();
   const contactShadowRef = useRef();
@@ -553,10 +577,19 @@ function HeroUnit({ hero, geo, mats, frameRef, showLabel, compactLabel, register
   useLayoutEffect(() => () => {
     Object.values(extraMats).forEach((m) => { m.map?.dispose(); m.dispose(); });
   }, [extraMats]);
-  const [proxyReady, setProxyReady] = useState(false);
-  const useChichuanProxy = hero.heroId === "chichuan" && heroProxyEnabled();
-  const useDadiProxy = hero.heroId === "dadi";
-  const proxyVariant = heroProxyVariant();
+  const [candidateReadyUrl, setCandidateReadyUrl] = useState(null);
+  const candidateUrl = candidate?.url ?? null;
+  const candidateVersion = candidate?.version ?? null;
+  const candidateReady = !!candidateUrl && candidateReadyUrl === candidateUrl;
+  const onCandidateReady = React.useCallback((ready) => {
+    setCandidateReadyUrl(ready ? candidateUrl : null);
+    setCombatModelStatus(hero.id, hero.heroId, ready ? "ready" : "fallback", candidateVersion);
+  }, [candidateUrl, candidateVersion, hero.id, hero.heroId]);
+  useEffect(() => {
+    if (!candidateUrl) return undefined;
+    setCombatModelStatus(hero.id, hero.heroId, "loading", candidateVersion);
+    return () => setCombatModelStatus(hero.id, hero.heroId, null);
+  }, [candidateUrl, candidateVersion, hero.id, hero.heroId]);
   const visual = hero.visual ?? HERO_VISUALS[hero.heroId] ?? null;
   const archetype = archetypeData(hero.archetype);
   const bodyMaterial = mats.bodyByHero?.[visual?.id] ?? mats.accent;
@@ -577,7 +610,6 @@ function HeroUnit({ hero, geo, mats, frameRef, showLabel, compactLabel, register
     toneMapped: false,
     sizeAttenuation: true,
   }), [labelTexture]);
-  useEffect(() => { setProxyReady(false); }, [proxyVariant, hero.heroId]);
   useLayoutEffect(() => () => {
     labelMaterial.dispose();
     labelTexture.dispose();
@@ -585,7 +617,8 @@ function HeroUnit({ hero, geo, mats, frameRef, showLabel, compactLabel, register
 
   useLayoutEffect(() => {
     register(hero.id, {
-      root: rootRef.current, body: bodyRef.current, shoulder: shoulderRef.current,
+      root: rootRef.current, pivot: pivotRef.current, motion: motionRef.current,
+      body: bodyRef.current, shoulder: shoulderRef.current,
       accessory: accessoryRef.current,
       signature: signatureRef.current,
       headFeature: headFeatureRef.current,
@@ -605,10 +638,10 @@ function HeroUnit({ hero, geo, mats, frameRef, showLabel, compactLabel, register
       label: labelRef.current,
       bodyAliveMaterial: bodyMaterial,
       secondaryAliveMaterial: secondaryMaterial,
-      proxyReady,
+      proxyReady: candidateReady, candidateReady,
     });
     return () => register(hero.id, null);
-  }, [hero.id, register, bodyMaterial, secondaryMaterial, proxyReady]);
+  }, [hero.id, register, bodyMaterial, secondaryMaterial, candidateReady]);
 
   const resolvedVisual = visual ?? { badge: archetype.accessory, scale: archetype.bodyScale };
   const accentMaterial = mats.accentByHero?.[resolvedVisual.id] ?? mats.accent;
@@ -621,28 +654,11 @@ function HeroUnit({ hero, geo, mats, frameRef, showLabel, compactLabel, register
   //  地圖的靜態量體（MobaMapBlockout.jsx）已經照做，H.1 新增的 Runtime 英雄卻漏了。
   //  英雄只有 10 個、幾何很小，全部關掉 culling 的效能代價可忽略。
   return (
-    <group ref={rootRef} position={[hero.world.x, GROUND_Y, hero.world.z]}
+    <group ref={rootRef} position={[hero.world.x, groundRef?.current?.(hero.world.x, hero.world.z) ?? GROUND_Y, hero.world.z]}
       userData={{ heroId: hero.id, team }}>
-      {useChichuanProxy && (
-        <ChichuanHeroProxy
-          heroId={hero.id}
-          variant={proxyVariant}
-          alive={hero.alive}
-          frameRef={frameRef}
-          onReady={setProxyReady}
-        />
-      )}
-      {useDadiProxy && (
-        <DadiHeroProxy
-          heroId={hero.id}
-          alive={hero.alive}
-          frameRef={frameRef}
-          onReady={setProxyReady}
-        />
-      )}
       {/* 接地陰影：中性色，唯一的地面元素（抬到地形表面之上，否則埋在路面下）*/}
       <mesh ref={contactShadowRef} geometry={geo.contactShadow} material={mats.contactShadow}
-        position={[0, RING_LIFT, 0]} rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}
         frustumCulled={false} userData={{ part: "hero-contact-shadow" }} />
       {/* 角色柔光：面向鏡頭的漸層光暈（隊色；帶 Buff 時換 Buff 色）*/}
       <group position={[0, HERO.height * 0.58, 0]}>
@@ -662,6 +678,14 @@ function HeroUnit({ hero, geo, mats, frameRef, showLabel, compactLabel, register
         ))}
       </group>
       {/* 本體（膠囊） */}
+      {CandidateHeroModel && candidateUrl && (
+        <React.Suspense fallback={null}>
+          <CandidateHeroModel key={candidateUrl} hero={hero} frameRef={frameRef} assetUrl={candidateUrl} metadata={candidate}
+            quality={quality} batch={combatBatch} reducedMotion={reducedMotion} groundRef={groundRef}
+            socketRegistry={socketRegistry} onReady={onCandidateReady} />
+        </React.Suspense>
+      )}
+      <group ref={pivotRef} name="hero-action-pivot">
       <mesh ref={bodyRef} geometry={geo.body} material={bodyMaterial}
         scale={resolvedVisual.scale ?? archetype.bodyScale}
         position={[0, HERO.height / 2 + HERO.radius, 0]} castShadow={false}
@@ -697,6 +721,7 @@ function HeroUnit({ hero, geo, mats, frameRef, showLabel, compactLabel, register
         position={[0, HERO.height * 0.66, 0]} rotation={[Math.PI / 2, 0, 0]}
         scale={[1.12, 1.12, 1.12]} frustumCulled={false}
         userData={{ part: "hero-team-band", team }} />
+      </group>
       {/* 頭頂血條（背板 + 前景） */}
       <group position={[0, HERO.barY, 0]}>
         <mesh geometry={geo.bar} material={mats.barBg}

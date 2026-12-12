@@ -231,7 +231,7 @@ export default function CsPrepScreen({ onNext, onBack, onReturnToHub = null, onR
             {fixtureId ? (
               <div data-testid="cs-official-veto-notice" style={{ marginBottom: 10, padding: "9px 10px", borderRadius: 10, background: `${ACC}12`, border: `1px solid ${ACC}44`, color: "#fed7aa", fontSize: 9.5, lineHeight: 1.6 }}>
                 <strong style={{ color: ACC }}>正式賽事 Map Veto</strong><br />
-                雙方確認後依本場 BO1／BO3 賽制進行 Ban／Pick；地圖結果會寫入同一個 MatchSession。
+                雙方確認後，依本場 BO1／BO3 賽制輪流禁選地圖。
               </div>
             ) : (
               <div data-testid="cs-map-preferences" style={{ marginBottom: 10, padding: 10, borderRadius: 11, background: "rgba(255,255,255,0.035)", border: `1px solid ${GC.line}` }}>

@@ -1,0 +1,118 @@
+{
+  "assertLogSha256": "90082033c63c9fbf12c46a857860c875fcadf460e6e8fbd4efbbdd8203650283",
+  "assertedAt": "2026-12-12T13:31:07.252901+00:00",
+  "asset": "ESMO-public-dist.zip",
+  "baseMain": "ac066b9a0c661dd5895b88c9b66a9f36d82adf7d",
+  "files": 560,
+  "integrationSha": "f9a059bb970254d8864eef90420e5dfc2232e756",
+  "manifestSha256": "e5159b0979255328088e2c9e76dc19452678a9ce048a05a8a7893cfb326ab19f",
+  "publicSourceCommit": "dHJlZSA0ZmU5OWVkZGQ5ZmIwNjkyMzMzMTdiMTJjYzhkNTI3OTNjNDI3YjY5CmF1dGhvciBFU01PIExvY2FsIFJldmlldyA8bG9jYWwtcmV2aWV3QGludmFsaWQ+IDE3OTcwNjU4MjEgKzA4MDAKY29tbWl0dGVyIEVTTU8gTG9jYWwgUmV2aWV3IDxsb2NhbC1yZXZpZXdAaW52YWxpZD4gMTc5NzA2NTgyMSArMDgwMAoKRkkgdjEgcmV2aWV3ZWQgcHVibGljIHNvdXJjZSBzbmFwc2hvdAo=",
+  "publicSourceSha": "8ed2036828728d0c40e54a2476b687adb5dc6704",
+  "receipts": [
+    {
+      "digest": "31b2aa69c88df05f2bf5ee18a5329f9cc00e0a40f09d3a0d0d2fe788b6c80906",
+      "expiresAt": "2026-12-15T08:31:47.269000+00:00",
+      "finishedAt": "2026-12-12T08:31:47.269Z",
+      "gate": "build",
+      "rawSha256": "aeec5d5914f0f086c33e729925c3285f421822cdc005b87e6a584c508415eb09",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    },
+    {
+      "digest": "fce024141daed651ac4ed02f9a9597fa4bffad289fb148aeb38ed1ecc60ba0ba",
+      "expiresAt": "2026-12-13T08:42:59.958000+00:00",
+      "finishedAt": "2026-12-12T08:42:59.958Z",
+      "gate": "fi-v1-contract",
+      "rawSha256": "fed45fccd3a1169d5e4c2e80a15bec070f9fca811f495cfe2e8f1e130b7f4d6b",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    },
+    {
+      "digest": "a71182530976fa08061d3105b12c2e41cf6ac40cb8238d6c62dbd84c2fa89b94",
+      "expiresAt": "2026-12-13T08:32:13.980000+00:00",
+      "finishedAt": "2026-12-12T08:32:13.980Z",
+      "gate": "fi-v1-legacy-skill-boundary-v2",
+      "rawSha256": "03396a1924ec5de5c702a8a95e579ee20633497db495549f649f2bb50796c268",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    },
+    {
+      "digest": "971c92c9be227412ae6d17aaee1901656ba32cd43f962183930a452d55e83797",
+      "expiresAt": "2026-12-13T08:32:23.134000+00:00",
+      "finishedAt": "2026-12-12T08:32:23.134Z",
+      "gate": "fi-v1-save-b1c",
+      "rawSha256": "7ca9a2b3fafc1d59ce0a247222ab8dbff4762562237de86e91b8292853d219f3",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    },
+    {
+      "digest": "56fc5341b1d9154a030c4efebebfdd057214f77491a0efd6fb248c3299278486",
+      "expiresAt": "2026-12-13T09:03:43.605000+00:00",
+      "finishedAt": "2026-12-12T09:03:43.605Z",
+      "gate": "fi-v1-td105",
+      "rawSha256": "fec5516833f12661bb0a5c0379c73938a3a857101bfa611afdaa07f82364844f",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    },
+    {
+      "digest": "e2f2c6c5967174adfae0619e27e7aa6eddd4bc1a55f360ba6c7ab6471165294f",
+      "expiresAt": "2026-12-13T08:47:40.741000+00:00",
+      "finishedAt": "2026-12-12T08:47:40.741Z",
+      "gate": "fi-v1-regression",
+      "rawSha256": "5c0a8d3fa9ff175633cd20884d6ec50064db72d1a1caf6e7873afc4df2201103",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    },
+    {
+      "digest": "f86bf3e7ac4100ab9eb5c027c7431fa2c6b64f730bd840f64d4f99c5a9e40046",
+      "expiresAt": "2026-12-13T08:56:02.325000+00:00",
+      "finishedAt": "2026-12-12T08:56:02.325Z",
+      "gate": "fi-v1-shared",
+      "rawSha256": "8278f4fecb681f6bdbbef2f253e3fd31a02711887db2d75052d17b43eb531887",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    },
+    {
+      "digest": "f4fe63c864efe686e0078e32648cff207254709aaf48cc2c3e97a1629f91bb86",
+      "expiresAt": "2026-12-13T08:56:24.548000+00:00",
+      "finishedAt": "2026-12-12T08:56:24.548Z",
+      "gate": "fi-v1-production-deps",
+      "rawSha256": "628853c708594477fc5a6f911c4442f432f5107607b8280bf72b11d84b5d01f4",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    },
+    {
+      "digest": "ba7296b0ef80bdaea44f3c446b5e8513200b0a8af3e1e1a5bbf1a220fe6fbe05",
+      "expiresAt": "2026-12-13T08:57:20.017000+00:00",
+      "finishedAt": "2026-12-12T08:57:20.017Z",
+      "gate": "fi-v1-package",
+      "rawSha256": "9bb267074d87c21cea1ac8d2cd7e921f7e39450fc7b5faa36a2401bad8291fa2",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    },
+    {
+      "digest": "1b39c3aa6e09b9abfefa4d84b5d4bcb88df29ecc9459bdd7dc33c7cea6169e66",
+      "expiresAt": "2026-12-13T08:56:17.102000+00:00",
+      "finishedAt": "2026-12-12T08:56:17.102Z",
+      "gate": "fi-v1-replay-capacity",
+      "rawSha256": "25afee5b9cf6694a7ab90e8189058136df9b9c48c008d2299fe2c150b45e5677",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    },
+    {
+      "digest": "da5d1dd04a68cbcc4dbff2c67b3284874be83c992d6bc7c2c892a8d68489700e",
+      "expiresAt": "2026-12-13T09:03:48.867000+00:00",
+      "finishedAt": "2026-12-12T09:03:48.867Z",
+      "gate": "fi-v1-local",
+      "rawSha256": "b61aefbfcec7075e3f66e80d401f9ef562c2e3ec7216e6929cf0652cccdca489",
+      "status": "PASS",
+      "targetSha": "f9a059bb970254d8864eef90420e5dfc2232e756"
+    }
+  ],
+  "restrictedSha256": "e024415a27bb49dce0037c20a1f0c36a4c7faf1bfee6ff46ceee1ceb87d35a56",
+  "schema": "esmo.pages-release.v1",
+  "scope": "desktop-public-static-local-save",
+  "tag": "fi-v1-public",
+  "zipBytes": 99204118,
+  "zipSha256": "f1b997b465497fda7e23d6de12f36886fc59fc3c0babe92965143b5ec0a0b034"
+}

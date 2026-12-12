@@ -1,7 +1,0 @@
-[2026-12-06T12:17:14.806Z] attempt 1: live career.v30/moba-sim.v30 casters=[{"id":"b5","heroId":"shiguang","side":"blue","slot":"E"}]
-[2026-12-06T12:23:29.728Z] attempt 1: no revive by hero; events 0
-[2026-12-06T12:24:03.441Z] attempt 2: live career.v30/moba-sim.v30 casters=[{"id":"b5","heroId":"shiguang","side":"blue","slot":"E"}]
-[2026-12-06T12:28:24.623Z] attempt 2: shiguang revive at sim t≈905.5
-browser_check_revive_events webkit ui shiguang: 0/0 harness: locator.click: Timeout 15000ms exceeded. RESULT=HARNESS_FAIL
-
---- stderr ---

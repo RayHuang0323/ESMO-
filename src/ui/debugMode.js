@@ -33,6 +33,8 @@ export function parseDebug(qs) {
 
 export function isDebugMode() {
   if (typeof window === "undefined") return false;
+  // The temporary public preview serves a player-only HTML shell.
+  if (window.document?.documentElement?.dataset.playerPreview === "true") return false;
   try {
     if (import.meta.env?.DEV) return true;
     // URL：search 與 hash 都看（Pages hash route 會把 query 藏在 hash 裡）

@@ -16,14 +16,14 @@ import { useProfileStore } from "../../platform/profileStore.js";
 import { GC } from "../../ui/theme.js";
 import EsmoIcon from "../../ui/EsmoIcon.jsx";
 import { renewCostOf, contractStatusOf } from "../../platform/progress/contract.js";
-import { marketValueOf } from "../../platform/economy/marketValue.js";
 //  ⚠ 階段標籤走 UI 既有的那一份（`CAREER_STAGE_LABELS`），不在畫面裡另訂中文。
-import { careerStageOf, CAREER_STAGE_LABELS } from "../../ui/playerProfileFoundation.js";
-import { genProspects } from "../../data/recruitPool.js";
+import { careerStageOf } from "../../ui/playerProfileFoundation.js";
+import { recruitmentCenterView } from "../../platform/recruit/managementCenter.js";
+import RecruitScreen from "./RecruitScreen.jsx";
+import { cash, range } from "./RecruitDeskPanels.jsx";
 import "../dashboard/dashboard.css";
 
-const wan = (cash) => `$${Math.round((Number(cash) || 0) / 10000)}萬`;
-const POOL_SEED = 7;
+const wan = cash;
 
 function Section({ id, label, title, note, children }) {
   return (
@@ -49,15 +49,13 @@ export default function OffSeasonScreen({ onBack }) {
   const view = profile.offSeasonSessionView();
   const offSeason = profile.offSeasonView();
   const [note, setNote] = useState(null);
+  const [negotiating, setNegotiating] = useState(null);
 
   const players = profile.players ?? [];
   const funds = Number(profile.finance?.funds) || 0;
 
-  //  ⚠ 補強候選走**既有的新秀池**（`genProspects`），不另生一套選手。
-  const prospects = useMemo(
-    () => genProspects(POOL_SEED).filter((p) => !profile.recruitment?.signed?.[p.id]).slice(0, 6),
-    [profile.recruitment],
-  );
+  const market = useMemo(() => recruitmentCenterView(profile), [profile]);
+  const prospects = market.market.filter((p) => !p.signed).slice(0, 6);
 
   const byId = (id) => players.find((p) => p.id === id);
   const say = (r, ok, fail) => setNote(r?.ok ? ok : (r?.reason ?? fail));
@@ -65,11 +63,13 @@ export default function OffSeasonScreen({ onBack }) {
   const doRenew = (id) => say(profile.renewPlayerContract(id), `已完成續約`, "續約失敗");
   const doRelease = (id) => say(profile.releasePlayer(id), `已放走 ${byId(id)?.name ?? id}`, "放走失敗");
   const doSign = (p) => {
-    const r = profile.signProspect(p, POOL_SEED);
-    say(r, `已簽下 ${p.name}`, r?.reason ?? "簽約失敗");
+    if (p.offer) { setNegotiating(p.key); return; }
+    const receipt = profile.signProspect(p);
+    setNote(receipt.signed ? `已簽下 ${p.name}` : "未完成簽約，請開啟合約談判檢查最新條件。");
   };
   const doComplete = () => { profile.completeOffSeason(); onBack?.(); };
 
+  if (negotiating) return <RecruitScreen initialKey={negotiating} onBack={() => setNegotiating(null)}/>;
   return (
     <div className="esmo-screen esmo-offseason" data-testid="offseason-screen">
       <header className="esmo-section-heading" style={{ padding: "18px 16px 0" }}>
@@ -116,14 +116,17 @@ export default function OffSeasonScreen({ onBack }) {
             if (!p) return null;
             const cost = renewCostOf(p);
             const afford = cost * 10000 <= funds;
+            const contract = market.contracts.find((row) => row.playerId === c.id);
             return (
               <Row key={c.id} testid={`offseason-contract-${c.id}`}>
                 <div><strong>{p.name}</strong>．{p.age} 歲　剩 {c.days} 天（{contractStatusOf(p) === "expired" ? "已到期" : "即將到期"}）</div>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                   <button className="esmo-status-card__link" type="button" disabled={!afford}
                     data-testid={`offseason-renew-${c.id}`} onClick={() => doRenew(c.id)}>
-                    續約 ${cost}萬{afford ? "" : "（資金不足）"}
+                    續約 {wan(cost * 10000)}{afford ? "" : "（資金不足）"}
                   </button>
+                  {contract && <button className="esmo-status-card__link" type="button"
+                    onClick={() => setNegotiating(contract.key)}>調整續約條件</button>}
                   <button className="esmo-status-card__link" type="button" style={{ color: GC.red }}
                     data-testid={`offseason-release-${c.id}`} onClick={() => doRelease(c.id)}>
                     放走（免費）
@@ -136,16 +139,18 @@ export default function OffSeasonScreen({ onBack }) {
 
       {/* ── 補強候選 ────────────────────────────────────────────────── */}
       <Section id="offseason-recruit" label="RECRUIT" title="補強候選"
-        note="走既有球探名單；估值為 V4 市場價值">
+        note="可依公開條款簽約，或調整報價">
         {prospects.map((p) => (
-          <Row key={p.id} testid={`offseason-prospect-${p.id}`}>
-            <div><strong>{p.name}</strong>．{p.age} 歲　{p.role}　潛力 {p.potential}</div>
+          <Row key={p.key} testid={`offseason-prospect-${p.key}`}>
+            <div><strong>{p.name}</strong>．{p.age} 歲　{p.role}　潛力 {range(p.potential)}</div>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <span style={{ color: GC.gray }}>市場價值 ${marketValueOf(p)}萬</span>
+              <span style={{ color: GC.gray }}>週薪 {cash(p.wage)}・簽約金 {cash(p.fee)}・{p.terms.days} 天</span>
               <button className="esmo-status-card__link" type="button"
-                data-testid={`offseason-sign-${p.id}`} onClick={() => doSign(p)}>
-                簽約 ${p.cost}萬
+                disabled={!p.offer && (p.fee > funds || market.rosterSize >= market.capacity)}
+                data-testid={`offseason-sign-${p.key}`} onClick={() => doSign(p)}>
+                {p.offer ? "查看談判狀態" : market.rosterSize >= market.capacity ? "名單已滿" : p.fee > funds ? "簽約金超出預算" : "依條款簽約"}
               </button>
+              <button className="esmo-status-card__link" type="button" onClick={() => setNegotiating(p.key)}>調整報價</button>
             </div>
           </Row>
         ))}

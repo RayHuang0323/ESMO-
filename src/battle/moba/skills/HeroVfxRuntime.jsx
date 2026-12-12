@@ -8,25 +8,121 @@ import { countMount, countUnmount, diagnosticsEnabled } from '../render/runtimeD
 import { skillScreenRadius, skillSlotOf, SKILL_READABILITY } from './skillReadability.js';
 import { WORLD_SCALE } from '../map/coordinateMapping.js';
 import { emitGroundArchetype, groundArchetypeOf } from './skillGroundArchetype.js';
+import { createCombatInkAtlas, inkIndex, inkRows } from './combatInkAtlas.js';
+import { paintCombatEvent } from './combatInk.js';
+import { emitCombatVolume, VOLUME_BUDGET } from './combatVolume.js';
+import { volumeVertex, volumeFragment } from './combatVolumeShader.js';
+import { recordCombatSocketUse } from '../render/candidate/localCombatOptions.js';
 
 // Art palette comes from heroDatabase. Post FX stays bounded in the formal
 // Canvas composer; this runtime owns pooled geometry/material instances only.
 const CAP = 384;
+function uploadInstances(attribute, count) {
+  attribute.clearUpdateRanges();
+  attribute.addUpdateRange(0, count * attribute.itemSize);
+  attribute.needsUpdate = true;
+}
 const vertexShader = `
 attribute vec4 tint;
+#ifdef INK_ATLAS
+attribute vec2 brushPlate;
+varying vec2 vPlate;
+#endif
 varying vec2 vUv; varying vec4 vTint; varying vec3 vNormal; varying vec3 vView;
+#ifdef COMBAT_VOLUME
+${volumeVertex}
+#endif
 void main() {
   vUv=uv; vTint=tint;
-  vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.0);
+  vec3 local=position;
+  #ifdef INK_ATLAS
+  vPlate=brushPlate;
+  #ifdef COMBAT_VOLUME
+  if(brushPlate.x< -1.5) local=sectionPoint(-brushPlate.x-2.,uv,brushPlate.y);
+  #endif
+  if(brushPlate.x == ${inkIndex.ember}.) {
+    float u=uv.y, twist=sin(u*5.1-brushPlate.y*5.5);
+    local.x+=u*u*twist*.22;
+    local.z+=u*u*(cos(u*4.-brushPlate.y*5.)*.24+position.x*twist*.64);
+  } else if(brushPlate.x == ${inkIndex.armor}. || brushPlate.x == ${inkIndex.splinter}.) {
+    local.z+=.32*(1.-abs(position.x)*2.)*(.55+.45*uv.y);
+  } else if(brushPlate.x == ${inkIndex.leaf}.) {
+    local.z+=sin(uv.y*3.14159)*(.12+.24*position.x);
+  }
+  #endif
+  vec4 p=modelViewMatrix*instanceMatrix*vec4(local,1.0);
   vView=-p.xyz;
   vNormal=normalize(normalMatrix*mat3(instanceMatrix)*normal);
   gl_Position=projectionMatrix*p;
 }`;
 const fragmentShader = `
 uniform float mode;
+#ifdef INK_ATLAS
+uniform sampler2D plates;
+varying vec2 vPlate;
+#endif
 varying vec2 vUv; varying vec4 vTint; varying vec3 vNormal; varying vec3 vView;
+#ifdef COMBAT_VOLUME
+${volumeFragment}
+#endif
 void main() {
   float a=1.0; float glow=0.0;
+  #ifdef INK_ATLAS
+  #ifdef COMBAT_VOLUME
+  if(vPlate.x< -1.5){
+    gl_FragColor=shadeVolume(floor(-vPlate.x-1.5),vPlate.y,vUv,vTint.rgb,vTint.a,vView);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+  #endif
+  if(vPlate.x >= 0.) {
+    // Perspective interpolation can turn integer 8 into 7.999999. Quantize
+    // first so adjacent fragments cannot alternate between two atlas rows.
+    float tile=floor(vPlate.x+.5);
+    vec2 cell=vec2(mod(tile,4.),${inkRows - 1}.-floor(tile/4.));
+    vec2 uv=vUv;
+    float drag=sin(3.14159*uv.y)*sin(vPlate.y*4.8+uv.y*3.)*.045;
+    uv.x=clamp(uv.x+drag,.005,.995);
+    vec4 ink=texture2D(plates,(cell+uv)/vec2(4.,${inkRows}.));
+    if(ink.a*vTint.a < .025) discard;
+    float ridge=smoothstep(.74,.98,ink.r);
+    vec3 pigment=vTint.rgb*(.12+ink.r*.92);
+    vec3 lit=mix(pigment,vec3(1.,.96,.88),ridge*.83);
+    if(tile == ${inkIndex.fork}. || tile == ${inkIndex.storm}.) {
+      float pulse=(fract(vPlate.y*.91)-.49)*4.2;
+      float flash=exp(-pulse*pulse);
+      lit=mix(vec3(.025,.09,.33), vTint.rgb*.46+vec3(.035,.19,.68),ink.r);
+      lit=mix(lit,vec3(.6,.94,1.),ridge*(.62+.38*flash));
+    } else if(tile == ${inkIndex.leaf}. || tile == ${inkIndex.thorn}.) {
+      float silk=smoothstep(.12,.84,uv.y+.1*sin(uv.x*5.+vPlate.y*2.3));
+      lit=mix(vec3(.015,.075,.043),vTint.rgb*(.24+.68*silk),ink.r);
+      lit=mix(lit,vec3(.63,.9,.31),ridge*(.44+.45*silk));
+    } else if(tile == ${inkIndex.steel}. || tile == ${inkIndex.crystal}.) {
+      float sheen=exp(-abs(uv.x*.72+uv.y*.31-.22-vPlate.y*.28)*15.);
+      lit=mix(vTint.rgb*vec3(.14,.2,.35),vTint.rgb,ink.r*.8+sheen*.15);
+      lit=mix(lit,vec3(.84,.94,1.),ridge*.8+sheen*.13);
+    } else if(tile == ${inkIndex.armor}. || tile == ${inkIndex.splinter}.) {
+      float shoulder=step(.47,uv.x);
+      float bevel=exp(-abs(uv.y*.25+uv.x*.78-.16-.48*vPlate.y)*12.);
+      vec3 gunmetal=mix(vec3(.026,.043,.071),vTint.rgb*.68,ink.r*(.48+.48*shoulder));
+      lit=mix(gunmetal,vec3(.95,.73,.40),ridge*(.5+.38*bevel));
+    } else if(tile == ${inkIndex.ember}.) {
+      float heat=1.-smoothstep(.05,.93,uv.y+.08*sin(vPlate.y*6.+uv.x*4.1));
+      lit=mix(vec3(.32,.023,.005),vTint.rgb*(.55+.64*heat),ink.r);
+      lit=mix(lit,vec3(1.,.67,.16),ridge*(.56+.42*heat));
+      float base=exp(-length((uv-vec2(.49,.23))*vec2(4.7,4.2)));
+      lit=mix(lit,vec3(1.,.91,.64),heat*base*ink.r);
+    } else if(tile == ${inkIndex.rift}. || tile == ${inkIndex.venom}.) {
+      lit=mix(vTint.rgb*.25,vTint.rgb*1.23,ink.r);
+      lit=mix(lit,vec3(.84,.72,1.),ridge*.48);
+    }
+    gl_FragColor=vec4(lit,ink.a*vTint.a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+  #endif
   if(mode<0.5) {
     vec2 p=vUv*2.0-1.0; float r=length(p); float angle=atan(p.y,p.x);
     float ring=exp(-abs(r-0.77)*65.0);
@@ -45,7 +141,7 @@ void main() {
     float body=1.0-smoothstep(width*0.35,width,abs(p.x+sway));
     a=body*smoothstep(0.0,0.14,p.y)*(1.0-smoothstep(0.8,1.0,p.y));
     glow=body*(1.0-p.y)*0.9;
-  } else if(mode<3.5) {
+  } else if(mode>2.5) {
     // Pool 3 is used by Round 2 for direction/slab motifs. A soft center
     // ridge and feathered corners turn the shared box geometry into a readable
     // authored energy strip instead of a debug-like solid line.
@@ -58,8 +154,8 @@ void main() {
   // Shared soft edge/fresnel finish: bright cores feed the existing Bloom,
   // while the feathered boundary keeps low-DPR silhouettes from reading as
   // debug slabs. It is analytic and adds no texture or per-frame allocation.
-  float edge = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x)
-    * smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
+  float edge = smoothstep(0.0, 0.08, vUv.x) * (1.0-smoothstep(0.92, 1.0, vUv.x))
+    * smoothstep(0.0, 0.08, vUv.y) * (1.0-smoothstep(0.92, 1.0, vUv.y));
   float fresnel = pow(1.0 - max(0.0, dot(normalize(vNormal), normalize(vView))), 2.0);
   glow += fresnel * 0.14;
   a *= 0.72 + edge * 0.28;
@@ -108,12 +204,14 @@ export function spectacleFamilyOf(motif) {
 }
 const hash01 = (x, k) => { const v = Math.sin(x * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 
-export default function HeroVfxRuntime({ frameRef, previewRef, quality = 'high', reducedMotion = false, diagnosticsRef }) {
+export default function HeroVfxRuntime({ frameRef, previewRef, quality = 'high', reducedMotion = false, diagnosticsRef, socketRegistry = null }) {
   const meshes = useRef([]);
   const systemReduced = useReducedBattleMotion();
   useEffect(() => { countMount('heroVfxRuntime'); return () => countUnmount('heroVfxRuntime'); }, []);
   const scratch = useMemo(() => ({ object: new THREE.Object3D(), color: new THREE.Color(), sample: {}, hsl: { h: 0, s: 0, l: 0 },
-    counts: [0, 0, 0, 0, 0], dropped: 0, activeFrames: 0, namedFrames: 0, namedDrawnFrames: 0,
+    normal: new THREE.Vector3(), sight: new THREE.Vector3(), bevel: new THREE.Vector3(), tilt: new THREE.Quaternion(),
+    counts: [0, 0, 0, 0, 0], dropped: 0, volumeCount: 0, volumePeak: 0,
+    activeFrames: 0, namedFrames: 0, namedDrawnFrames: 0,
     fusion: { core: 0, halo: 0, shield: 0, impact: 0, soft: 0 },
     spectacleSeen: { sky: 0, lightning: 0, slam: 0, burst: 0, trail: 0 },
     spellUses: new Map(), spellFx: [], spellSeen: {}, lastTs: null }), []);
@@ -122,11 +220,15 @@ export default function HeroVfxRuntime({ frameRef, previewRef, quality = 'high',
     window.__HERO_VFX_DIAG = () => ({ counts: [...scratch.counts], activeFrames: scratch.activeFrames,
       namedFrames: scratch.namedFrames, namedDrawnFrames: scratch.namedDrawnFrames, dropped: scratch.dropped,
       spectacle: { ...scratch.spectacleSeen }, spells: { ...scratch.spellSeen },
+      volumes: scratch.volumeCount, volumePeak: scratch.volumePeak,
       fusion: { ...scratch.fusion } });
     return () => { delete window.__HERO_VFX_DIAG; };
   }, [scratch]);
   // Declarative R3F resources own disposal; no per-frame geometries/materials.
   const attributes = useMemo(() => [0, 1, 2, 3, 4].map(() => new Float32Array(CAP * 4)), []);
+  const brushPlates = useMemo(() => new Float32Array(CAP * 2), []);
+  const atlas = useMemo(createCombatInkAtlas, []);
+  useEffect(() => () => atlas.dispose(), [atlas]);
   useFrame((state) => {
     const { object, color, counts, fusion } = scratch;
     // Battle UX hotfix: named skills are authored for a close Workshop view; the formal
@@ -134,21 +236,38 @@ export default function HeroVfxRuntime({ frameRef, previewRef, quality = 'high',
     // Combat Quality v1: named skills get a screen-space radius (min px per slot,
     // capped by a screen fraction when zoomed in) instead of a flat zoom multiplier.
     let alphaGain = 1, saturate = false;
+    let activeSkill = null;
     const hsl = scratch.hsl;
-    counts.fill(0); scratch.dropped = 0;
+    counts.fill(0); scratch.dropped = 0; scratch.volumeCount = 0;
     Object.keys(fusion).forEach(k => { fusion[k] = 0; });
     const low = quality === 'low';
     const cap = low ? 96 : CAP;
     const shieldCap = low ? 8 : 24; // Transparent volume overdraw has a separate budget.
     const flameCap = low ? 48 : 128;
     const reduced = reducedMotion || systemReduced;
-    function emit(pool, x, y, z, sx, sy, sz, opacity, hex, rotation = 0, pitch = 0, roll = 0) {
+    function emit(pool, x, y, z, sx, sy, sz, opacity, hex, rotation = 0, pitch = 0, roll = 0, brush = false) {
+      if (activeSkill === 'leiting:R' && (pool === 1 || pool === 3)) opacity *= pool === 1 ? 0.10 : 0.30;
+      if (activeSkill === 'shengming:R' && pool === 3) opacity *= 0.50;
+      if ((activeSkill === 'cinderfist:R' || activeSkill === 'leiting:R') && pool === 2) opacity *= 0.38;
       if (counts[pool] >= (pool === 1 ? shieldCap : pool === 4 ? flameCap : cap)) { scratch.dropped++; return; }
       const mesh = meshes.current[pool];
       if (!mesh) return;
       const i = counts[pool]++;
+      if (pool === 4) brushPlates[i * 2] = -1;
       object.position.set(x, y, z);
       object.rotation.set(pool === 0 ? -Math.PI / 2 : pitch, pool === 0 ? 0 : rotation, pool === 0 ? rotation : roll, 'YXZ');
+      if (brush) {
+        const { normal, sight, bevel, tilt } = scratch;
+        normal.set(0, 0, 1).applyQuaternion(object.quaternion);
+        sight.copy(state.camera.position).sub(object.position).normalize();
+        const facing = normal.dot(sight);
+        const lift = 0.46 - Math.abs(facing);
+        if (lift > 0) {
+          if (facing < 0) sight.negate();
+          bevel.copy(normal).addScaledVector(sight, lift * 1.2).normalize();
+          object.quaternion.premultiply(tilt.setFromUnitVectors(normal, bevel));
+        }
+      }
       object.scale.set(Math.max(0.001, sx), Math.max(0.001, sy), Math.max(0.001, sz));
       object.updateMatrix(); mesh.setMatrixAt(i, object.matrix);
       color.set(hex);
@@ -156,8 +275,50 @@ export default function HeroVfxRuntime({ frameRef, previewRef, quality = 'high',
       const a = attributes[pool];
       a[i * 4] = color.r; a[i * 4 + 1] = color.g; a[i * 4 + 2] = color.b; a[i * 4 + 3] = Math.min(1, opacity * alphaGain);
     }
-    function draw(e) {
-      if (e.visual?.visualRevision === 2) { emitChoreography(e, emit, { low, reduced, stats: fusion }); return; }
+    function stamp(shape, age, x, y, z, width, length, opacity, tint, heading, pitch) {
+      if (opacity < 0.01) return;
+      const i = counts[4];
+      emit(4, x, y, z, width, length, width, opacity, tint, heading, pitch, 0, true);
+      if (counts[4] > i) {
+        brushPlates[i * 2] = shape;
+        brushPlates[i * 2 + 1] = age;
+      }
+    }
+    function volume(shape, age, x, y, z, width, height, depth, opacity, tint, heading, pitch, roll) {
+      if (scratch.volumeCount >= VOLUME_BUDGET[quality] || opacity < 0.03) return;
+      const i = counts[4];
+      emit(4, x, y, z, width, height, depth, opacity, tint, heading, pitch, roll);
+      if (counts[4] > i) {
+        brushPlates[i * 2] = -2 - shape;
+        brushPlates[i * 2 + 1] = age;
+        scratch.volumeCount++;
+      }
+    }
+    function draw(e, socket = null) {
+      if (socket && !reduced) {
+        const o = socket.origin;
+        const yaw = Math.atan2(socket.axis.x, socket.axis.z);
+        const release = e.visual?.windup ?? 0.24;
+        const pulse = Math.max(0, 1 - Math.abs(e.progress - release - 0.035) / 0.085);
+        if (pulse > 0) {
+          emit(2, o.x, o.y, o.z, 0.20, 0.22, 0.72 * pulse + .14, pulse * 0.84, e.visual?.core ?? '#f9faff', yaw);
+          recordCombatSocketUse(e.heroId, socket.slot);
+        }
+      }
+      emitCombatVolume(e, e.skillId?.slice(-1), volume, quality, reduced);
+      const painted = paintCombatEvent(e, e.skillId?.slice(-1), stamp, quality, reduced);
+      if (painted && !e.visual) return;
+      // These self auras arrive with an aim point like other attack events.
+      // Ground marks and the old choreography belong to the caster; real
+      // shields on other champions already come from HeroStatusFx.
+      if (e.skillId === 'shengming:R' || e.skillId === 'cinderfist:R') e.target = e.origin;
+      if (e.visual?.visualRevision === 2) {
+        const groundOrigin = e.origin;
+        if (socket && !reduced) e.origin = socket.origin;
+        emitChoreography(e, emit, { low, reduced, stats: fusion });
+        e.origin = groundOrigin;
+        return;
+      }
       const t = e.progress, r = e.radius, c = e.color;
       const o = e.origin, b = e.target;
       const alpha = Math.min(1, t * 12) * Math.min(1, (1 - t) * 5);
@@ -221,7 +382,7 @@ export default function HeroVfxRuntime({ frameRef, previewRef, quality = 'high',
       const core = v.core ?? '#ffffff', shade = v.shade ?? c;
       const wind = Number.isFinite(v.windup) ? v.windup : 0.16, burstEnd = Number.isFinite(v.burstEnd) ? v.burstEnd : 0.64;
       const impact = Math.min(0.6, Math.max(0.3, wind + (burstEnd - wind) * 0.35));
-      const H = Math.max(9, r * (slot === 'R' ? 7 : 5.5));
+      const H = e.skillId === 'leiting:R' ? r * 2.45 : Math.max(9, r * (slot === 'R' ? 7 : 5.5));
       const seed = Math.abs(o.x * 0.37 + o.z * 0.71 + (e.skillId?.length ?? 3)) % 97;
       if (fam === 'sky') {
         //  polish-r2：「真的從天上掉下來」——
@@ -371,26 +532,37 @@ export default function HeroVfxRuntime({ frameRef, previewRef, quality = 'high',
       for (const event of preview.events) {
         const e = sampleSkillEvent(event, preview.time, scratch.sample);
         if (e) {
+          activeSkill = e.skillId;
           draw(e);
           //  Workshop 預覽也套用家族層（美術審查與驗收看得到天降／落雷／砸地）。
-          saturate = true; spectacle(e, skillSlotOf(event.skillId ?? e.skillId ?? '')); saturate = false;
+          const slot = skillSlotOf(event.skillId ?? e.skillId ?? '');
+          saturate = true;
+          layers(e, slot);
+          spectacle(e, slot);
+          saturate = false;
         }
       }
     } else {
       for (const fx of frameRef?.current?.effects ?? []) {
         const e = fx.skillId ? adaptNamedHeroSkill(fx, scratch.sample) : adaptHeroAttack(fx, scratch.sample);
         if (e) {
+          activeSkill = e.skillId;
           const before = fx.skillId ? [...counts] : null;
+          const candidate = socketRegistry?.get(String(fx.sourceId));
+          const socketSkill = e.skillId === 'leiting:Q' || e.skillId === 'bingshuang:Q'
+            || (!e.skillId && e.heroId === 'leiting');
+          const socket = socketSkill && candidate?.eventId === fx.id && candidate.heroId === e.heroId
+            && candidate.origin.distanceToSquared(e.origin) < 100 ? candidate : null;
           if (fx.skillId) {
             const slot = skillSlotOf(fx.skillId);
             e.radius = skillScreenRadius(e.radius, slot, state.camera, state.size?.height);
             alphaGain = SKILL_READABILITY.alphaGain;
             saturate = true;
-            draw(e);
+            draw(e, socket);
             layers(e, slot);
             spectacle(e, slot);
             saturate = false;
-          } else draw(e);
+          } else draw(e, socket);
           alphaGain = 1;
           if (fx.skillId) {
             scratch.namedFrames++;
@@ -399,6 +571,7 @@ export default function HeroVfxRuntime({ frameRef, previewRef, quality = 'high',
         }
       }
     }
+    activeSkill = null;
     if (!preview) spellPass(frameRef?.current, state.clock.elapsedTime);
     // ── polish-r2：召喚師技能施放瞬間 ─────────────────────────────────────────────
     //  偵測：snapshot 的 sp[].uses 變多 ＝ 剛施放（引擎的 spellLog 不在 frame 裡；這是唯一可讀的事實）。
@@ -504,20 +677,30 @@ export default function HeroVfxRuntime({ frameRef, previewRef, quality = 'high',
     }
     meshes.current.forEach((mesh, i) => {
       if (!mesh) return;
-      mesh.count = counts[i]; mesh.instanceMatrix.needsUpdate = true;
-      mesh.geometry.attributes.tint.needsUpdate = true;
+      mesh.count = counts[i];
+      if (!mesh.count) return;
+      uploadInstances(mesh.instanceMatrix, mesh.count);
+      uploadInstances(mesh.geometry.attributes.tint, mesh.count);
+      if (i === 4) uploadInstances(mesh.geometry.attributes.brushPlate, mesh.count);
     });
     if (counts.some(n => n > 0)) scratch.activeFrames++;
+    scratch.volumePeak = Math.max(scratch.volumePeak, scratch.volumeCount);
     if (diagnosticsRef) diagnosticsRef.current = { counts: [...counts], cap, shieldCap, flameCap, dropped: scratch.dropped,
+      volumes: scratch.volumeCount, volumePeak: scratch.volumePeak,
       spectacle: { ...scratch.spectacleSeen } };
   });
   return <group name="hero-vfx-v1">{[0, 1, 2, 3, 4].map(i => <instancedMesh key={i}
     ref={mesh => { meshes.current[i] = mesh; }} args={[null, null, CAP]} frustumCulled={false}>
-    {i === 0 || i === 4 ? <planeGeometry args={[1, 1]}><instancedBufferAttribute attach="attributes-tint" args={[attributes[i], 4]} /></planeGeometry>
+    {i === 0 || i === 4 ? <planeGeometry args={i === 4
+      ? quality === 'low' ? [1, 1, 3, 4] : [1, 1, 6, quality === 'high' ? 15 : 10]
+      : [1, 1]}><instancedBufferAttribute attach="attributes-tint" args={[attributes[i], 4]} />
+      {i === 4 && <instancedBufferAttribute attach="attributes-brushPlate" args={[brushPlates, 2]} />}</planeGeometry>
       : i === 1 ? <sphereGeometry args={[1, 20, 12]}><instancedBufferAttribute attach="attributes-tint" args={[attributes[i], 4]} /></sphereGeometry>
         : i === 3 ? <boxGeometry args={[1, 1, 1]}><instancedBufferAttribute attach="attributes-tint" args={[attributes[i], 4]} /></boxGeometry>
         : <octahedronGeometry args={[1, 0]}><instancedBufferAttribute attach="attributes-tint" args={[attributes[i], 4]} /></octahedronGeometry>}
-    <shaderMaterial vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={{ mode: { value: i } }}
+    <shaderMaterial vertexShader={vertexShader} fragmentShader={fragmentShader}
+      defines={i === 4 ? (quality === 'low' ? { INK_ATLAS: 1 } : { INK_ATLAS: 1, COMBAT_VOLUME: 1 }) : {}}
+      extensions={{ derivatives: i === 4 && quality !== 'low' }} uniforms={{ mode: { value: i }, plates: { value: atlas } }}
       transparent depthWrite={false} side={i === 4 ? THREE.DoubleSide : THREE.FrontSide} forceSinglePass />
   </instancedMesh>)}</group>;
 }

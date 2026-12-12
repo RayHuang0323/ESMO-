@@ -3706,14 +3706,22 @@ export function emitChoreography(e, emit, { low = false, reduced = false, stats 
       break;
     }
     case 'dianguang-overcharge6': {
-      const reach = length * ease((t - 0.06) / 0.3);
-      line(0, 0, 0.35, reach, 0, 0.35, 0.07, alpha, white);
-      for (let j = -1; j <= 1; j++) {
-        const s = j * r * 0.22;
-        line(reach * 0.3, s, 0.25, reach * 0.58, s + j * r * 0.26, 0.64, 0.045, alpha, c);
-        line(reach * 0.58, s + j * r * 0.26, 0.64, reach, j * r * 0.5, 0.36, 0.055, alpha, white);
+      const charge = ease((t - v.windup * 0.25) / (v.burstEnd - v.windup * 0.25));
+      const tail = 1 - ease((t - v.burstEnd) / (1 - v.burstEnd));
+      const flank = r * (0.18 + 0.22 * charge);
+      const height = 0.48 + charge * 0.54;
+      for (const side of [-1, 1]) {
+        const angle = yaw + side * (0.9 + charge * 0.38);
+        const x = b.x + Math.sin(angle) * flank;
+        const z = b.z + Math.cos(angle) * flank;
+        emit(3, x, b.y + height, z, 0.065, 0.055, r * 0.32, alpha * tail * 0.8, c, angle, -side * 0.25);
+        emit(3, x, b.y + height + 0.035, z, 0.033, 0.04, r * 0.24,
+          alpha * tail * (0.35 + charge * 0.55), white, angle, -side * 0.25);
+        if (!low && charge > 0.12) {
+          emit(2, x + Math.sin(angle) * r * 0.11, b.y + height, z + Math.cos(angle) * r * 0.11,
+            0.07, 0.09, 0.19, alpha * tail * 0.66, c, angle);
+        }
       }
-      if (t >= v.burstEnd) { crack(length, 0, -0.5, r * 0.62, fade, c); sparks(length, 0, v.burstEnd, low ? 4 : 9, white); }
       break;
     }
     case 'mingyun-omen6': {
@@ -3971,12 +3979,21 @@ export function emitChoreography(e, emit, { low = false, reduced = false, stats 
       break;
     }
     case 'dadi-resonance8': {
-      crack(length * 0.55, 0, 0, r * 0.9, fade, c);
-      crack(length * 0.55, 0, Math.PI / 2, r * 0.72, fade * 0.84, white);
-      for (let j = -1; j <= 1; j++) part(3, length * 0.55, j * r * 0.48, 0.42, 0.16, 0.8, 0.16,
-        alpha * 0.7, j ? c : white, j * 0.18, -0.1);
-      if (t >= v.windup) crack(length * 0.55, 0, Math.PI * 0.25, r * 0.62, fade * 0.72, c);
-      if (t >= v.burstEnd) sparks(length * 0.55, 0, v.burstEnd, low ? 3 : 7, white);
+      const rise = ease((t - v.windup) / (v.burstEnd - v.windup));
+      const settle = ease((t - v.burstEnd) / (1 - v.burstEnd));
+      const guardRadius = r * (0.51 + 0.16 * rise);
+      const plateCount = low ? 3 : 5;
+      for (let i = 0; i < plateCount; i++) {
+        const angle = yaw + i * Math.PI * 2 / plateCount;
+        const x = b.x + Math.sin(angle) * guardRadius;
+        const z = b.z + Math.cos(angle) * guardRadius;
+        const height = r * (0.025 + rise * 0.16) * (1 - 0.8 * settle);
+        const width = r * (0.14 + 0.015 * (i % 2));
+        emit(3, x, b.y + 0.08 + height * 0.45, z, width, height, r * 0.095,
+          alpha * (0.50 + 0.25 * rise), dark, angle, 0.18 * (1 - rise));
+        emit(3, x, b.y + 0.08 + height * 0.92, z, width * 0.78, r * 0.028, r * 0.065,
+          alpha * (0.3 + rise * 0.58) * (1 - 0.72 * settle), i % 2 ? c : white, angle);
+      }
       break;
     }
     case 'fuwen-power8':
@@ -4110,14 +4127,23 @@ export function emitChoreography(e, emit, { low = false, reduced = false, stats 
       break;
     }
     case 'bingshuang-zero9': {
-      const reach = r * (0.3 + burst * 0.7);
-      for (let j = 0; j < 8; j++) {
-        const a = j * Math.PI / 4, f = Math.cos(a) * reach, s = Math.sin(a) * reach;
-        line(0, 0, 0.08, f, s, 0.1 + (j % 2) * 0.25, 0.055, alpha * 0.72, j % 2 ? c : white);
+      const freeze = ease((t - v.windup) / (v.burstEnd - v.windup));
+      const thaw = ease((t - v.burstEnd) / (1 - v.burstEnd));
+      const reach = r * (0.27 + freeze * 0.65);
+      const fractures = low ? 4 : 6;
+      for (let i = 0; i < fractures; i++) {
+        const angle = yaw + i * Math.PI * 2 / fractures;
+        const x = Math.sin(angle), z = Math.cos(angle);
+        const mid = reach * (0.38 + (i % 2) * 0.1);
+        const edge = reach * (0.82 + (i % 2) * 0.12);
+        emit(3, b.x + x * (mid + edge) * 0.5, b.y + 0.08, b.z + z * (mid + edge) * 0.5,
+          0.065, 0.04, edge - mid, alpha * (0.55 + freeze * 0.27) * (1 - thaw * 0.7), c, angle);
+        if (freeze > 0.02) {
+          const height = r * (0.15 + (i % 2) * 0.06) * freeze * (1 - 0.72 * thaw);
+          emit(3, b.x + x * edge, b.y + 0.09 + height * 0.45, b.z + z * edge,
+            r * 0.105, height, r * 0.08, alpha * (1 - thaw * 0.65), i % 2 ? c : white, angle, 0.22);
+        }
       }
-      if (t >= v.windup) for (let j = 0; j < 4; j++) part(3, Math.cos(j * Math.PI / 2) * reach * 0.72,
-        Math.sin(j * Math.PI / 2) * reach * 0.72, 0.36, 0.12, 0.62, 0.12, alpha * 0.75, c, j * Math.PI / 2);
-      if (t >= v.burstEnd) sparks(0, 0, v.burstEnd, low ? 3 : 8, white);
       break;
     }
     case 'huanying-decoy9': {

@@ -26,7 +26,10 @@ import { useGameStore } from "../../useGameStore.js";
 import { computeSpectatorFocus } from "../battleFocus.js";
 import { useBattleStore } from "../battleStore.js";
 import { useCameraStore, ZOOM_MIN, ZOOM_MAX } from "../cameraStore.js";
-import { PITS, WORLD_BOUNDS, WORLD_SCALE, worldX, worldZ } from "../../gameData.js";
+import { WORLD_BOUNDS, WORLD_SCALE, worldX, worldZ } from "../../gameData.js";
+import { objectivePitOf } from "../../platform/contracts/objectiveLayout.js";
+import { recentUltimateShot } from "./spectatorCastFraming.js";
+import { useReducedBattleMotion } from "../moba/render/useReducedBattleMotion.js";
 
 const wx = worldX, wz = worldZ;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -108,6 +111,8 @@ export default function BattleCameraController({
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const lockRef = useRef(null);             // 目前鎖定的焦點（目標停留與 deadband）
+  const lastCast = useRef({ snapshot: null, shot: null });
+  const reducedMotion = useReducedBattleMotion();
   const beatRef = useRef({ beat: "roam", since: -Infinity, pitch: 0 });   // auto 節拍＋目前俯角偏移
   const viewRef = useRef(null);             // 相機當下實際看到的位置（平滑用）
 
@@ -192,7 +197,10 @@ export default function BattleCameraController({
     }
     const L = lockRef.current;
     // objectiveFocus = 導播的自動子模式：焦點鎖在坑上（龍/巴龍爭奪）
-    const onPit = ["dragon", "baron"].some((k) => Math.hypot(L.x - PITS[k].x, L.y - PITS[k].y) < 1);
+    const onPit = ["dragon", "baron"].some((k) => {
+      const pit = objectivePitOf(snap, k);
+      return Math.hypot(L.x - pit.x, L.y - pit.y) < 1;
+    });
     const want = onPit ? "objectiveFocus" : "director";
     if (cam.mode !== want) cam.setMode(want);   // setMode 內建同值免重繪
 
@@ -215,7 +223,35 @@ export default function BattleCameraController({
       cam.setBeat(want2);
     }
     const s = BEAT_SHOT[B.beat] ?? BEAT_SHOT.roam;
-    glide(L.x, L.y, base * s.zoom, posLerp, s.pitch);
+    // 交戰人數多且陣形分散時，讓兩側後排仍留在導播畫面內。
+    let zoom = s.zoom;
+    if (B.beat === "fight" || B.beat === "objective") {
+      let count = 0, extent = 0, blue = false, red = false;
+      for (const hero of snap.players) {
+        if (hero.dead || !hero.pos) continue;
+        const distance = Math.hypot(hero.pos.x - L.x, hero.pos.y - L.y);
+        if (distance > 12) continue;
+        count++;
+        extent = Math.max(extent, distance);
+        blue ||= hero.side === "blue";
+        red ||= hero.side === "red";
+      }
+      if (count >= 4 && blue && red) zoom /= 1 + clamp((extent - 4) / 24, 0, 0.32);
+    }
+    if (reducedMotion) {
+      glide(L.x, L.y, base, posLerp, 0);
+      return;
+    }
+    if (lastCast.current.snapshot !== snap) {
+      lastCast.current = { snapshot: snap, shot: recentUltimateShot(snap) };
+    }
+    const cast = lastCast.current.shot;
+    // 只微調同一場交戰的構圖，保留擊殺特寫與玩家剛選定的視角。
+    if (cast && L.kind === "fight" && B.beat !== "punch" && Math.hypot(cast.x - L.x, cast.y - L.y) <= 8) {
+      glide(lerp(L.x, cast.x, 0.35), lerp(L.y, cast.y, 0.35), base * zoom / (1 + Math.min(0.18, cast.span / 60)), posLerp, s.pitch);
+      return;
+    }
+    glide(L.x, L.y, base * zoom, posLerp, s.pitch);
   });
 
   return null;

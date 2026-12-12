@@ -232,9 +232,9 @@ function makeAudio({pooled=false,mobile=false,getListener=()=>null}={}){
     "bomb-dropped":{sample:"utility-bounce.wav",source:"Spring Spring / OpenGameArt",gain:0.36,duration:0.9},
     "defuse-start":{sample:"utility-click.wav",source:"Spring Spring / OpenGameArt",gain:0.42,duration:0.9},
     "bomb-defused":{sample:"utility-click.wav",source:"Spring Spring / OpenGameArt",gain:0.42,duration:0.9},
-    "weapon-empty":pooled?{sample:"../owner4g/handling-empty.wav",source:"Sonniss GDC2015 / Coll Anderson gun mechanism",gain:0.2,duration:0.12}:{sample:"utility-click.wav",source:"Spring Spring / OpenGameArt",gain:0.2,duration:0.14},
-    "weapon-reload-start":pooled?{sample:"../owner4g/handling-reload-start.wav",source:"Sonniss GDC2015 / Coll Anderson magazine",gain:0.3,duration:0.64}:{sample:"utility-click.wav",source:"Spring Spring / OpenGameArt",gain:0.3,duration:0.3},
-    "weapon-reload-complete":pooled?{sample:"../owner4g/handling-reload-complete.wav",source:"Sonniss GDC2015 / Coll Anderson gun mechanism",gain:0.36,duration:0.40}:{sample:"utility-click.wav",source:"Spring Spring / OpenGameArt",gain:0.36,duration:0.18},
+    "weapon-empty":{sample:"utility-click.wav",source:"Spring Spring / OpenGameArt",gain:0.2,duration:0.14},
+    "weapon-reload-start":{sample:"utility-click.wav",source:"Spring Spring / OpenGameArt",gain:0.3,duration:0.3},
+    "weapon-reload-complete":{sample:"utility-click.wav",source:"Spring Spring / OpenGameArt",gain:0.36,duration:0.18},
     "bomb-tick":{sample:"esmo-c4-a.wav",source:"ESMO original PCM",gain:0.48,duration:0.12},
     "bomb-tick-b":{sample:"esmo-c4-b.wav",source:"ESMO original PCM",gain:0.48,duration:0.12},
     "bomb-tick-warning":{sample:"esmo-c4-warning.wav",source:"ESMO original PCM",gain:0.52,duration:0.13},
@@ -247,7 +247,7 @@ function makeAudio({pooled=false,mobile=false,getListener=()=>null}={}){
     loadedProfiles:0,loadingProfiles:5,loadErrors:{},events:[],playbackEvents:[],recordedSourceStarts:0,recordedSourceStartsByFamily:{},playedFamilies:[],activeVoices:0,droppedVoices:0,missedAssets:0,dispatchCalls:0,duplicateDispatches:0,shotCalls:0,throttledShots:0,
     contextState:ctx.state,contextStateBeforeResume:null,resumeCalls:0,destination:ctx.destination?.constructor?.name||"AudioDestinationNode",masterGain:master.gain.value,loadedPresentationProfiles:0,loadingPresentationProfiles:Object.keys(C5A2_UTILITY_AUDIO_PROFILES).length,presentationLoadErrors:{},recordedPresentationSourceStarts:0,missedPresentationAssets:0};
   audioDiag.presentationCueCalls=0;audioDiag.presentationCueStarts=0;audioDiag.duplicateCueDispatches=0;audioDiag.cueTypes={};
-  audioDiag.assetLicenseScope="five-original-family-recordings";audioDiag.additionalAssetLicense=pooled?"Sonniss GDC v2.0 plus credited CC0 sources":null;audioDiag.weaponRecordings=pooled?FPS_GUN_RECORDINGS:{};audioDiag.preloadStarts=0;audioDiag.preloadStartedAt=null;audioDiag.preloadReadyAt=null;audioDiag.unmuteRequestedAt=null;audioDiag.resumeResolvedAt=null;audioDiag.firstSourceStartAt=null;
+  audioDiag.assetLicenseScope="five-original-family-recordings";audioDiag.additionalAssetLicense=null;audioDiag.weaponRecordings=pooled?FPS_GUN_RECORDINGS:{};audioDiag.preloadStarts=0;audioDiag.preloadStartedAt=null;audioDiag.preloadReadyAt=null;audioDiag.unmuteRequestedAt=null;audioDiag.resumeResolvedAt=null;audioDiag.firstSourceStartAt=null;
   const publish=()=>{if(pooled&&disposed)return;audioDiag.activeVoices=activeVoices;audioDiag.droppedVoices=droppedVoices;audioDiag.contextState=ctx.state;audioDiag.destination=ctx.destination?.constructor?.name||"AudioDestinationNode";audioDiag.masterGain=master.gain.value;if(voicePool)audioDiag.voicePool=voicePool.diagnostics();if(typeof window!=="undefined")window.__ESMO_FPS_AUDIO_DIAGNOSTICS__=audioDiag;};
   if(pooled)voicePool=createFpsAudioVoicePool({context:ctx,destination:master,limit:mobile?32:64,onChange:data=>{activeVoices=data.active;droppedVoices=data.dropped;publish();}});
   if(pooled)ambient=createFpsAmbientAudio({context:ctx,destination:master,url:`${import.meta.env?.BASE_URL||"/"}audio/cs/major-v1/wind-loop.ogg`,onChange:data=>{audioDiag.ambient=data;publish();}});

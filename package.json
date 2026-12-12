@@ -29,5 +29,13 @@
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.1",
     "vite": "^5.2.0"
+  },
+  "overrides": {
+    "cross-env": {
+      "cross-spawn": "7.1.1"
+    },
+    "three-stdlib": {
+      "fflate": "0.6.11"
+    }
   }
 }

@@ -69,25 +69,32 @@ function lanesFromFrame(f) {
 }
 
 const FX_TYPES = Object.freeze(["line", "ult", "tower", "orb"]);
-function effectsFromFrame(f) {
+function effectsFromFrame(f, savedRules) {
   if (!Array.isArray(f?.fx)) return [];
-  return f.fx.map((row, i) => ({
-    id: `rfx:${f.t ?? 0}:${i}`,
-    type: FX_TYPES[row?.[0]] ?? "orb",
-    pos: { x: row?.[1] ?? 0, y: row?.[2] ?? 0 },
-    target: { x: row?.[3] ?? 0, y: row?.[4] ?? 0 },
-    color: row?.[5] ?? 0xffffff,
-    // 事件可能在 2 秒取樣窗前段發生。Replay 不能拿已過期的原始 at 立刻丟掉，
-    // 因此從保存它的 frame 時刻播放完整 visual life；eventAt 仍保留原始證據。
-    at: f.t ?? row?.[6] ?? 0,
-    eventAt: row?.[6] ?? f.t ?? 0,
-    life: row?.[7] ?? 0.35,
-    exp: row?.[7] ?? 0.35,
-    ability: typeof row?.[8] === "string" && row[8] ? row[8] : null,
-    feedback: typeof row?.[9] === "string" && row[9] ? row[9] : null,
-    sourceId: typeof row?.[10] === "string" && row[10] ? row[10] : null,
-    targetId: typeof row?.[11] === "string" && row[11] ? row[11] : null,
-  }));
+  return f.fx.map((row, i) => {
+    const ability = typeof row?.[8] === "string" && row[8] ? row[8] : null;
+    const sourceId = typeof row?.[10] === "string" && row[10] ? row[10] : null;
+    const slot = /^hero:[QWER]$/.test(ability ?? "") ? ability.slice(-1) : null;
+    const skillId = slot && sourceId ? savedRules?.[sourceId]?.[slot]?.skillId : null;
+    return {
+      id: `rfx:${f.t ?? 0}:${i}`,
+      type: FX_TYPES[row?.[0]] ?? "orb",
+      pos: { x: row?.[1] ?? 0, y: row?.[2] ?? 0 },
+      target: { x: row?.[3] ?? 0, y: row?.[4] ?? 0 },
+      color: row?.[5] ?? 0xffffff,
+      // 事件可能在 2 秒取樣窗前段發生。Replay 不能拿已過期的原始 at 立刻丟掉，
+      // 因此從保存它的 frame 時刻播放完整 visual life；eventAt 仍保留原始證據。
+      at: f.t ?? row?.[6] ?? 0,
+      eventAt: row?.[6] ?? f.t ?? 0,
+      life: row?.[7] ?? 0.35,
+      exp: row?.[7] ?? 0.35,
+      ability,
+      feedback: typeof row?.[9] === "string" && row[9] ? row[9] : null,
+      sourceId,
+      targetId: typeof row?.[11] === "string" && row[11] ? row[11] : null,
+      ...(typeof skillId === "string" && skillId ? { skillId } : {}),
+    };
+  });
 }
 
 /**
@@ -129,6 +136,7 @@ export function createReplaySource(replay) {
   const csIndex = createCombatStateIndex(replay?.combatStates, (replay?.playersMeta ?? []).map((p) => p.id));
   const frames = replay?.frames ?? [];
   const playersMeta = replay?.playersMeta ?? [];
+  const savedSkillRules = replay?.config?.heroSkillBaseRules;
   const towersMeta = replay?.towersMeta ?? {};
   const objectivesMeta = replay?.objectivesMeta ?? [];
   const subTRef = { current: 0 };
@@ -274,7 +282,7 @@ export function createReplaySource(replay) {
           }];
         })),
       } : {}),
-      feed: [], fx: effectsFromFrame(f), recallEvents: [],
+      feed: [], fx: effectsFromFrame(f, savedSkillRules), recallEvents: [],
       bK: f.s?.[0] ?? 0, rK: f.s?.[1] ?? 0,
       bGold: f.g?.[0] ?? 0, rGold: f.g?.[1] ?? 0,
       winProb: Number.isFinite(f.wp) ? f.wp : 0.5,

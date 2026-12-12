@@ -32,7 +32,7 @@ import { diagnosticsEnabled } from "./runtimeDiagnostics.js";
 const S = WORLD_SCALE;
 const GROUND_Y = Number.isFinite(LAYER_Y.lane_surface) ? LAYER_Y.lane_surface : 0;
 const HERO_H = 2.6 * S, HERO_R = 1.15 * S, ICON_Y = 6.1 * S;
-const CELLS = ["star", "silence", "taunt", "mark", "clock", "immune", "dot", "flame", "stealth", "root"];
+const CELLS = ["star", "silence", "taunt", "mark", "clock", "immune", "dot", "flame", "stealth", "root", "lift"];
 const CELL = Object.fromEntries(CELLS.map((n, i) => [n, i]));
 const CAPS = {
   high: { bill: 160, bubble: 10, box: 60, cone: 60, octa: 60 },
@@ -75,6 +75,11 @@ function drawAtlas() {
   at(CELL.stealth); g.lineWidth = 4; g.setLineDash([6, 5]); g.beginPath(); g.ellipse(0, 0, 25, 14, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.fill();
   // root：鎖鏈
   at(CELL.root); g.lineWidth = 5; for (const x of [-12, 12]) { g.beginPath(); g.ellipse(x, 0, 13, 8, 0, 0, Math.PI * 2); g.stroke(); }
+  at(CELL.lift);
+  for (const y of [-7, 9]) {
+    g.beginPath(); g.moveTo(-22, y + 9); g.lineTo(0, y - 10); g.lineTo(22, y + 9);
+    g.lineTo(0, y - 1); g.closePath(); g.fill();
+  }
   g.setTransform(1, 0, 0, 1, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true;
@@ -91,12 +96,18 @@ varying vec2 vUv; varying float vCell; varying vec4 vTint;
 void main(){ vec4 t=texture2D(atlas, vec2((vCell+vUv.x)/cells, vUv.y)); float a=t.a*vTint.a; if(a<0.02) discard;
   gl_FragColor=vec4(mix(vTint.rgb, vec3(1.0), 0.18)*t.rgb, a); }`;
 const shellVert = `
-attribute vec4 tint; varying vec4 vTint; varying vec3 vN; varying vec3 vV;
-void main(){ vTint=tint; vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.0); vV=-p.xyz; vN=normalize(normalMatrix*mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*p; }`;
+attribute vec4 tint; varying vec4 vTint; varying vec3 vN; varying vec3 vV; varying vec3 vLocal;
+void main(){ vTint=tint; vLocal=position; vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.0); vV=-p.xyz; vN=normalize(normalMatrix*mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*p; }`;
 const shellFrag = `
-varying vec4 vTint; varying vec3 vN; varying vec3 vV;
-void main(){ float rim=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.2); float a=(0.08+rim*0.75)*vTint.a; if(a<0.01) discard;
-  gl_FragColor=vec4(mix(vTint.rgb, vec3(1.0), rim*0.35), a); }`;
+varying vec4 vTint; varying vec3 vN; varying vec3 vV; varying vec3 vLocal;
+void main(){
+  float rim=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.2);
+  vec3 n=normalize(vLocal);
+  float facet=abs(fract(atan(n.z,n.x)*1.273+n.y*.65)-.5);
+  float seam=(1.-smoothstep(.015,.045,facet))*smoothstep(.15,.55,abs(n.y));
+  float a=(.035+rim*.74+seam*.29)*vTint.a;
+  if(a<.01) discard;
+  gl_FragColor=vec4(mix(vTint.rgb,vec3(.84,.95,1.),rim*.52+seam*.28),a); }`;
 
 function instanced(geometry, material, cap, withCell) {
   const mesh = new THREE.InstancedMesh(geometry, material, cap);
@@ -109,7 +120,7 @@ function instanced(geometry, material, cap, withCell) {
 
 export default function HeroStatusFx({ frameRef, quality = "high" }) {
   const reduced = useReducedBattleMotion();
-  const caps = CAPS[quality] ?? CAPS.high;
+  const caps = CAPS[quality === "mid" ? "medium" : quality] ?? CAPS.high;
   const res = useMemo(() => {
     const atlas = drawAtlas();
     const billMat = new THREE.ShaderMaterial({ vertexShader: billVert, fragmentShader: billFrag, transparent: true, depthWrite: false, depthTest: false,
@@ -290,6 +301,12 @@ export default function HeroStatusFx({ frameRef, quality = "high" }) {
             }
             break;
           case "stars":
+            if (e.id === "knockup") {
+              const lift = reduced ? 0 : Math.min(1, onsetAge(h.id, e.id) * 3.4);
+              put("bill", x, y0 + ICON_Y - (0.78 - lift * 0.38) * S, z,
+                1.5 * S, 1.6 * S, 1, col, a, { billboard: true, cell: CELL.lift });
+              break;
+            }
             for (let k = 0; k < 3; k++) {
               const ang = now * 4.2 + k * 2.094;
               put("bill", x + Math.cos(ang) * HERO_R * 0.75, y0 + ICON_Y - 1.2 * S, z + Math.sin(ang) * HERO_R * 0.75,

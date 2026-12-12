@@ -22,6 +22,7 @@ import * as THREE from "three";
 import MobaRuntimeMap, { useRuntimeMapData } from "../map/MobaRuntimeMap.jsx";
 import ObjectivePitMarkers from "./ObjectivePitMarkers.jsx";
 import MobaRuntimeHeroes from "./MobaRuntimeHeroes.jsx";
+import { combatFx, combatModels, combatMultisampling, combatPost, combatSocket, measureCombatRender, observeCombatCanvas, recordCombatSnapshot, localCombatEnabled } from "./candidate/localCombatOptions.js";
 import MobaRuntimeStructures from "./MobaRuntimeStructures.jsx";
 import MobaRuntimeMinions from "./MobaRuntimeMinions.jsx";
 import MobaRuntimeEffects from "./MobaRuntimeEffects.jsx";
@@ -295,6 +296,11 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
   //  H.2-flicker：每名英雄「上一幀實際畫出來的位置」。內插點落在不可走區時退回它，
   //  才不會在畫面上前後跳（見下方 lerpAt 的說明）。
   const lastRendered = useRef(new Map());
+  useEffect(() => {
+    if (!localCombatEnabled || source) return undefined;
+    recordCombatSnapshot(store.getState().snapshot);
+    return store.subscribe(({ snapshot }) => recordCombatSnapshot(snapshot));
+  }, [source, store]);
   useFrame(() => {
     window.__ESMO_RUNTIME_TICK?.();
     const s = store.getState();
@@ -311,6 +317,7 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
     //  修法：內插點不可走時，沿 prev→snap 往回退（0.75/0.5/0.25/0），取第一個可走的。
     //  a=0 就是 prev，本身一定合法 ⇒ 一定收斂，且永遠不會退到 prev 之前（不倒退走）。
     const prevById = new Map((prev?.players ?? []).map((p) => [p.id, p]));
+    const candidateSnaps = localCombatEnabled ? new Set() : null;
     const blended = {
       ...snap,
       ts: numLerp(prev?.ts, snap.ts, a),
@@ -321,6 +328,7 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
         // Milestone B.3：復活／回城／Flash 是離散轉場，不能被 renderer 當作一般步行
         // 線性掃過整段距離，否則視覺上會出現「某位英雄突然暴衝」的假性移速差。
         const movement = blendRuntimePosition(q, p, a, prev?.ts, snap.ts);
+        if (movement.transition.snap) candidateSnaps?.add(String(p.id));
         let pos = movement.pos;
         if (!isWalkable(pos.x, pos.y, HERO_RADIUS, null)) {
           let okPos = null;
@@ -349,14 +357,13 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
         return { ...p, pos, rawPos: { x: p.pos.x, y: p.pos.y } };
       }),
     };
+    const effectTime = source ? blended.ts : extrapolateLiveEffectTime(prev?.ts, snap.ts, a);
     const frame = adaptRuntimeMapFrame(blended, {
       prev, roster: roster ?? s.roster, interpolation: a,
       // Replay 只能在兩個已保存 frame 之間內插；live 則從最新 snapshot.ts
       // 依 subT 往下一 tick 外推。舊碼把 live 固定在 snap.ts，導致 cast 凍結、
       // travel 跨 snapshot 跳格，正式畫面肉眼只看到地環，看不到飛行彈。
-      effectTime: source
-        ? blended.ts
-        : extrapolateLiveEffectTime(prev?.ts, snap.ts, a),
+      effectTime,
       //  Combat Quality v1：技能呈現壽命的真實時間下限要知道播放倍率（Replay 不傳 ⇒ 1×）。
       playbackRate: playbackRateRef.current,
     });
@@ -365,6 +372,13 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
     //    ⇒ 10 名英雄移動不會每幀重建整張地圖。
     //  feature/moba-spectacle-vision：戰爭迷霧是**這一幀的衍生結果**（見 fogOfWar.js），不是另一份 state。
     if (fogRef && fogRef.current !== "off") applyFogToFrame(frame, fogRef.current);
+    if (localCombatEnabled) {
+      frame.rawPrevious = prev;
+      frame.rawSnapshot = snap;
+      frame.candidateTime = effectTime;
+      frame.candidateSnaps = candidateSnaps;
+      frame.candidateReplay = Boolean(source);
+    }
     frameRef.current = frame;
     const sig = `${frame.heroes.map((h) => {
       const timed = [...(h.buffs ?? []), ...(h.statusEffects ?? [])]
@@ -378,7 +392,21 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
       const h = frame.heroes.find((x) => x.id === lockHeroId);
       lockTarget.current = h ? { x: h.world.x, z: h.world.z } : null;
     } else if (lockTarget) lockTarget.current = null;
-  });
+  }, -3);
+  return null;
+}
+
+function LocalCombatDrawDiagnostics() {
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    const previous = gl.info.autoReset;
+    gl.info.autoReset = false;
+    return () => { gl.info.autoReset = previous; };
+  }, [gl]);
+  useFrame(() => {
+    measureCombatRender(gl);
+    gl.info.reset();
+  }, -100);
   return null;
 }
 
@@ -421,10 +449,13 @@ export default function MobaRuntimeView3D({
   fogSide = "off",
 }) {
   const fogOn = useCameraStore((s) => s.fogOn);
+  const multisampling = combatMultisampling(quality);
+  const socketRegistry = useMemo(() => combatSocket ? new Map() : null, []);
   const fog = fogSide !== "off" && fogOn ? fogSide : "off";
   const { towerAnchors } = useRuntimeMapData();
   const playbackRateRef = useRef(playbackRate);
   playbackRateRef.current = playbackRate;
+  const groundRef = useRef(null);
   const fogRef = useRef(fog);
   fogRef.current = fog;
   //  frameRef = 每幀更新的最新資料（不觸發 React）；frame = 掛載用的結構快照
@@ -450,6 +481,7 @@ export default function MobaRuntimeView3D({
       camera={{ position: [0, 550, 430], zoom: 3.4, near: 35, far: 1400 }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1;
+        observeCombatCanvas(gl, combatPost ? multisampling : 0);
       }}
     >
       <color attach="background" args={[0x0e141c]} />
@@ -458,7 +490,7 @@ export default function MobaRuntimeView3D({
       <directionalLight position={[-180, 330, 220]} intensity={2.2} color={0xfff0cc} />
       <directionalLight position={[210, 180, -160]} intensity={0.5} color={0x9fc4e8} />
 
-      <MobaRuntimeMap quality={quality} objectiveLayout={frame.objectiveLayout ?? null} />
+      <MobaRuntimeMap quality={quality} objectiveLayout={frame.objectiveLayout ?? null} groundRef={groundRef} />
       {/* v16 Objective Layout：本場巨龍／巴龍坑位標記（美術坑色是烘焙的，SWAPPED 時靠它標示） */}
       <ObjectivePitMarkers objectiveLayout={frame.objectiveLayout ?? null} />
       <MobaRuntimeStructures
@@ -473,11 +505,11 @@ export default function MobaRuntimeView3D({
       {/* CombatState.v1：持續領域／牆（只讀引擎權威狀態；Replay 由區間表還原） */}
       <CombatZones frameRef={frameRef} />
       {/* Exclusive hero attack presentation; old role/identity overlays are no longer mounted. */}
-        <HeroVfxRuntime frameRef={frameRef} quality={quality} />
+        {combatFx && <HeroVfxRuntime frameRef={frameRef} quality={quality} socketRegistry={socketRegistry} />}
         {/* Battle UX hotfix: who just cast what, readable at the overview zoom. */}
         <SkillCastCallouts frameRef={frameRef} />
         {/* Final Fusion post FX: one bounded composer, quality-scaled for mobile. */}
-        <EffectComposer multisampling={quality === "high" ? 4 : 0}>
+        {combatPost && <EffectComposer multisampling={multisampling}>
           <Bloom
             mipmapBlur
             luminanceThreshold={quality === "low" ? 0.82 : 0.72}
@@ -485,7 +517,7 @@ export default function MobaRuntimeView3D({
             intensity={quality === "low" ? 0.62 : quality === "medium" || quality === "mid" ? 0.82 : 0.96}
           />
           {quality !== "low" && <Vignette eskil={false} offset={0.24} darkness={0.16} />}
-        </EffectComposer>
+        </EffectComposer>}
       {/*  L Hotfix 1 §1：塔射程圈與鎖定線。**只在 debug 模式**（?diag=1 / ?shot=）掛，
            正式對戰玩家看不到。鎖定線來自引擎真實的 tower fx，不是自己重算。 */}
       {diagnosticsEnabled() && <TowerRangeDebug frameRef={frameRef} />}
@@ -493,7 +525,10 @@ export default function MobaRuntimeView3D({
         heroes={frame.heroes}
         frameRef={frameRef}
         showLabels={heroNameplates}
+        groundRef={groundRef}
         compactLabels={compactLabels}
+        quality={quality}
+        socketRegistry={socketRegistry}
       />
       <FogOverlay frameRef={frameRef} />
       {/*  feature/moba-spectacle-vision：護盾／增益／減益／控制的角色附著效果（造型依類別不同）。 */}
@@ -501,13 +536,14 @@ export default function MobaRuntimeView3D({
       {/*  Combat Feedback Polish：回城引導（rc／recallEvents）與浮動數字／+Gold（snapshot 相鄰差）。
            兩者都只讀引擎既有輸出；Replay（source 非 null）frame 缺欄位 ⇒ 不掛、不造假。 */}
       <RecallChannelFx frameRef={frameRef} source={source} />
-      <CombatFeedbackRuntime frameRef={frameRef} source={source} />
+      <CombatFeedbackRuntime frameRef={frameRef} source={source} candidateSpacing={combatModels} />
 
       <RuntimeFrameFeeder frameRef={frameRef} onShapeChange={onShapeChange} lockHeroId={lockHeroId} lockTarget={lockTarget} source={source} roster={roster} playbackRateRef={playbackRateRef} fogRef={fogRef} />
       <BattleCameraController source={source} perspective={RUNTIME_CAMERA} />
       <RuntimeCameraInput ctrl={ctrl} />
       {/*  Lag P0：平面半透明材質單次繪製＋著色器預熱（不新增物件、不改畫面；見該檔檔頭）。 */}
       <MobaRenderPrewarm />
+      {localCombatEnabled && <LocalCombatDrawDiagnostics />}
       <RuntimeDiagnosticsBridge frameRef={frameRef} />
     </Canvas>
     <RuntimeDeviceDiagnosticsPanel />

@@ -93,7 +93,7 @@ function anchorOf(frame, e) {
   return { x: w.x, z: w.z, lift: LIFT.neutral };
 }
 
-export default function CombatFeedbackRuntime({ frameRef, source = null, enabled = true }) {
+export default function CombatFeedbackRuntime({ frameRef, source = null, enabled = true, candidateSpacing = false }) {
   const active = enabled && !source;
   const pool = useMemo(() => Array.from({ length: POOL }, () => {
     const canvas = document.createElement("canvas");
@@ -177,7 +177,8 @@ export default function CombatFeedbackRuntime({ frameRef, source = null, enabled
       //  先往上彈一下再緩升；最後 35% 淡出。重要傷害一開始放大 1.25 倍再回落。
       const h = floatWorldHeight(p.lookKey, p.h, ppw, compact);
       const rise = (1 - (1 - age) ** 2) * h * 1.6;
-      const lift = p.targetKind === "hero" ? heroLift + (p.lift - LIFT.hero) : p.lift;
+      const floatGap = candidateSpacing && p.targetKind === "hero" ? Math.min(1, 3 / Math.max(1, ppw)) : 0;
+      const lift = p.targetKind === "hero" ? heroLift + (p.lift - LIFT.hero) + floatGap : p.lift;
       const pop = p.kind === "major" ? 1 + 0.25 * Math.max(0, 1 - age * 4) : 1 + 0.12 * Math.max(0, 1 - age * 5);
       sp.visible = true;
       sp.position.set(p.x + p.drift * age * (h / p.h), GROUND_Y + lift + rise, p.z);
