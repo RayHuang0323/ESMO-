@@ -1,3 +1,4 @@
+import { buildIdentity,looks } from "./fpsIdentity.js";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -875,13 +876,11 @@ function buildKit(root, player, { optimized = true, mobile = false, handWeaponMo
   const teamPalette = side === "ct"
     ? { armor: 0x344750, polymer: 0x60747c, fabric: 0x244852, pants: 0x1d343c, helmet: 0x465f6a, skin: 0xb98567 }
     : { armor: 0x302e2b, polymer: 0x92785d, fabric: 0x76543c, pants: 0x38342f, helmet: 0x5b4433, skin: 0xaf7b5e };
-  // Separate cloth from flesh in the major skin; preserve legacy palette.
-  if (continuousClothing && side === "t") {
-    teamPalette.fabric = 0x65725c; teamPalette.pants = 0x283135;
-  }
-  // Major blue cloth needs diffuse headroom for compression folds in shade;
-  // retain dark plates/gloves so equipment and sewn fabric read separately.
-  if (continuousClothing && side === "ct") teamPalette.fabric = 0x536977;
+  const uniform = {
+    ct: { fabric: 0x5087b4, armor: 0x162d46, helmet: 0x244662, pants: 0x20354c },
+    t:  { fabric: 0xd99b60, armor: 0x623523, helmet: 0xb36839, pants: 0x49372d },
+  };
+  if (continuousClothing) Object.assign(teamPalette, uniform[side]);
   const materials = {
     armor: makeMaterial({ color: teamPalette.armor, roughness: 0.82, metalness: 0.04 }),
     polymer: makeMaterial({ color: teamPalette.polymer, roughness: 0.72, metalness: 0.04 }),
@@ -917,7 +916,9 @@ function buildKit(root, player, { optimized = true, mobile = false, handWeaponMo
     lengthScale: 1.08,
   });
   addTorsoEquipment(torso, materials, profile, side, continuousClothing);
-  addHeadPresentation(head, materials, side, profile);
+  const look=continuousClothing&&looks[player.lookIndex]
+    ?buildIdentity(head,torso,materials,player.lookIndex,{addSphere,addBox,addCylinder,makeMaterial}):null;
+  if(!look)addHeadPresentation(head, materials, side, profile);
   // Source Head is a skull-base pivot, not the centre of the old sphere proxy.
   if (continuousClothing) {
     // True source Head bounds: y=1.577..1.810, eyes=1.684..1.714,
@@ -1115,6 +1116,50 @@ function buildKit(root, player, { optimized = true, mobile = false, handWeaponMo
   }
   const mergedParts = optimized ? [torso, head, ...Object.values(weaponGroups)].reduce((n, mount) => n + batchRigidParts(mount, { mobile, continuousClothing }), 0) : 0;
   const tailored = continuousClothing ? createFpsTailoredClothing({ root, materials, mobile }) : null;
+  // The source wardrobe is shared. Only the actor's jaw/cheeks are reshaped,
+  // in bind space below the eyes; bones, hand anchors and colliders are unchanged.
+  let faceGeometry;
+  if(look&&tailored){
+    root.updateWorldMatrix(true,true);
+    const garment=tailored.mesh;
+    const toHead=head.matrixWorld.clone().invert().multiply(garment.matrixWorld);
+    const toBody=toHead.clone().invert(),pt=new THREE.Vector3();
+    faceGeometry=garment.geometry.clone();
+    const pos=faceGeometry.attributes.position;
+    const width=[.95,1.12,.90,1.05,1.15,.98,1.08,.86,.94,1.02][player.lookIndex];
+    for(let i=0;i<pos.count;i++){
+      pt.fromBufferAttribute(pos,i).applyMatrix4(toHead);
+      if(pt.y<-.12||pt.y>.54||pt.z<.05||Math.abs(pt.x)>.60)continue;
+      const w=Math.sin(Math.PI*(pt.y+.12)/.66)*Math.min(1,(pt.z-.05)*4);
+      pt.x*=1+(width-1)*w;
+      pt.y+=(width-1)*w*.25;
+      pt.applyMatrix4(toBody);pos.setXYZ(i,pt.x,pt.y,pt.z);
+    }
+    garment.geometry=faceGeometry;
+    root.traverse(o=>{
+      if(o.name==='Eyes'&&o.material?.color)o.material.color.setHex(0xb3a59c);
+    });
+  }
+  // Use the frame side even after a seek. Garment materials are per-actor clones.
+  const shell = head.getObjectByName("C2C_HelmetShell");
+  function dress(next) {
+    if (!continuousClothing) return;
+    const colors = uniform[next];
+    for (const key of Object.keys(colors)) materials[key].color.setHex(colors[key]);
+    if(look)materials.fabric.color.setHex(next==="ct"?look.cool:look.warm);
+    const garment = tailored?.mesh.material;
+    if (garment) {
+      garment[0].color.copy(materials.fabric.color);
+      garment[1].color.copy(materials.pants.color);
+      garment[3].color.copy(materials.armor.color);
+    }
+    if (shell) {
+      if (next === "ct") shell.scale.set(.87, .6, .86);
+      else shell.scale.set(.74, .74, .76);
+      shell.updateMatrix();
+    }
+  }
+  dress(side);
   const removedClothingUpdaters = continuousClothing ? updaters.filter(update => update.mesh?.userData.esmoTailoredReplaced).length : 0;
   if (removedClothingUpdaters) {
     for (let i=updaters.length-1;i>=0;i--) if(updaters[i].mesh?.userData.esmoTailoredReplaced)updaters.splice(i,1);
@@ -1168,6 +1213,7 @@ function buildKit(root, player, { optimized = true, mobile = false, handWeaponMo
       const nextWeapon = resolveWeaponFamily(current?.gun);
       if (nextSide !== state.side) {
         state.side = nextSide;
+        dress(nextSide);
         const color = nextSide === "ct" ? C2C_HERO_ART_MANIFEST.palette.blue : C2C_HERO_ART_MANIFEST.palette.red;
         state.materials.accent.color.setHex(color);
         state.materials.accent.emissive.setHex(nextSide === "ct" ? 0x06384c : 0x4b1f08);
@@ -1207,6 +1253,7 @@ function buildKit(root, player, { optimized = true, mobile = false, handWeaponMo
     },
     dispose() {
       if (state.disposed) return;
+      faceGeometry?.dispose();
       tailored?.dispose();
       weaponMaterialLease?.release();
       if(weaponHand)releaseWeaponEnvironment();

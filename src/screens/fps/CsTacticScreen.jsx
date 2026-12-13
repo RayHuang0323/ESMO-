@@ -1,3 +1,4 @@
+import { Stage, Board, cue, skipMotion } from "./CsField.jsx";
 // ============================================================================
 //  screens/fps/CsTacticScreen.jsx — CS 戰術部署（Sprint23）
 //
@@ -11,7 +12,9 @@
 //    · openness 只控制 deterministic weighted route variation，不使用 Math.random。
 //  對選手能力的提示：boost 欄位（Legacy 逐字）→ statZh 顯示。
 // ============================================================================
-import React, { useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { gsap } from "gsap";
+import { Flip } from "gsap/Flip";
 import { CS_TEAM_TACTICS, CS_MAPS, csMapByKey, mapFit, FPS_TACTIC_TYPE, TACTIC_TYPE_ZH } from "../../battle/fps/csPrepData.js";
 import { statZh } from "../../data/playerModel.js";
 import { useCsStartingPlayers } from "./useCsStartingPlayers.js";
@@ -24,6 +27,7 @@ import { GC, FONT } from "../../ui/theme.js";
 //    這裡只加賽前資訊面板，不碰 camera／POV／C4／audio／locomotion／route runtime。
 import { TacticInsightPanel, MatchOverviewPanel } from "../../ui/DevelopmentInsights.jsx";
 
+gsap.registerPlugin(Flip);
 const ACC = "#fb923c";
 const RISK_C = { "低": GC.green, "中": GC.gold, "高": GC.red };
 
@@ -35,6 +39,27 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
     { key: "post-plant", label: "安包後", sub: "Post-plant" },
   ];
   const [activePhase, setActivePhase] = useState("opening");
+  const plan = useRef(null);
+  const jumpTo = selector => {
+    const target = plan.current?.querySelector(selector);
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:"start"});
+  };
+  const phaseBar = useRef(null);
+  const previousBar = useRef(null);
+  const changePhase = (key) => {
+    if (key === activePhase) return;
+    cue();
+    previousBar.current = !skipMotion() && phaseBar.current ? Flip.getState(phaseBar.current) : null;
+    setActivePhase(key);
+  };
+  useLayoutEffect(() => {
+    const previous = previousBar.current;
+    previousBar.current = null;
+    if (!previous || !phaseBar.current || skipMotion()) return;
+    const tween = Flip.from(previous, { targets:phaseBar.current, duration:.26, ease:"power2.out", scale:true });
+    return () => tween.kill();
+  }, [activePhase]);
   const [selectedByPhase, setSelectedByPhase] = useState(() => Object.fromEntries(phaseDefs.map((phase) => [phase.key, "f1"])));
   const [openness, setOpenness] = useState("open");
   const [postPlantMode, setPostPlantMode] = useState("crossfire");
@@ -55,7 +80,7 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
   const mapFitResult = useMemo(() => mapFit(starters, map), [map, starters]);
   const selectedId = selectedByPhase[activePhase];
   const selT = CS_TEAM_TACTICS.find((t) => t.id === selectedId) || CS_TEAM_TACTICS[0];
-  const selectTactic = (id) => setSelectedByPhase((current) => ({ ...current, [activePhase]: id }));
+  const selectTactic = (id) => { cue(); setSelectedByPhase((current) => ({ ...current, [activePhase]: id })); };
   const layoutSummary = phaseDefs.map((phase) => ({
     ...phase,
     tactic: CS_TEAM_TACTICS.find((t) => t.id === selectedByPhase[phase.key]) || CS_TEAM_TACTICS[0],
@@ -78,15 +103,14 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
   };
 
   return (
-    <div style={{ height: "100%", overflow: "auto", background: GC.bg, fontFamily: FONT, padding: "12px 12px 30px" }}>
-      <div style={{ maxWidth: 460, margin: "0 auto" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-          <button onClick={onBack} style={{ background: "rgba(255,255,255,0.08)", border: `1px solid ${GC.line}`, borderRadius: 8, padding: "5px 10px", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>←</button>
-          <h2 style={{ color: "white", fontSize: 17, fontWeight: 900, margin: 0 }}>戰術部署</h2>
-          {mapName && <span style={{ marginLeft: "auto", background: `${ACC}22`, color: ACC, fontSize: 9, fontWeight: 700, borderRadius: 5, padding: "2px 8px" }}>🗺 {mapName}</span>}
+    <div className="cs-desk cs-command" style={{ height: "100%", overflow: "auto", background: GC.bg, fontFamily: FONT, padding: "12px 12px 30px" }}>
+      <div className="cs-sheet">
+        <Stage step="03" title="部署" />
+        <div className="cs-title">
+          <button aria-label="返回" onClick={onBack}>←</button>
+          <h2>戰術部署</h2>
+          {mapName && <strong>{mapName}</strong>}
         </div>
-        <div style={{ color: GC.gray, fontSize: 10, marginBottom: 14 }}>分別安排開局、中局、後段與安包後的戰術，再決定隊員能多靈活地轉點。</div>
-
         {developmentEffects.unlocks.csTacticInsight && (
           <TacticInsightPanel rows={csTacticRows} color={ACC} testId="cs-tactic-insight"
             scopeLabel={map?.name ?? null} />
@@ -107,8 +131,8 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
         )}
 
         {developmentEffects.unlocks.csDemoAnalysis && (
-          <div data-testid="cs-demo-analysis" style={{ color: "#fed7aa", background: ACC + "12", border: "1px solid " + ACC + "55", borderRadius: 9, padding: "9px 10px", fontSize: 9, lineHeight: 1.55, marginBottom: 10 }}>
-            <div style={{ color: ACC, fontSize: 10, fontWeight: 900 }}>地圖與對手情報</div>
+          <div data-testid="cs-demo-analysis" style={{ color: "#fed7aa", background: ACC + "12", border: "1px solid " + ACC + "55", borderRadius: 9, padding: "9px 10px", fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>
+            <div style={{ color: ACC, fontSize: 12, fontWeight: 900 }}>地圖與對手情報</div>
             {map ? (
               <>
                 <div style={{ marginTop: 3 }}>{map.name} · {map.type} · 難度 {map.diff}</div>
@@ -118,84 +142,76 @@ export default function CsTacticScreen({ mapName, onNext, onBack }) {
                 {mapFitResult.score != null && <div style={{ color: "#fff", marginTop: 3 }}>目前先發適配：{mapFitResult.score}（{mapFitResult.grade}）</div>}
               </>
             ) : (
-              <div style={{ color: GC.gray, marginTop: 3 }}>{mapName ? "這張地圖尚無賽前情報。" : "選定地圖後可查看出賽陣容適配。"}</div>
+              <div style={{ color: "#aebdd1", marginTop: 3 }}>{mapName ? "這張地圖尚無賽前情報。" : "選定地圖後可查看出賽陣容適配。"}</div>
             )}
           </div>
         )}
 
-        <div style={{ color: ACC, fontSize: 12, fontWeight: 800, marginBottom: 8 }}>① 選擇布局層</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 4, marginBottom: 10 }}>
+        <div className="cs-phases" style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 4, marginBottom: 10 }}>
           {phaseDefs.map((phase) => {
             const active = activePhase === phase.key;
             const chosen = CS_TEAM_TACTICS.find((t) => t.id === selectedByPhase[phase.key]) || CS_TEAM_TACTICS[0];
             return (
-              <button key={phase.key} data-testid={`cs-tactic-phase-${phase.key}`} onClick={() => setActivePhase(phase.key)} style={{ minWidth: 0, padding: "7px 3px", borderRadius: 8, border: `1px solid ${active ? ACC : GC.line}`, background: active ? `${ACC}22` : GC.card, color: active ? "#fff" : GC.gray, cursor: "pointer" }}>
-                <div style={{ fontSize: 10, fontWeight: 900 }}>{phase.label}</div>
-                <div style={{ fontSize: 7, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{chosen.emoji} {chosen.name}</div>
+              <button aria-pressed={active} key={phase.key} data-testid={`cs-tactic-phase-${phase.key}`} onClick={() => changePhase(phase.key)}>
+                {active && <i ref={phaseBar} data-flip-id="cs-phase-mark" aria-hidden="true"/>}
+                <b>{phase.label}</b><span>{chosen.name}</span>
               </button>
             );
           })}
         </div>
-        <div style={{ color: GC.gray, fontSize: 9, marginBottom: 8 }}>目前配置：{phaseDefs.find((phase) => phase.key === activePhase)?.label}（{phaseDefs.find((phase) => phase.key === activePhase)?.sub}）</div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 16 }}>
+        <div className="cs-plan" ref={plan}><div>
+          <div className="cs-phase-note">
+            {phaseDefs.find(phase=>phase.key===activePhase)?.sub}
+            {mapName && <button className="cs-jump" onClick={()=>jumpTo(".cs-board")}>查看路線 ↓</button>}
+          </div>
+          <div className="cs-playbook">
           {CS_TEAM_TACTICS.map((t) => {
             const isSel = selectedId === t.id;
             return (
-              <button key={t.id} onClick={() => selectTactic(t.id)} style={{ background: isSel ? `${ACC}22` : GC.card, border: `1.5px solid ${isSel ? ACC : GC.line}`, borderRadius: 11, padding: "10px", cursor: "pointer", textAlign: "left" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 3 }}>
-                  <span style={{ fontSize: 15 }}>{t.emoji}</span>
-                  <span style={{ color: "white", fontSize: 12, fontWeight: 800 }}>{t.name}</span>
-                  <span style={{ marginLeft: "auto", background: `${RISK_C[t.risk]}22`, color: RISK_C[t.risk], fontSize: 7, fontWeight: 700, borderRadius: 4, padding: "1px 4px" }}>{t.risk}</span>
-                </div>
-                <div style={{ color: ACC, fontSize: 8, marginBottom: 2 }}>核心：{t.focus}</div>
-                <div style={{ color: GC.gray, fontSize: 8, lineHeight: 1.4 }}>{t.desc}</div>
-                <div style={{ color: "#c8cdd6", fontSize: 7, marginTop: 4 }}>能力吃重：{t.boost.map(statZh).join("、")}</div>
+              <button aria-pressed={isSel} key={t.id} onClick={() => selectTactic(t.id)} data-entrance="">
+                <em aria-hidden="true">{t.id.toUpperCase()}</em>
+                <span><b>{t.name}</b><small>核心 {t.focus} · {TACTIC_TYPE_ZH[FPS_TACTIC_TYPE[t.id]]}</small></span>
+                <small style={{color:RISK_C[t.risk]}}>{t.risk}風險</small>
               </button>
             );
           })}
         </div>
 
-        {selT && (
-          <div style={{ background: GC.card, border: `1px solid ${ACC}44`, borderRadius: 11, padding: "10px 12px", marginBottom: 14 }}>
-            <div style={{ color: ACC, fontSize: 10, fontWeight: 800, marginBottom: 3 }}>{selT.emoji} {selT.name} · {phaseDefs.find((phase) => phase.key === activePhase)?.label} · 戰術類型「{TACTIC_TYPE_ZH[FPS_TACTIC_TYPE[selT.id]] ?? "標準"}」</div>
-            <div style={{ color: GC.gray, fontSize: 9, lineHeight: 1.5 }}>{selT.detail}</div>
-          </div>
-        )}
+        {selT && <div className="cs-intent cs-reveal" key={selT.id} aria-live="polite">
+          <b>{selT.desc}</b>　{selT.detail}
+          <div>能力吃重　{selT.boost.map(statZh).join("、")}</div>
+        </div>}
 
+        <details className="cs-adjust"><summary>路線彈性與安包後布局　<b>{{structured:"固定",adaptive:"自適應",open:"開放"}[openness]} ／ {{"hold-angle":"守角",crossfire:"交叉火力","deny-defuse":"封拆彈"}[postPlantMode]}</b></summary>
         <div style={{ background: "rgba(255,255,255,0.025)", border: `1px solid ${GC.line}`, borderRadius: 11, padding: "10px 12px", marginBottom: 14 }}>
-          <div style={{ color: ACC, fontSize: 10, fontWeight: 800, marginBottom: 7 }}>② 開放式路線規則</div>
+          <div style={{ color: ACC, fontSize: 12, fontWeight: 800, marginBottom: 7 }}>開放式路線規則</div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 5 }}>
             {[{ key: "structured", label: "固定", desc: "主路線優先" }, { key: "adaptive", label: "自適應", desc: "依局勢應變" }, { key: "open", label: "開放", desc: "多路線轉點" }].map((option) => (
-              <button key={option.key} onClick={() => setOpenness(option.key)} style={{ minWidth: 0, padding: "7px 4px", borderRadius: 8, border: `1px solid ${openness === option.key ? ACC : GC.line}`, background: openness === option.key ? `${ACC}22` : GC.card, color: openness === option.key ? "#fff" : GC.gray, cursor: "pointer" }}>
-                <div style={{ fontSize: 10, fontWeight: 900 }}>{option.label}</div><div style={{ fontSize: 7, marginTop: 2 }}>{option.desc}</div>
+              <button key={option.key} aria-pressed={openness === option.key} onClick={() => setOpenness(option.key)} style={{ minWidth: 0, padding: "7px 4px", borderRadius: 8, border: `1px solid ${openness === option.key ? ACC : GC.line}`, background: openness === option.key ? `${ACC}22` : GC.card, color: openness === option.key ? "#fff" : GC.gray, cursor: "pointer" }}>
+                <div style={{ fontSize: 12, fontWeight: 900 }}>{option.label}</div><div style={{ fontSize: 12, marginTop: 2 }}>{option.desc}</div>
               </button>
             ))}
           </div>
-          <div style={{ color: GC.gray, fontSize: 8, lineHeight: 1.5, marginTop: 7 }}>依比分、經濟、存活、Bomb、武器、控圖與攻守方，以 seed + hash 決定權重；同一設定可重現，並非無約束亂數。</div>
+          <div style={{ color: "#aebdd1", fontSize: 12, lineHeight: 1.5, marginTop: 7 }}>依比分、經濟、存活、Bomb、武器、控圖與攻守方，調整路線優先順序。</div>
         </div>
 
         <div style={{ background: "rgba(255,255,255,0.025)", border: `1px solid ${GC.line}`, borderRadius: 11, padding: "10px 12px", marginBottom: 14 }}>
-          <div style={{ color: ACC, fontSize: 10, fontWeight: 800, marginBottom: 7 }}>③ 安包後布局</div>
+          <div style={{ color: ACC, fontSize: 12, fontWeight: 800, marginBottom: 7 }}>安包後布局</div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 5 }}>
             {[{ key: "hold-angle", label: "守角" }, { key: "crossfire", label: "交叉火力" }, { key: "deny-defuse", label: "封拆彈" }].map((option) => (
-              <button key={option.key} onClick={() => setPostPlantMode(option.key)} style={{ minWidth: 0, padding: "7px 4px", borderRadius: 8, border: `1px solid ${postPlantMode === option.key ? ACC : GC.line}`, background: postPlantMode === option.key ? `${ACC}22` : GC.card, color: postPlantMode === option.key ? "#fff" : GC.gray, cursor: "pointer", fontSize: 9, fontWeight: 800 }}>{option.label}</button>
+              <button key={option.key} aria-pressed={postPlantMode === option.key} onClick={() => setPostPlantMode(option.key)} style={{ minWidth: 0, padding: "7px 4px", borderRadius: 8, border: `1px solid ${postPlantMode === option.key ? ACC : GC.line}`, background: postPlantMode === option.key ? `${ACC}22` : GC.card, color: postPlantMode === option.key ? "#fff" : GC.gray, cursor: "pointer", fontSize: 12, fontWeight: 800 }}>{option.label}</button>
             ))}
           </div>
         </div>
 
-        <div style={{ background: `${ACC}0d`, border: `1px solid ${ACC}33`, borderRadius: 11, padding: "9px 12px", marginBottom: 14 }}>
-          <div style={{ color: ACC, fontSize: 10, fontWeight: 800, marginBottom: 5 }}>目前四層配置</div>
-          <div style={{ display: "grid", gap: 3 }}>
-            {layoutSummary.map((phase) => <div key={phase.key} style={{ display: "flex", gap: 6, color: GC.gray, fontSize: 8 }}><span style={{ width: 48, color: "#fff", fontWeight: 800 }}>{phase.label}</span><span>{phase.tactic.emoji} {phase.tactic.name} · {TACTIC_TYPE_ZH[FPS_TACTIC_TYPE[phase.tactic.id]] ?? "標準"}</span></div>)}
-          </div>
+        </details>
+        </div><Board planLabel={phaseDefs.find(p=>p.key===activePhase)?.label+" · "+selT?.name} name={mapName} phase={activePhase} id={selectedId} opening={selectedByPhase.opening} />
+          {mapName && <button className="cs-jump" onClick={()=>jumpTo(".cs-playbook [aria-pressed=true]")}>↑ 返回已選戰術</button>}
         </div>
-
-        <button
-          data-testid="cs-tactic-confirm"
-          onClick={submit}
-          style={{ width: "100%", background: `linear-gradient(135deg,${ACC},${ACC}aa)`, border: "none", borderRadius: 14, padding: "16px", cursor: "pointer", color: "#fff", fontSize: 16, fontWeight: 900 }}
-        >🎯 確認四層戰術 · 開始對戰</button>
-        <div style={{ textAlign: "center", color: GC.gray, fontSize: 9, marginTop: 8 }}>已配置開局／中局／後段／安包後；{openness === "open" ? "開放式" : openness === "adaptive" ? "自適應" : "固定式"}路線</div>
+        <div className="cs-foot">
+          <div className="cs-reveal">目前四層配置　{openness === "open" ? "開放式" : openness === "adaptive" ? "自適應" : "固定式"}路線</div>
+          <button className="cs-primary" data-testid="cs-tactic-confirm" onClick={()=>{cue(true);submit();}}>確認四層戰術 · 開始對戰</button>
+        </div>
       </div>
     </div>
   );

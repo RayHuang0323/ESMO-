@@ -1,3 +1,4 @@
+import PlayerFace from "../../ui/PlayerFace.jsx";
 import React from 'react';
 import {calculateCourse,courseById,statZh} from '../../data/playerModel.js';
 import {beforeAfter} from '../../platform/progress/growthLog.js';
@@ -9,8 +10,10 @@ export default function CsTrainingReview({player,courseId,onConfirm,blockedReaso
  const preview=calculateCourse(player,course.id),entry=(player.growthLog||[]).find(e=>e.source==='training'&&e.courseId===course.id);
  const unavailable=Boolean(blockedReason)||Boolean(player.training)||course.id!=='rest'&&(player.energy??100)<course.energyCost;
  return <section className="cs-training-review" data-testid="cs-training-review" data-player-id={player.id} data-course-id={course.id} style={{'--coach-text':GC.blueL,'--coach-muted':GC.gray,'--coach-line':GC.line,'--coach-card':GC.card,'--coach-accent':GC.gold,'--coach-gain':GC.green,'--coach-bg':GC.bg,fontFamily:FONT,'--coach-mono':MONO}}>
-  <small>來自賽後覆盤的培養建議</small><h2>{player.name} · {course.name}</h2>
-  <p>請確認課程與預估。只有按下確認才會安排訓練。</p>
+  <header className="cs-growth"><PlayerFace player={player} size={52}/><div>
+    <small>賽後覆盤　/　培養建議</small><h2>{player.name} · {course.name}</h2>
+  </div></header>
+  <p>課程預估 · 確認後才會安排訓練。</p>
   <div className="cs-training-review-gains">{Object.entries(preview.statChanges||{}).map(([key,change])=><span key={key}>{statZh(key)} <b>{change.before.toFixed(1)} → {change.after.toFixed(1)}</b></span>)}</div>
   <p data-testid="cs-training-review-energy">體力 {preview.energyBefore} → {preview.energyAfter} · 課程費用 $0.0萬</p>
   {blockedReason&&<p>{blockedReason}</p>}

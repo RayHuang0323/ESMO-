@@ -144,6 +144,7 @@ export function cloneFpsPovWeaponVariant(source, family) {
 export function createMajorFpsPovWeapon(camera) {
   const group = new THREE.Group(); group.name = "ESMO_FPS_POV_Weapon";
   group.visible = false; camera.add(group);
+  const leatherGain = new THREE.Color().setRGB(...FPS_TEXTILE_COLOUR_GAIN.leather);
   const glove = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors:true,roughness: .84, metalness: 0 });
   glove.name='ESMO_POV_LeatherGlove';
   const gloveSeams=createGloveSeamMask();glove.userData.esmoPovDetailMap=gloveSeams;
@@ -254,6 +255,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.31,.23),clamp(esmoCuffThread*.72
         // authored uniform/glove tint while keeping local weave and leather wear.
         glove.color.setRGB(...FPS_TEXTILE_COLOUR_GAIN.leather);
         glove.needsUpdate=true;sleeve.needsUpdate=true;
+      }
+      if (chase?.side === "ct" || chase?.side === "t") {
+        const ct = chase.side === "ct";
+        glove.color.setHex(ct ? 0x9cc7f1 : 0xffc28b);
+        if (glove.map) glove.color.multiply(leatherGain);
+        if (!clothColor?.isColor) sleeve.color.setHex(ct ? 0x5087b4 : 0xd99b60);
       }
       if(clothColor?.isColor){
         sleeve.color.copy(clothColor).lerp(new THREE.Color(0x657477),.20);

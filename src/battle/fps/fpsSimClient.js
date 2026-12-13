@@ -30,7 +30,9 @@ function stableHash(value) {
 function ensureWorker() {
   if (worker) return worker;
   worker = new Worker(new URL("./fpsSim.worker.js", import.meta.url), { type: "module" });
-  worker.onmessage = (event) => {
+  const current = worker;
+  current.onmessage = (event) => {
+    if (current !== worker) return;
     const { id, ok, sim, ms, error } = event.data ?? {};
     const job = waiting.get(id);
     if (!job) return;
@@ -39,13 +41,18 @@ function ensureWorker() {
     try { localStorage.setItem(ESTIMATE_KEY, String(Math.round(ms))); } catch { /* 無痕／停用儲存：只影響進度估算 */ }
     job.resolve(sim);
   };
-  worker.onerror = (event) => {
+  const failPending = (event) => {
+    if (current !== worker) return;
     const location=event?.filename?` (${event.filename}:${event.lineno||0}:${event.colno||0})`:"";
     for (const job of waiting.values()) job.reject(new Error((event?.message ?? "fps sim worker error")+location));
     waiting.clear();
-    worker?.terminate?.(); worker = null;
+    worker = null;
+    current.terminate();
   };
-  return worker;
+  current.onerror = failPending;
+  // 瀏覽器無法還原 Worker 回應時收回待處理要求，沿用既有失敗回退。
+  current.onmessageerror = () => failPending({message:"無法讀取比賽運算結果"});
+  return current;
 }
 
 /** 在 Worker 裡跑 canonical simulateFps；回傳 Promise<sim>。 */
@@ -63,9 +70,10 @@ function runInWorker(args) {
     if (diagEnabled()) {
       const t0 = performance.now();
       const local = __FPS3D_SIM_PORT.simulateFps(...args);
+      const workerHash = stableHash(sim), mainHash = stableHash(local);
       window.__CS_SIM_WORKER_DIAG = {
-        workerHash: stableHash(sim), mainHash: stableHash(local), mainMs: Math.round(performance.now() - t0),
-        equal: stableHash(sim) === stableHash(local),
+        workerHash, mainHash, mainMs: Math.round(performance.now() - t0),
+        equal: workerHash === mainHash,
       };
     }
     return sim;

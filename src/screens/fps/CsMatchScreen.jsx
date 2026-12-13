@@ -138,7 +138,7 @@ export default function CsMatchScreen({ config, onFinish, onBack }) {
       {/* Match Header：返回 + 對戰卡 + 地圖/戰術（不遮引擎自己的比分列） */}
       <div className="fps-cs-match-header" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", flexWrap: "wrap", background: GC.bg }}>
         <button onClick={handleBack} data-testid="leave-active-match" style={{ background: GC.card, border: `1px solid ${GC.line}`, borderRadius: 8, padding: "5px 12px", color: GC.blueL, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{replayMode ? "← 離開重播" : "← 暫停並離開"}</button>
-        <span style={{ color: GC.blueL, fontSize: 13, fontWeight: 800, minWidth: 0, overflowWrap: "anywhere" }}>{replayMetadata?.teamName ?? team?.name ?? "德國海豹"} <span style={{ color: GC.gray, fontWeight: 600 }}>vs</span> {replayMetadata?.opponentName ?? session?.opponent?.name ?? "對手"}</span>
+        <span style={{ color: GC.blueL, fontSize: 13, fontWeight: 800, minWidth: 0, overflowWrap: "anywhere" }}>{replayMetadata?.teamName ?? team?.name ?? "德國海豹"} <span style={{ color: GC.gray, fontWeight: 600 }}>vs</span> {replayMetadata?.opponentName ?? opponentSnapshot?.name ?? "Compulsary"}</span>
         <span style={{ background: GC.card, border: `1px solid ${GC.line}`, color: GC.gold, fontSize: 10, fontWeight: 700, borderRadius: 5, padding: "1px 7px" }}>🗺 {replayMetadata ? replayMetadata.sceneVersion === 'major.v5' ? 'Foundry Circuit' : replayMetadata.sceneVersion === 'major.v4' ? 'Dune Terminal' : replayMetadata.sceneVersion === 'major.v3' ? 'Confluence Station' : csMapByKey(replayMetadata.mapKey)?.name ?? replayMetadata.mapKey : mapName}</span>
         {!replayMode && config?.tacticName && <span style={{ background: GC.card, border: `1px solid ${GC.line}`, color: GC.blueL, fontSize: 10, fontWeight: 700, borderRadius: 5, padding: "1px 7px" }}>戰術「{config.tacticName}」</span>}
         <span style={{ marginLeft: "auto", color: GC.gray, fontSize: 10 }}>{replayMode ? "保存重播" : matchLabel}</span>
@@ -150,7 +150,10 @@ export default function CsMatchScreen({ config, onFinish, onBack }) {
       )}
 
       {/* C6C outer progress：只讀 MatchSession snapshot，不進入 C5C engine HUD。 */}
-      {!replayMode && <CsLongMatchProgress session={session} snapshot={activeSnapshot} config={{ ...config, mapKey, mapName }} />}
+      {!replayMode && <details className="cs-match-detail" open={!!session?.series}>
+        <summary>比賽進度與同步狀態</summary>
+        <CsLongMatchProgress session={session} snapshot={activeSnapshot} config={{ ...config, mapKey, mapName }} />
+      </details>}
 
       {/* hotfix/cs-resume-worker：模擬在 Web Worker 算的期間，顯示回到比賽的進度（主執行緒不再凍結） */}
       <Suspense fallback={<CsSimulationProgress resuming={Number(activeSnapshot?.frameIndex) > 0} mapName={mapName} />}>

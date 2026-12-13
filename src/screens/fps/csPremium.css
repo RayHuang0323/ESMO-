@@ -1,0 +1,397 @@
+@import "./csField.css";
+/* CS 賽前與戰報。沿用 GC.bg/card/gold，琥珀為場館燈光，冷藍標示對方與防守。 */
+.cs-desk,.cs-prep,.cs-pro-report,.cs-hub-v2 {
+  --cs-amber:#ffb12e; --cs-ice:#93c5fd; --cs-line:#ffffff35;
+  --arena-light: repeating-linear-gradient(118deg,transparent 0 42px,#8fc5fa0c 42px 43px),radial-gradient(ellipse at 77% -14%,#577497 0%,#1c3047 30%,#090d15 72%);
+  --cs-screen:linear-gradient(180deg,#080b10a8,#090c12b5 45%,#090b10f5),var(--arena-light) center top/cover no-repeat #0a0b0f;
+  --cs-display:"Arial Black","Segoe UI",system-ui,sans-serif;
+}
+.cs-desk.cs-desk { height:100dvh!important;min-height:0; padding:0 clamp(12px,3.3vw,72px) 20px!important; background:var(--cs-screen)!important }
+.cs-desk.cs-desk>.cs-sheet { max-width:1480px; margin:auto }
+.cs-stage.cs-stage { margin:0 0 clamp(14px,3vh,36px); display:flex; flex-wrap:nowrap; justify-content:space-between; gap:12px;
+  min-height:60px; border-bottom:1px solid var(--cs-line); color:#eef2f7; position:relative; isolation:isolate }
+.cs-stage::before { content:"";position:absolute;inset:0;box-shadow:0 0 0 100vmax #0a0b0fea;clip-path:inset(0 -100vmax);background:#0a0b0fea;z-index:-1;pointer-events:none }
+.cs-stage::after { content:"";position:absolute;bottom:-1px;width:20%;height:2px;background:var(--cs-amber) }
+.cs-stage b { font:italic 1000 clamp(20px,2.1vw,34px)/1 var(--cs-display); color:white; letter-spacing:-.055em; white-space:nowrap; transform:skewX(-7deg) }
+.cs-stage b i { color:var(--cs-amber);padding:0 4px }
+.cs-stage ol { display:flex;gap:4px;padding:0;margin:0;list-style:none }
+.cs-stage li { background:#ffffff16; color:#c6c9d1; transform:skewX(-25deg); border:1px solid #ffffff32; padding:4px clamp(10px,2.2vw,38px) }
+.cs-stage li span { display:block;transform:skewX(16deg);font-size:14px;font-weight:900;white-space:nowrap }
+.cs-stage li em { margin-right:10px;font-style:normal;font-weight:1000 }
+.cs-stage li[aria-current] { color:#11141a;background:var(--cs-amber);border-color:#ffcf87 }
+.cs-stage>div { display:flex;align-items:center }
+.cs-stage button { display:grid;place-items:center;width:44px;height:44px;color:#b1b7c2;padding:0;border:0 }
+.cs-stage button[aria-pressed] { box-shadow:none }
+.cs-stage button:hover,.cs-stage button[aria-pressed=true] { color:white }
+.cs-stage button svg { width:22px;stroke:currentColor;fill:none;stroke-width:2.3;stroke-linejoin:round }
+.cs-title { display:flex;align-items:center;gap:16px;margin:0 0 10px;flex-wrap:wrap }
+.cs-title>button { background:#090d16a8;border:1px solid var(--cs-line);color:white;font-size:21px;cursor:pointer }
+.cs-desk .cs-title h2,.cs-hub-v2 .cs-title h2 { font-size:clamp(32px,4.3vw,68px)!important;line-height:1.15;font-weight:1000;letter-spacing:-.045em;transform:skewX(-11deg);margin:0;color:white;border-left:.12em solid var(--cs-amber);padding-left:.26em }
+.cs-title strong { color:var(--cs-amber);font-size:16px;margin-left:auto;font-weight:900;letter-spacing:.05em }
+.cs-caption { color:#d6dbe3;font-size:15px;letter-spacing:.03em }
+.cs-atlas-grid { gap:clamp(12px,1.5vw,24px);margin:clamp(18px,3vh,36px) 0 10px }
+.cs-atlas-grid .cs-venue { position:relative;gap:0;background:#101217;border:1px solid #9fa4af;border-radius:1px;padding:0;color:white;cursor:pointer;text-align:left;font:inherit }
+.cs-atlas-grid .cs-venue:disabled { cursor:default }
+.cs-atlas-grid .cs-venue[data-veto-state=banned] { filter:grayscale(.84) }
+.cs-atlas-grid .cs-venue[aria-pressed=true] { border-color:#ffd05a;box-shadow:0 0 0 2px var(--cs-amber),0 0 24px #ffaf225e }
+.cs-scene { display:flex;position:relative;align-items:end;overflow:hidden;width:100%;height:min(43vh,29vw,460px);isolation:isolate }
+.cs-art { display:block;position:absolute;width:100%;aspect-ratio:1;top:50%;transform:translateY(-50%) scale(1.01);background:radial-gradient(circle at 75% 28%,#ffdf9c 0 7%,transparent 7.5%),linear-gradient(150deg,var(--horizon,#6b463c),#161d2e 84%);z-index:-2 }
+.cs-scene::before { content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#090b11c4,transparent 38%),linear-gradient(215deg,#05070999,transparent 38%) }
+.cs-scene>div,.cs-foot strong { font:italic 1000 clamp(26px,3.9vw,64px)/1 var(--cs-display);transform:skewX(-6deg);text-shadow:0 2px 9px #0009;text-transform:uppercase;letter-spacing:-.055em;display:inline-block }
+.cs-scene>div { padding:4%;overflow-wrap:anywhere }
+.cs-scene>div.cs-long-name { font-size:clamp(22px,2.75vw,44px);max-width:80% }
+.cs-scene .cs-atlas { margin:0;position:absolute;inset:0;background:none;pointer-events:none }
+.cs-scene .cs-pitch { position:absolute;right:4%;top:8%;width:29%;background:#090f1ec4;outline:1px solid #ffffff88;box-shadow:0 3px 20px #0006 }
+.cs-scene .cs-pitch rect { fill:#909bad;stroke:#fff;stroke-width:.6 }
+.cs-scene .cs-atlas b { font-size:12px;background:#07090dee }
+.cs-tick { position:absolute;right:0;top:0;clip-path:polygon(0 0,100% 0,100% 100%);background:var(--cs-amber);color:#111;font-size:22px;line-height:1;font-weight:1000;padding:3px 6px 22px 25px }
+.cs-veto-label { position:absolute;left:10px;top:44px;font-size:12px;font-weight:900;color:#171008;background:var(--cs-amber);padding:4px 8px }
+.cs-venue-stats { width:100%;display:flex;align-items:center;justify-content:space-around;border-top:1px solid var(--cs-line);padding:15px 0;background:#111318 }
+.cs-venue-stats>span { color:#c7cad3;display:grid;gap:4px;flex:1;text-align:center;white-space:nowrap;font-size:12px }
+.cs-venue-stats b { color:white;font-size:clamp(13px,1.05vw,17px) }
+.cs-venue-stats>span+span { border-left:1px solid var(--cs-line) }
+.cs-map-info { display:none;position:absolute;top:35%;left:4%;right:4%;padding:12px;border-left:3px solid var(--cs-amber);background:#080c13f2;font-size:13px;line-height:1.65 }
+.cs-venue:focus-visible .cs-map-info { display:block }
+@media(hover:hover) and (min-width:1100px) and (min-height:740px){ .cs-venue:hover .cs-map-info { display:block } }
+.cs-map-brief { display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:5px 15px;color:#cbd5e1;font-size:13px;min-height:44px }
+.cs-map-brief b { color:white }
+.cs-map-brief label { cursor:pointer }
+.cs-foot { padding:14px 0 max(12px,env(safe-area-inset-bottom));margin-top:14px;border-block:1px solid var(--cs-line);display:flex;align-items:center;gap:12px;justify-content:space-between;background:linear-gradient(96deg,#07090de8,#151a22fa);position:sticky;bottom:0;z-index:3 }
+.cs-foot .cs-reveal { margin:0!important;padding-left:18px;border-left:5px solid var(--cs-amber);font-weight:800 }
+.cs-foot strong { font-size:clamp(21px,2.7vw,44px);vertical-align:middle }
+.cs-primary { margin-left:auto;min-height:56px!important;cursor:pointer;clip-path:polygon(30px 0,100% 0,calc(100% - 30px) 100%,0% 100%);padding:10px clamp(36px,5vw,80px);background:linear-gradient(110deg,#ffbd3f,#ff920e);color:#121212;font-size:clamp(18px,1.64vw,28px);font-weight:1000;font-style:italic;border:1px solid #ffdb91 }
+.cs-primary:enabled::after { content:" »";font-size:1.2em;margin-left:12px }
+.cs-primary:disabled { background:#252831;color:#c1c6d0;border:0;cursor:default }
+.cs-primary:enabled:is(:hover,:focus-visible) { background:#ffdc83 }
+.cs-primary:focus-visible { text-decoration:underline }
+.cs-still *, .cs-still *::before,.cs-still *::after { transition:none!important;animation:none!important }
+@media(prefers-reduced-motion:no-preference){
+  .cs-venue .cs-art { transition:transform .35s ease-out }
+  .cs-venue[aria-pressed=true] .cs-art { transform:translateY(-50%) scale(1.055) }
+  .cs-tick { animation:cs-arrive .2s ease-out }
+  .cs-desk:not(.cs-still) .cs-venue[data-veto-state=banned] .cs-art { transform:translateY(-50%) scale(1.01) }
+}
+@media(max-width:980px){
+  .cs-stage li { padding:4px 12px }
+  .cs-stage li span { font-size:12px }
+  .cs-stage li em { margin-right:4px }
+}
+@media(max-width:820px){
+  .cs-stage.cs-stage { gap:5px;min-height:46px;margin-bottom:12px }
+  .cs-stage li { padding:4px 8px }
+  .cs-stage li em { display:none }
+  .cs-caption { font-size:12px }
+  .cs-title { gap:8px;margin-bottom:6px }
+  .cs-title strong { font-size:12px }
+  .cs-desk .cs-title h2,.cs-hub-v2 .cs-title h2 { font-size:25px!important }
+  .cs-atlas-grid { gap:10px;margin:12px 0 }
+  .cs-scene { height:clamp(90px,13vh,150px) }
+  .cs-scene .cs-pitch { width:auto;height:80%;right:5%;top:10% }
+  .cs-scene .cs-atlas b,.cs-veto-label { font-size:11px;top:6px;left:6px;padding:3px 6px }
+  .cs-veto-label { left:76px }
+  .cs-scene>div,.cs-scene>div.cs-long-name { max-width:65%;font-size:23px;line-height:1;padding:0 0 8px 10px }
+  .cs-tick { padding:2px 2px 12px 14px;font-size:16px }
+  .cs-venue-stats { padding:5px 0 }
+  .cs-venue-stats>span { display:flex;flex-wrap:wrap;justify-content:center;gap:1px 4px;font-size:11px }
+  .cs-venue-stats b { font-size:12px }
+  .cs-venue:focus-visible .cs-map-info { display:none }
+  .cs-map-brief { font-size:12px }
+  .cs-foot { display:grid;gap:7px;padding:8px 0 15px;margin-top:8px;grid-template-columns:minmax(0,1fr) }
+  .cs-foot strong { font-size:18px }
+  .cs-foot .cs-reveal { font-size:12px;padding-left:6px }
+  .cs-primary { width:100%;min-height:48px!important;padding:7px 22px;font-size:16px }
+}
+@media(max-width:580px){
+ .cs-stage.cs-stage { flex-wrap:wrap;gap:0;padding-bottom:6px }
+ .cs-stage ol { order:3;width:100%;padding:0 4px;gap:3px }
+ .cs-stage li { flex:1;text-align:center;padding:3px 0 }
+ .cs-stage li em { display:inline }
+ .cs-stage strong {font-size:11px}
+}
+
+
+/* 戰術圖只畫引擎回傳的路點。掃光結束後留下虛線，綠色保留給戰後軌跡。 */
+.cs-command .cs-title h2 { font-size:clamp(28px,3vw,46px)!important }
+.cs-command .cs-stage { margin-bottom:16px }
+.cs-phases button,.cs-playbook button,.cs-board button { background:#131923f5; border:1px solid #ffffff30; color:#ebf2fc; cursor:pointer;border-radius:1px }
+.cs-phases button { display:flex;align-items:center;justify-content:space-between;min-width:0;position:relative;gap:8px;padding:10px 16px }
+.cs-phases button i { position:absolute;left:0;bottom:-1px;height:4px;width:100%;background:var(--cs-amber);z-index:1;pointer-events:none }
+.cs-phases button b { font-size:16px }
+.cs-phases button span { font-size:13px }
+.cs-command .cs-phases button[aria-pressed=true] { background:#47311b;box-shadow:none;color:#ffd189 }
+.cs-plan { gap:18px;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr) }
+.cs-phase-note { font:italic 1000 20px/1.6 var(--cs-display); text-transform:uppercase; color:var(--cs-amber);letter-spacing:.04em }
+.cs-playbook { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:7px }
+.cs-playbook button { display:flex;gap:12px;align-items:center;padding:13px 12px;text-align:left;min-width:0 }
+.cs-playbook button em { font:italic 900 24px/1 var(--cs-display);letter-spacing:-.06em;color:#8390a3 }
+.cs-playbook b { font-size:17px;display:block }
+.cs-playbook small { font-size:12px;color:#c1cddd }
+.cs-playbook button>small { margin-left:auto;white-space:nowrap }
+.cs-playbook button[aria-pressed=true] { background:linear-gradient(112deg,#58351bef,#241b15);border-color:var(--cs-amber) }
+.cs-playbook [aria-pressed=true] em,.cs-playbook [aria-pressed=true] b { color:#ffc055 }
+.cs-intent { margin-top:10px;background:#0b0e15bf;border-left:3px solid var(--cs-amber);padding:12px 16px;line-height:1.65;font-size:14px }
+.cs-intent b { color:var(--cs-amber) }
+.cs-intent div { color:#b3c5dd;font-size:13px }
+.cs-adjust summary { cursor:pointer; padding:12px 2px;font-size:14px;font-weight:700;min-height:22px }
+.cs-command .cs-board { padding:14px 18px;top:8px;border-radius:1px;background:#101824eb;border-color:var(--cs-amber) }
+.cs-command .cs-board[data-side=ct] {border-color:var(--cs-ice)}
+.cs-command .cs-board[data-side=ct] [aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--cs-ice);background:#1f3657;color:var(--cs-ice)}
+.cs-board>div:first-child strong { font:italic 950 24px var(--cs-display);text-transform:uppercase;letter-spacing:-.035em }
+.cs-board .cs-pitch { max-height:clamp(220px,32vh,410px);background-color:#0a101b;background-size:26px 26px; margin:6px auto }
+.cs-board>small { display:block }
+.cs-board button { font-size:14px;font-weight:800 }
+.cs-board .cs-trace { opacity:0;pointer-events:none }
+@media(prefers-reduced-motion:no-preference){
+ .cs-board .cs-pitch polyline.cs-trace { stroke-dasharray:.14 .86;animation:cs-route .68s ease-out }
+ @keyframes cs-route { 0%{stroke-dashoffset:.14;opacity:0}20%,72%{opacity:1}100%{stroke-dashoffset:-.86;opacity:0} }
+}
+@media(max-width:1070px){
+ .cs-playbook button { padding:9px;gap:6px }
+ .cs-playbook button em { display:none }
+ .cs-playbook b { font-size:15px }
+}
+@media(max-width:820px){
+ .cs-plan { grid-template-columns:minmax(0,1fr);gap:4px }
+ .cs-phases button { padding:6px 8px;gap:2px;flex-wrap:wrap }
+ .cs-phases button b { font-size:14px }
+ .cs-phases button span { font-size:12px }
+ .cs-command .cs-board { padding:12px 8px }
+ .cs-playbook button { flex-wrap:wrap;align-content:start;gap:2px;padding:7px }
+ .cs-playbook button>small { font-size:11px;margin-left:0 }
+ .cs-intent { padding:6px 10px;font-size:13px }
+ .cs-board button { padding:0 6px }
+ .cs-command .cs-title h2 {font-size:24px!important}
+}
+
+
+/* 選手入場 */
+.cs-desk.cs-matchup { background:linear-gradient(180deg,#05091555,#07101aca),var(--arena-light) center/cover #0a0b0f!important }
+.cs-fixture-title { text-align:center;padding:2vh 0;color:#dfe8f7;font-size:14px }
+.cs-fixture-title b { display:block;text-transform:uppercase;font:italic 1000 clamp(24px,3vw,49px) var(--cs-display);letter-spacing:-.045em;color:white }
+.cs-versus,.cs-duel { display:grid;align-items:center;margin:auto;max-width:1240px }
+.cs-versus { grid-template-columns:minmax(0,1fr) 16% minmax(0,1fr);text-align:center }
+.cs-versus h2 { display:grid;align-content:center;margin:0;font-size:clamp(23px,3vw,50px)!important;line-height:1.18;overflow-wrap:anywhere;border-block:1px solid #ffbd59;padding:12px;background:linear-gradient(100deg,#16121af7,#784018f0);color:white;transform:skewX(-8deg) }
+.cs-versus h2:last-child { background:linear-gradient(100deg,#173969f2,#0c101cf5);border-color:var(--cs-ice) }
+.cs-versus small { display:block;color:#ffd099;letter-spacing:.2em;font-size:13px;margin-bottom:7px }
+.cs-versus h2:last-child small {color:var(--cs-ice)}
+.cs-versus>span { font:italic 1000 clamp(42px,8vw,120px)/1.2 var(--cs-display);letter-spacing:-.1em;text-shadow:0 5px 24px #000 }
+.cs-duel { grid-template-columns:repeat(2,minmax(0,1fr));gap:6%;align-items:start;margin-top:2vh }
+.cs-duel section { display:grid;gap:6px;min-width:0;--accent:var(--cs-amber) }
+.cs-duel section:last-child { --accent:var(--cs-ice) }
+.cs-duel section>div { display:flex;gap:14px;align-items:center;border-left:4px solid var(--accent);padding:clamp(4px,.9vh,12px) 18px;background:linear-gradient(110deg,#241d19f2,#0b1019f5);border-bottom:1px solid var(--cs-line) }
+.cs-duel section:last-child>div { flex-direction:row-reverse;text-align:right;background:linear-gradient(110deg,#0b1019f5,#152238f2);border-right:4px solid var(--accent);border-left:0 }
+.cs-duel em { color:var(--accent);font:italic 900 22px var(--cs-display) }
+.cs-duel b { display:block;font-weight:900;font-size:20px;overflow-wrap:anywhere }
+.cs-duel span,.cs-duel small { font-size:13px;color:#d1d9e8 }
+.cs-duel small { margin-left:auto }
+.cs-duel strong { color:var(--accent);font-size:21px }
+.cs-arrival { display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:3vh auto 0;padding:14px 0;border-top:1px solid var(--cs-line);font-size:14px }
+.cs-arrival b { color:var(--cs-amber) }
+.cs-cut { flex-shrink:0;padding:0 18px;background:#10141d;border:1px solid #f0f2f499;color:white;cursor:pointer;font-weight:900 }
+@media(max-width:820px) {
+ .cs-duel { gap:7px }
+ .cs-duel section>div,.cs-duel section:last-child>div { padding:6px;gap:4px;flex-direction:row;text-align:left;flex-wrap:wrap }
+ .cs-duel section>div>:nth-child(2) { max-width:34px;max-height:34px;overflow:hidden }
+ .cs-duel section>div>:nth-child(3) { flex:1;min-width:0 }
+ .cs-duel em,.cs-duel section>div>small { display:none }
+ .cs-duel b {font-size:14px}
+ .cs-duel span { display:block;font-size:11px;overflow-wrap:anywhere }
+ .cs-versus h2 {font-size:clamp(15px,4vw,26px)!important;padding:10px 2px}
+ .cs-versus>span {font-size:32px}
+ .cs-versus small {font-size:11px;letter-spacing:0}
+ .cs-arrival {position:sticky;bottom:0;background:#0a0b0fe6;font-size:12px}
+}
+
+
+/* Veto 留出系列賽進度與決勝順序。 */
+.cs-map-notes { color:#dce6f4;font-size:13px }
+.cs-map-notes summary { cursor:pointer;width:fit-content;line-height:40px }
+.cs-map-notes b { color:var(--cs-amber) }
+.cs-maps[data-official=true] .cs-title h2 {font-size:clamp(24px,3vw,42px)!important}
+.cs-maps[data-official=true] .cs-stage {margin-bottom:12px}
+.cs-maps[data-official=true] .cs-atlas-grid {margin-top:12px}
+.cs-maps [data-testid=cs-original-competition-pool] {cursor:pointer;border:1px solid #93c5fd66;color:var(--cs-ice);background:#101928;font-weight:700;padding:0 12px}
+.cs-maps [data-testid=cs-series-banner],.cs-maps [data-testid=cs-veto-progress],.cs-maps [data-testid=cs-bo3-map-order] {border-radius:1px!important;background-color:#10151fdd!important}
+.cs-venue[data-decider=true] .cs-veto-label { background:var(--cs-ice) }
+@media(min-width:821px){
+ .cs-maps[data-official=true] .cs-scene { height:clamp(168px,25vh,310px) }
+ .cs-maps[data-official=true] .cs-scene>div { font-size:clamp(22px,2.7vw,40px) }
+ .cs-maps[data-official=true] .cs-scene>div.cs-long-name {font-size:clamp(20px,2vw,28px)}
+ .cs-maps[data-official=true] .cs-scene .cs-pitch {width:min(22%,11vh)}
+ .cs-maps[data-official=true] .cs-map-info { display:none }
+ .cs-maps[data-official=true] .cs-venue-stats { padding:8px 0 }
+}
+@media(prefers-reduced-motion:no-preference){
+ .cs-venue[data-decider=true] .cs-veto-label {animation:cs-decider .48s ease-out}
+ @keyframes cs-decider {from {opacity:.4;transform:translateX(-15px)} }
+}
+/* 主選單／一隊及榮譽 */
+.cs-prep>div:first-child,.cs-hub-v2>.esmo-comp,.cs-pro-report.cs-pro-report {background:var(--cs-screen)!important}
+.cs-prep .cs-stage {margin-bottom:12px;min-height:50px}
+.cs-prep .cs-stage:before,.cs-pro-report .cs-stage:before {box-shadow:none}
+.cs-prep .cs-stage li { padding:4px 8px }
+.cs-prep .cs-stage li em { display:none }
+.cs-prep [data-testid=cs-map-preferences] {background-color:#0b101ae0!important;border-radius:2px!important}
+.cs-prep [data-testid=cs-map-preferences] button {border-radius:2px!important;position:relative;overflow:hidden;isolation:isolate}
+.cs-prep [data-testid^=cs-map-pool-] { min-height:72px;font-style:italic;letter-spacing:.025em;color:white!important;text-shadow:0 2px 6px #000 }
+.cs-prep [data-testid^=cs-map-pool-] .cs-art {opacity:.26}
+.cs-prep [data-testid^=cs-map-pool-][aria-pressed=true] .cs-art {opacity:.77}
+.cs-prep [data-testid=squad-seat] {border-radius:2px!important;background-color:#141a26f2!important}
+.cs-prep [data-testid=prep-tier-note] {color:#c4cfdf!important}
+.cs-hub-v2 {height:100%;min-width:0;overflow:auto}
+.cs-hub-v2 .esmo-comp__inner {max-width:900px}
+.cs-hub-v2 .esmo-comp__title {font-size:clamp(24px,3.4vw,40px);font-weight:1000;transform:skewX(-9deg);color:white}
+.cs-race {display:flex;align-items:center;gap:clamp(15px,4vw,38px);padding:24px clamp(12px,3.6vw,38px);position:relative;margin:0 0 24px;background:linear-gradient(100deg,#11151efa 15%,#090c12b3 70%,#090c1255),var(--arena-light) center/cover;color:white;border-top:1px solid var(--cs-line)}
+.cs-race>div {display:grid;gap:4px}
+.cs-race small,.cs-race span {font-size:13px;color:#d7dce6}
+.cs-race b {font:italic 1000 clamp(44px,6vw,82px)/1 var(--cs-display);letter-spacing:-.06em;color:var(--cs-amber)}
+.cs-race strong {font-size:clamp(17px,3vw,32px);font-weight:1000;font-style:italic}
+.cs-race progress {position:absolute;bottom:0;width:100%;height:5px;left:0;appearance:none;border:none;accent-color:var(--cs-amber)}
+.cs-race progress::-webkit-progress-bar { background:#293245 }
+.cs-race progress::-webkit-progress-value { background:var(--cs-amber) }
+.cs-hub-v2 [data-testid=cs-hub-league],.cs-hub-v2 [data-testid=cs-hub-major-pending] {background:#0b101bea;padding:14px}
+.cs-hub-v2 [data-testid=cs-hub-today] button {background:var(--cs-amber)!important;color:#121317!important;border-radius:1px!important;font-size:15px!important;font-weight:900!important}
+.cs-hub-v2 .cs-line {display:flex;gap:4px}
+.cs-hub-v2 .cs-line span {flex:1;min-width:0;text-align:center;background:#263140;padding:10px 0;border-bottom:3px solid #59697e;color:#e6edf5;font-weight:800}
+.cs-hub-v2 .cs-line .inside {border-color:#34d399}
+.cs-hub-v2 .cs-line .mine {background:var(--cs-amber);color:#121317}
+.cs-desk .cs-season-finish {align-items:center;justify-content:space-evenly;background:#10141ed9;color:#f4f6fb;text-align:center;font-size:16px}
+.cs-season-finish span b {font:italic 1000 clamp(34px,5vw,66px)/1.35 var(--cs-display)}
+/* 戰報延續雙方配色，所有數字由 CsMatchResult 供應。 */
+.cs-pro-report .cs-report-wrap {padding-top:0}
+.cs-pro-report .cs-stage {margin-bottom:16px}
+.cs-pro-report .cs-stage button {display:grid;place-items:center;background:none;padding:0;border:none}
+.cs-report-header.cs-outcome h1 {font:italic 1000 clamp(30px,3.8vw,55px)/1.2 var(--cs-display);color:var(--cs-amber);margin:4px 0}
+.cs-outcome[data-result=loss] h1 {color:#fca5a5}
+.cs-outcome p {margin:0}
+.cs-outcome small {color:#e2e8f0;font-size:12px}
+.cs-pro-report .cs-outcome button {color:white;background:#0a0e16c9;border-radius:1px;font-size:14px;border-color:var(--cs-line)}
+.cs-podium {display:flex;align-items:stretch;margin-top:15px;gap:10px}
+.cs-podium .cs-report-score {flex:1;margin:0;border-radius:0;padding:16px 8px;background:linear-gradient(110deg,#442910f5,#0b1019f5 43%,#10203bf0)}
+.cs-podium .match-report-tally b {font:italic 1000 clamp(42px,5vw,78px)/1 var(--cs-display);letter-spacing:-.06em;color:white}
+.cs-podium .cs-report-score strong {font-size:clamp(15px,1.9vw,27px)}
+.cs-podium .cs-star {display:flex;align-items:center;justify-content:center;gap:14px;text-align:left;background:linear-gradient(100deg,#211e19,#332716);color:white;border-radius:0;border-left:4px solid var(--cs-amber);min-width:31%;padding:16px}
+.cs-star span,.cs-star strong {display:grid;gap:3px}
+.cs-star em {font-weight:1000;font-size:15px;color:var(--cs-amber)}
+.cs-star b {font-size:24px;overflow-wrap:anywhere}
+.cs-star small {font:500 12px system-ui;color:#efe8dd}
+.cs-star strong {font:italic 1000 28px var(--cs-display);color:var(--cs-amber);text-align:right}
+.cs-pro-report .cs-report-round-ribbon button {border-radius:1px}
+.cs-pro-report .cs-report-panel,.cs-pro-report .cs-report-metric {border-radius:2px}
+.cs-pro-report .cs-report-tabs button {border-radius:1px;font-size:14px}
+@media(max-width:980px){
+ .cs-podium {flex-direction:column}
+ .cs-podium .cs-star {padding:8px;gap:9px;justify-content:space-between}
+ .cs-star b,.cs-star strong {font-size:20px}
+ .cs-star svg {max-width:42px}
+ .cs-podium .match-report-tally b {font-size:clamp(26px,6vw,46px)}
+ .cs-podium .cs-report-score {padding:12px 5px}
+ .cs-pro-report .cs-outcome button {font-size:12px;padding:5px;flex-shrink:0}
+ .cs-report-header.cs-outcome h1 {font-size:23px}
+ .cs-outcome small {font-size:11px;letter-spacing:0}
+}
+
+.cs-scene>div { text-transform:none;font-variant-caps:all-small-caps;font-size:clamp(35px,5.3vw,86px) }
+.cs-scene>div.cs-long-name { font-size:clamp(30px,3.5vw,56px) }
+.cs-veto-label[data-pick=opponent] {background:var(--cs-ice)}
+.cs-desk {scroll-padding-block:20px 120px}
+.cs-map-notes summary { min-height:44px }
+.cs-duel {align-items:stretch}
+.cs-duel section {grid-auto-rows:1fr}
+.cs-duel section>div>div:nth-child(2)>div,.cs-star>div:first-child>div {display:none}
+@media(max-width:820px) {
+ .cs-scene>div,.cs-scene>div.cs-long-name {font-size:29px}
+ .cs-foot {padding-bottom:max(15px,env(safe-area-inset-bottom))}
+ .cs-maps .cs-primary {font-size:14px;padding-inline:16px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+ .cs-star>div:first-child {max-width:42px;max-height:42px}
+}
+
+.cs-stage.cs-stage ol {box-sizing:border-box;padding-inline:9px}
+.cs-stage.cs-stage b {color:white}
+.cs-stage.cs-stage button[aria-pressed] {box-shadow:none}
+.cs-stage.cs-stage button[aria-pressed=true] {color:var(--cs-amber)}
+.cs-versus {padding-inline:10px}
+.cs-prep .cs-prep-tab,.cs-archive .cs-prep-tab {border-radius:1px!important;color:white!important;background:#131923!important;font-size:14px!important}
+.cs-prep .cs-prep-tab[aria-pressed=true],.cs-archive .cs-prep-tab[aria-pressed=true] {background:var(--cs-amber)!important;color:#121317!important}
+.cs-desk.cs-archive .cs-sheet {max-width:850px}
+.cs-entry {border-radius:0!important;flex-wrap:wrap}
+.cs-entry>div>div:first-child {font-size:17px!important}
+.cs-entry>div>div:not(:first-child),.cs-entry>span:last-of-type {font-size:12px!important}
+.cs-entry button {min-width:58px;border-radius:1px!important}
+.cs-archive .cs-title {margin-bottom:24px}
+.cs-prep [data-testid=flow-steps]>div>div:last-child {font-size:11px!important}
+.cs-prep [data-testid=flow-steps]>div>div:last-child {color:#ced8e8!important}
+.cs-prep [data-testid=cs-map-preferences] button:focus-visible,.cs-entry button:focus-visible {outline:3px solid var(--cs-ice)}
+.cs-prep [data-testid=cs-map-preferences] button[aria-pressed=false] {color:#ccd4df!important}
+.cs-prep [data-testid^=cs-map-pool-]::before {content:"";position:absolute;inset:0;z-index:-1;background:#06090f42}
+.cs-desk .cs-playbook button {overflow-wrap:anywhere}
+@media(max-width:580px){
+ .cs-entry>div {min-width:130px!important}
+ .cs-prep .cs-stage li {padding-inline:0}
+ .cs-maps .cs-venue-stats>span {display:grid;gap:1px}
+ .cs-desk .cs-scene>div {line-height:.93}
+ .cs-stage li em {margin-right:3px}
+ .cs-pro-report .cs-report-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;overflow:visible}
+ .cs-pro-report .cs-report-tabs button {min-width:0;padding-inline:2px;font-size:13px}
+}
+
+.cs-jump {display:none;color:#e5f0ff;background:#121c29;border:1px solid var(--cs-line);font-weight:800;cursor:pointer}
+.cs-history-image {display:block;position:relative;width:110px;height:62px;isolation:isolate;overflow:hidden}
+.cs-entry>div:first-of-type>div:first-child span {color:white!important}
+.cs-archive .cs-entry>div>div {white-space:normal!important;overflow-wrap:anywhere}
+.cs-archive .cs-entry>div>div:not(:first-child) {color:#c4ccda!important}
+.cs-archive .cs-entry>div {min-width:100px!important}
+.cs-pro-report .cs-star:not(:disabled) b::after {content:" ↗";font-size:.6em;color:var(--cs-amber)}
+.cs-pro-report .cs-report-round-ribbon button span {color:#cbd5e1}
+.cs-outcome.cs-report-header small {color:#d6deef}
+@media(max-width:820px){
+ .cs-jump {display:block;min-height:44px;padding:0 12px}
+ .cs-phase-note {display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+ .cs-board {scroll-margin-top:12px}
+ .cs-history-image {width:60px;height:48px}
+ .cs-prep .cs-stage b {font-size:18px}
+}
+@media(max-width:580px){
+ .cs-pro-report .cs-report-tabs[data-mobile=true] {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .cs-pro-report .cs-report-tabs[data-mobile=true] button {min-width:0;min-height:44px;padding-inline:1px}
+ .cs-history-image {display:none}
+ .cs-desk .cs-playbook button {display:grid;grid-template-columns:1fr auto;align-items:start}
+ .cs-playbook button>small {padding-top:2px}
+ .cs-desk .cs-playbook button>span small {display:block;font-size:11px}
+ .cs-entry {padding-inline:8px!important;gap:7px!important}
+}
+
+/* 轉播焦點：我方與對手同列，狀態直接列在對陣下方。 */
+.cs-hub-v2 .cs-race {padding-block:36px;gap:20px;background:linear-gradient(90deg,#0a0b0ff7,#0a0b0f91 60%,#13233bb5),var(--arena-light) center 40%/cover;border-left:4px solid var(--cs-amber)}
+.cs-hub-v2 .cs-race>div {min-width:0;overflow-wrap:anywhere}
+.cs-hub-v2 .cs-race strong {font-size:clamp(19px,2.1vw,30px)}
+.cs-hub-v2 .cs-billboard {flex:1;gap:9px;text-align:right;padding-left:18px;border-left:1px solid var(--cs-line)}
+.cs-billboard small,.cs-billboard i {font-weight:1000;color:var(--cs-amber);letter-spacing:.1em}
+.cs-billboard i {padding-inline:5px}
+.cs-hub-v2 [data-testid=cs-hub-today] {border-left:none!important;padding:0!important}
+.cs-hub-v2 [data-testid=cs-hub-today] button {min-height:48px;cursor:pointer}
+.cs-command .cs-board .cs-plan-label {color:white;letter-spacing:.02em;font-weight:800;font-size:14px;padding:7px 0;border-top:1px solid var(--cs-line)}
+.cs-outcomes {margin:16px 0 4px}
+.cs-outcomes>b {color:white;font-size:14px}
+.cs-outcomes>span {font-size:12px;margin-left:12px;color:#b9c6dd}
+.cs-pro-report .cs-outcomes .cs-report-round-ribbon {display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:4px;padding:8px 0;overflow:visible}
+.cs-pro-report .cs-outcomes .cs-report-round-ribbon button {width:100%;min-width:0;min-height:50px;padding:3px 0;display:grid;gap:2px;place-items:center;position:relative}
+.cs-outcomes .cs-report-round-ribbon button b,.cs-outcomes .cs-report-round-ribbon button span {font-size:12px;white-space:nowrap;line-height:1.3}
+.cs-outcomes .cs-report-round-ribbon button[aria-pressed=true] {outline:2px solid white;outline-offset:-2px}
+@media(max-width:740px){
+ .cs-hub-v2 .cs-race {display:grid;grid-template-columns:auto 1fr;gap:16px;padding:16px}
+ .cs-hub-v2 .cs-billboard {grid-column:1/-1;gap:4px;border-left:0;border-top:1px solid var(--cs-line);padding:12px 0 0;text-align:left}
+ .cs-command .cs-adjust summary {line-height:1.6}
+}
+
+/* 純 CSS 場館剪影。色調和天際線依地圖切換。 */
+.cs-art[data-venue="mirage"] { --horizon:#ca894a }
+.cs-art[data-venue="dust2"] { --horizon:#927869 }
+.cs-art[data-venue="inferno"] { --horizon:#a94839 }
+.cs-art::before,.cs-art::after {content:"";position:absolute;inset:12% 0 0;background:#161925a6;clip-path:polygon(0 26%,17% 26%,17% 43%,38% 43%,38% 34%,58% 34%,58% 64%,75% 64%,75% 48%,100% 48%,100% 100%,0 100%)}
+.cs-art[data-venue="mirage"]::before {clip-path:polygon(0 42%,24% 42%,24% 14%,29% 3%,34% 14%,34% 46%,53% 46%,53% 36%,65% 36%,65% 60%,100% 60%,100% 100%,0 100%)}
+.cs-art[data-venue="inferno"]::before {clip-path:polygon(0 46%,18% 28%,36% 46%,46% 46%,46% 17%,52% 0,58% 17%,58% 48%,78% 32%,100% 46%,100% 100%,0 100%)}
+.cs-art[data-original="yes"] {--horizon:#216283;background:repeating-linear-gradient(132deg,#73d2ff19 0 1px,transparent 1px 14px),linear-gradient(132deg,var(--horizon),#151e2d)}
+.cs-art[data-original="yes"][data-venue="dust2"] {--horizon:#8d6128}
+.cs-art[data-original="yes"][data-venue="inferno"] {--horizon:#853e2a}
+.cs-art::after { inset:35% 0 0;transform:scaleX(-1);background:#0b101cc9 }
