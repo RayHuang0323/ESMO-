@@ -3,7 +3,7 @@ import {GC} from '../../ui/theme.js';
 import {useIsMobile} from '../../ui/useViewport.js';
 import './fpsTacticalRadar.css';
 
-const RadarTerrain=memo(function RadarTerrain({map}){
+export const RadarTerrain=memo(function RadarTerrain({map}){
  const routes=useMemo(()=>map.radarPolylines||[],[map]);
  return <g aria-hidden="true">
   <rect x="1" y="1" width="98" height="98" rx="2" fill={GC.bg}/>

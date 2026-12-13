@@ -1,3 +1,4 @@
+import { Stage } from "./CsField.jsx";
 import React, { useState } from "react";
 import { useProfileStore } from "../../platform/profileStore.js";
 import { GC, FONT } from "../../ui/theme.js";
@@ -22,6 +23,9 @@ export default function CsSeasonRecapScreen({ onBack }) {
   const view = useProfileStore.getState().competitionView("cs");
   const canRoll = view.canRoll ?? { ok: false, reason: null, nextSeason: null };
 
+  const rank = view.careerFinal?.playerRank;
+  const teamId = view.honorsView?.myTeamId;
+  const finish = view.csMajor?.final?.rows?.find(row => teamId && row.teamId === teamId);
   const roll = () => {
     setError(null);
     const r = useProfileStore.getState().rollToNextCsSeason();
@@ -31,13 +35,13 @@ export default function CsSeasonRecapScreen({ onBack }) {
   };
 
   return (
-    <div style={{ height: "100%", overflow: "auto", background: GC.bg, fontFamily: FONT, padding: "12px 12px 30px" }}>
-      <div style={{ maxWidth: 560, margin: "0 auto" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-          <button onClick={onBack} style={{ background: "rgba(255,255,255,0.08)", border: `1px solid ${GC.line}`, borderRadius: 8, padding: "5px 10px", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>←</button>
-          <h2 style={{ color: "white", fontSize: 17, fontWeight: 900, margin: 0 }}>CS 賽季成績單</h2>
+    <div className="cs-desk" style={{ height: "100%", overflow: "auto", background: GC.bg, fontFamily: FONT, padding: "12px 12px 30px" }}>
+      <div className="cs-sheet">
+        <Stage step="S" title="賽季回顧" />
+        <div className="cs-title">
+          <button aria-label="返回" onClick={onBack}>←</button>
+          <h2>CS 賽季成績單</h2>
         </div>
-
         {!view.final ? (
           //  ⚠ 沒封存就沒有成績單。誠實說明原因，不畫一個空殼。
           <div data-testid="cs-recap-unavailable" style={{ ...recapStyles.quiet, marginTop: 14 }}>
@@ -45,6 +49,11 @@ export default function CsSeasonRecapScreen({ onBack }) {
           </div>
         ) : (
           <>
+            {rank > 0 && <div className="cs-season-finish" data-entrance="">
+              <span>S{view.season}　聯賽 <b>#{rank}</b></span>
+              {finish && <span>Major <b>{finish.rank === 1 ? "冠軍" : "#" + finish.rank}</b></span>}
+              {view.careerFinal.rows?.length>0 && <span>參賽隊伍 <b>{view.careerFinal.rows.length}</b></span>}
+            </div>}
             <CsSeasonRecap />
             <section data-testid="cs-recap-next-season" style={{ ...recapStyles.section, ...recapStyles.nextSeasonSection }}>
               {canRoll.ok ? (

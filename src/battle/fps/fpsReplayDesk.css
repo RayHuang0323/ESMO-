@@ -1,0 +1,60 @@
+.cs-film {
+  margin-block: 6px;
+  background: var(--film-panel);
+  border-inline-start: 3px solid var(--film-gold);
+  padding: 8px;
+  color: var(--film-ink);
+  font-size: 13px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.cs-film-row, .cs-film-strip, .cs-film-map {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.cs-film :is(button,select) {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--film-tile);
+  border: 1px solid var(--film-edge);
+  color: inherit;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.cs-film :is(button,select):is(:hover,:focus-visible), .cs-film [aria-expanded=true], .cs-film [aria-pressed=true] {
+  border-color: var(--film-gold);
+}
+.cs-film button[aria-current="time"] { box-shadow: inset 3px 0 var(--film-gold); }
+.cs-film button[aria-current="time"]::before { content: "▶ "; color: var(--film-gold); }
+.cs-film select { flex: 1; text-overflow: ellipsis; }
+.cs-film b { color: var(--film-gold); }
+.cs-film strong { display: block; font-size: 22px; }
+.cs-film select.cs-film-round { flex: 0 0 82px; padding-inline: 5px; color: var(--film-gold); }
+.cs-film-call { margin-block: 10px 4px; }
+.cs-film-stats { display: flex; gap: 14px; flex-wrap: wrap; margin-block: 4px 12px; }
+.cs-film-action { display: flex; gap: 4px; }
+.cs-film-action button:first-child { flex: 1; overflow-wrap: anywhere; }
+.cs-film-action small { display: block; }
+.cs-film-action button+button { flex: none; }
+@media(max-width: 480px) {
+  .cs-film > .cs-film-row { flex-wrap: wrap; }
+  .cs-film > .cs-film-row > button { flex: auto; }
+  .cs-film > .cs-film-row > select:not(.cs-film-round) { flex: 1 1 126px; }
+}
+.cs-film-strip { overflow-x: auto; padding-block: 8px 4px; }
+.cs-film-strip button { flex: none; }
+.cs-film-map { flex-wrap: wrap; margin-top: 8px; gap: 16px; }
+.cs-film-map svg { width: min(100%, 280px); }
+.cs-film-map > div { min-width: 0; flex: 1 1 195px; }
+.cs-film-map select { width: 100%; }
+.cs-film-map .cs-film-moments { display: grid; gap: 5px; align-self: flex-start; max-height: 300px; overflow-y: auto; grid-template-columns: minmax(0,1fr); }
+.cs-film-moments strong { font-size: 14px; }
+.cs-film-moments button { text-align: start; }
+.cs-film-map [aria-pressed=true] { color: var(--film-gold); }
+.cs-film-map .cs-film-row { margin-bottom: 6px; }

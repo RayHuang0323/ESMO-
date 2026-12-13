@@ -9,3 +9,10 @@
 .cs-training-review button:disabled { opacity:.5; cursor:default; }
 .cs-training-review button:focus-visible { outline:2px solid var(--coach-text); outline-offset:3px; }
 .cs-training-review summary { min-height:40px; font-size:12px; cursor:pointer; }
+
+.cs-training-review .cs-growth {display:flex;gap:14px;align-items:center;border-left:4px solid var(--coach-accent);padding:12px;background:var(--coach-bg)}
+.cs-growth svg {flex-shrink:0}
+.cs-growth h2 {margin:4px 0 0;font-weight:950;overflow-wrap:anywhere}
+.cs-training-review .cs-training-review-gains span {border-radius:0;border-bottom:2px solid var(--coach-gain)}
+.cs-training-review [data-testid=cs-training-saved-growth] {border-top:1px solid var(--coach-line);padding-top:12px}
+.cs-growth>div:first-child>div {display:none}

@@ -15,14 +15,17 @@ export async function downloadCsReplay(replay) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export async function loadCsReplayFile(file) {
+export async function loadCsReplayFile(file, { signal } = {}) {
+  signal?.throwIfAborted();
   if (!file || file.size > 64 * 1024 * 1024) throw new Error("重播檔過大，請選擇小於 64 MB 的 JSON 或壓縮重播檔。");
   let stream = file.stream();
-  if (file.name.endsWith(".gz")) {
+  if (file.name.toLowerCase().endsWith(".gz")) {
     if (typeof DecompressionStream !== "function") throw new Error("此瀏覽器無法讀取壓縮重播，請改用 JSON 檔。");
     stream = stream.pipeThrough(new DecompressionStream("gzip"));
   }
   const reader = stream.getReader(), decoder = new TextDecoder(), chunks = [];
+  const cancel = () => { reader.cancel().catch(() => {}); };
+  signal?.addEventListener("abort", cancel, { once: true });
   let bytes = 0;
   try {
     while (true) {
@@ -36,6 +39,10 @@ export async function loadCsReplayFile(file) {
   } catch (error) {
     if (error.message.includes("過大")) throw error;
     throw new Error("無法讀取重播檔，請確認檔案完整。");
-  } finally { reader.releaseLock(); }
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+    reader.releaseLock();
+  }
+  signal?.throwIfAborted();
   return readCsReplay(chunks.join(""));
 }

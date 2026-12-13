@@ -1,3 +1,4 @@
+import "./csPremium.css";
 import React, { useState } from "react";
 import { useProfileStore } from "../../platform/profileStore.js";
 import { GC, FONT, MONO } from "../../ui/theme.js";
@@ -104,13 +105,14 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
   };
 
   const errLine = err
-    ? <div data-testid="cs-hub-error" style={{ color: "#f87171", fontSize: 10.5, marginTop: 8 }}>{err}</div>
+    ? <div role="alert" data-testid="cs-hub-error" style={{ color: "#fca5a5", fontSize: 14, marginTop: 8 }}>{err}</div>
     : null;
 
   //  UI-4B：外框改用 Competition 區域共用的 `CompetitionFrame`，與 MOBA 分頁同一套。
   //  ⚠ `recapCssText` 仍要注入：Major 對戰表（`CsRecapBracket`）與其餘 recap 樣式
   //    仍靠它，那是 CS 的特色區塊，本輪不動。
   const frame = (children) => (
+    <div className="cs-hub-v2">
     <CompetitionFrame
       accent={ACC}
       eyebrow="CS COMPETITION"
@@ -124,6 +126,7 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
       <style>{recapCssText}</style>
       {children}
     </CompetitionFrame>
+    </div>
   );
 
   //  ── 未開季：這一頁就是開季的地方 ────────────────────────────────────────
@@ -159,12 +162,36 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
   const nextFixture = view.next ?? null;
   const nameOf = (id) => view.participants?.find?.((p) => p.id === id)?.name ?? id;
 
+  const next = view.today ?? nextFixture;
+  const opponentId=next?.sideA===myTeamId ? next.sideB : next?.sideB===myTeamId ? next.sideA : null;
+  const cutoff=rows.find(r=>r.rank===topN);
+  const majorStatus=!path.inMajor ? "未取得參賽資格"
+    : major.championTeamId===myTeamId && myTeamId!=null ? "年度 Major 冠軍"
+    : path.next ? `下一場 · ${path.next.nameA} vs ${path.next.nameB}`
+    : path.eliminated ? "已遭淘汰" : "已完賽";
   return frame(
     <div data-testid="cs-competition-hub" data-season={view.season} data-phase={view.csStage?.phase ?? ""}>
       {/*  UI-4B：賽季標頭（S{n} · 第 x / y 天）已經搬到共用的 `CompetitionFrame`
            頁首，與 MOBA 分頁看到的是同一個東西。這裡不再自己排一組。 */}
 
       {/*  phase → 第幾格的對照留在本檔（`STEP_INDEX`）：那是 CS 的賽制知識。 */}
+      <div className="cs-race">
+        <div><small>S{view.season}　聯賽排名</small><b>{me ? "#"+me.rank : "—"}</b></div>
+        <div><small>{view.csStage?.label}</small>
+          <strong>{major.exists ? majorStatus :
+            me && topN>0 ? (inLine ? "目前在晉級線內" : "挑戰前 "+topN+" 名") : "聯賽進度"}</strong>
+          {me && <span>{me.wins} 勝　{me.losses} 敗　·　{me.points} 分</span>}
+        </div>
+        {major.exists ? <div className="cs-billboard">
+          <small>年度 Major</small>
+          <strong>{major.championTeamId ? nameOf(major.championTeamId)+" 奪冠" : "淘汰賽"}</strong>
+        </div> : opponentId && !view.final ? <div className="cs-billboard">
+          <small>{view.today?"今日對陣":`下一場 · 第 ${view.nextDay ?? "—"} 天`}</small>
+          <strong>{nameOf(myTeamId)} <i>VS</i> {nameOf(opponentId)}</strong>
+          {cutoff && <span>晉級線　第 {topN} 名 · {cutoff.points} 分</span>}
+        </div> : null}
+        {view.seasonDays>0 && view.seasonDay!=null && <progress aria-label="賽季天數" value={view.seasonDay} max={view.seasonDays}/>}
+      </div>
       <StageBar
         steps={STAGE_STEPS}
         activeIndex={STEP_INDEX[view.csStage?.phase] ?? 0}
@@ -225,7 +252,14 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
       <section data-testid="cs-hub-league" style={{ ...recapStyles.section, marginTop: 22, paddingLeft: 12, borderLeft: `2px solid ${ACC}` }}>
         <div style={recapStyles.sectionTitle}>CS 官方聯賽</div>
 
-        <div data-testid="cs-hub-my-rank" data-rank={me?.rank ?? ""} data-qualified={inLine ? "true" : "false"} style={recapStyles.row}>
+        {me && topN > 0 && rows.length >= topN && <div>
+          <div className="cs-line" aria-label="聯賽排名與晉級線">{rows.map(row=>
+            <span key={row.teamId} title={nameOf(row.teamId)} className={[(row.rank<=topN?"inside":""),row===me?"mine":""].join(" ")}>{row.rank}</span>)}</div>
+          <div style={{fontSize:13,color:ACC}}>前 {topN} 名晉級 Major　·　{inLine ? "線內" : "線外"}
+            {rows.some(r=>r.rank===topN) && <>　目前第 {topN} 名 {rows.find(r=>r.rank===topN).points} 分</>}
+          </div>
+        </div>}
+        <div data-testid="cs-hub-my-rank"  data-rank={me?.rank ?? ""} data-qualified={inLine ? "true" : "false"} style={recapStyles.row}>
           <span style={recapStyles.label}>我的排名</span>
           <span style={{ ...recapStyles.value, ...recapStyles.monoValue, ...(inLine ? { color: ACC } : {}) }}>
             第 {me?.rank ?? "—"} 名 / {rows.length} 隊{inLine ? " · 晉級線內" : ""}
@@ -284,9 +318,7 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
                 data-in-major={path.inMajor ? "true" : "false"}
                 data-eliminated={path.eliminated ? "true" : "false"}
                 style={recapStyles.value}>
-                {!path.inMajor ? "未取得參賽資格"
-                  : path.next ? `下一場 · ${path.next.nameA} vs ${path.next.nameB}`
-                    : path.eliminated ? "已遭淘汰" : "已完賽"}
+                {majorStatus}
               </span>
             </div>
           </section>

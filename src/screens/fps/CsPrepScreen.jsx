@@ -1,3 +1,4 @@
+import { Stage, VenueArt, cue } from "./CsField.jsx";
 // ============================================================================
 //  screens/fps/CsPrepScreen.jsx — CS 賽前準備（Sprint23 → 集中驗收修正包）
 //
@@ -18,6 +19,7 @@
 //  流程沿用既有 validateSquad / MatchEntryRequest / MatchmakingTicket / MatchRoom。
 // ============================================================================
 import React, { useEffect, useState } from "react";
+import CsReplayEntry from "./CsReplayEntry.jsx";
 import { useProfileStore } from "../../platform/profileStore.js";
 import { CS_SEATS } from "../../platform/contracts/matchSquad.js";
 import MatchPrepFrame, { SquadSeatRow } from "../common/MatchPrepFrame.jsx";
@@ -168,17 +170,21 @@ export default function CsPrepScreen({ onNext, onBack, onReturnToHub = null, onR
 
   if (tab === "history") {
     return (
-      <div style={{ height: "100%", overflow: "auto", background: GC.bg, padding: "12px 12px 30px", boxSizing: "border-box" }}>
-        <div style={{ maxWidth: 460, margin: "0 auto" }}>
+      <div className="cs-desk cs-archive" style={{height:"100%",overflow:"auto"}}>
+        <div className="cs-sheet">
+          <Stage step="H" title="戰隊歷史" />
           <CsTabs tab={tab} setTab={setTab} onBack={onBack} />
           {csHistory.length === 0 ? (
-            <div style={{ textAlign: "center", color: GC.gray, fontSize: 12, padding: "40px 0" }}>尚無 CS 對戰紀錄<br /><span style={{ fontSize: 10 }}>完成比賽後會顯示在這裡</span></div>
+            <div style={{ textAlign: "center", color: GC.gray, fontSize: 12, padding: "40px 0" }}>尚無 CS 對戰紀錄<br /><span style={{ fontSize: 10 }}>一般對戰或正式賽結束後，可在此開啟戰報。快速練習不列入紀錄。</span></div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {csHistory.map((h) => {
                 const win = h.winner === "us";
                 return (
-                  <div key={h.matchId} style={{ display: "flex", alignItems: "center", gap: 10, background: GC.card, borderRadius: 11, padding: "11px 13px", borderLeft: `3px solid ${win ? GC.green : GC.red}`, minWidth: 0 }}>
+                  <div key={h.matchId} className="cs-entry" data-entrance="" style={{ display: "flex", alignItems: "center", gap: 10, background: GC.card, borderRadius: 11, padding: "11px 13px", borderLeft: `3px solid ${win ? GC.green : GC.red}`, minWidth: 0 }}>
+                    {CS_MAPS.some(m=>m.key===h.mapId) && <span className="cs-history-image">
+                      <VenueArt mapKey={h.mapId} original={!!h.mapIdentity || ["major.v3","major.v4","major.v5"].includes(h.sceneVersion)}/>
+                    </span>}
                     <span style={{ color: win ? GC.green : GC.red, fontSize: 14, fontWeight: 900 }}>{win ? "勝" : "負"}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ color: "white", fontSize: 12, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.mapName ?? h.mapId} <span style={{ color: GC.gray, fontWeight: 600, fontFamily: "monospace" }}>{h.ourScore}:{h.enemyScore}</span></div>
@@ -186,7 +192,7 @@ export default function CsPrepScreen({ onNext, onBack, onReturnToHub = null, onR
                       {/* BP-9 P0-B：最近 5 場以外只留摘要（比分、地圖、結果、主要選手數據）。 */}
                       {h.archived === ARCHIVED_SUMMARY && <div data-testid="cs-history-archived" style={{ color: "#93a4c3", fontSize: 8 }}>{ARCHIVED_SUMMARY_TEXT}</div>}
                     </div>
-                    <span style={{ color: GC.gold, fontSize: 10, whiteSpace: "nowrap" }}>+${Math.round((h.rewards?.money ?? 0) / 10000)}萬</span>
+                    <span style={{ color: GC.gold, fontSize: 10, whiteSpace: "nowrap" }}>{Number.isFinite(h.rewards?.money) ? `$${(h.rewards.money/10000).toFixed(1)}萬` : "—"}</span>
                     {onReport && <button data-testid="cs-history-open-report" data-match-id={h.matchId} onClick={()=>onReport(h)} style={{minHeight:44,flexShrink:0,border:`1px solid ${GC.line}`,borderRadius:8,background:GC.card2,color:GC.gold,padding:'6px 10px',cursor:'pointer'}}>戰報</button>}
                   </div>
                 );
@@ -199,14 +205,15 @@ export default function CsPrepScreen({ onNext, onBack, onReturnToHub = null, onR
   }
 
   return (
-    <div style={{ position: "relative", height: "100%", overflow: "hidden" }}>
+    <div className="cs-prep" style={{ position: "relative", height: "100%", overflow: "hidden" }}>
       <MatchPrepFrame
-        mode="cs" title="CS 賽前準備" subtitle="攻防戰術模擬 · 訓練賽"
-        icon="🎯" accent={ACC}
+        mode="cs" title="CS 賽前準備" subtitle="五人陣容 · 地圖偏好"
+        icon={<b style={{color:ACC,fontStyle:"italic"}}>CS</b>} accent={ACC}
         onBack={onBack} onEnterBattle={onNext}
         onAutoFill={() => autoFillLineup("cs")}
         aboveSeats={(
           <>
+            <Stage step="01" title="出戰" />
             {/*  BP-1：從賽事中心來排先發的玩家，要看得到怎麼回去。這一頁的主按鈕是一般對戰，不是今天的賽程。 */}
             {onReturnToHub && (
               <div data-testid="cs-prep-from-hub" style={{ marginBottom: 12, padding: "9px 10px", borderRadius: 10, background: `${ACC}14`, border: `1px solid ${ACC}55` }}>
@@ -220,8 +227,9 @@ export default function CsPrepScreen({ onNext, onBack, onReturnToHub = null, onR
             )}
             <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
               {[{ k: "prep", l: "⚙️ 出戰" }, { k: "history", l: "📜 歷史" }].map((t) => (
-                <button key={t.k} onClick={() => setTab(t.k)} style={{ flex: 1, padding: "8px", borderRadius: 9, border: "none", cursor: "pointer", background: tab === t.k ? ACC : GC.card, color: tab === t.k ? "#fff" : GC.gray, fontSize: 11, fontWeight: 700 }}>{t.l}</button>
+                <button className="cs-prep-tab" aria-pressed={tab===t.k} key={t.k} onClick={() => {cue();setTab(t.k);}} style={{ flex: 1, padding: "8px", borderRadius: 9, border: "none", cursor: "pointer", background: tab === t.k ? ACC : GC.card, color: tab === t.k ? "#fff" : GC.gray, fontSize: 11, fontWeight: 700 }}>{t.l}</button>
               ))}
+              <CsReplayEntry />
             </div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8, flexWrap: "wrap", gap: 6, minWidth: 0 }}>
               <span style={{ color: GC.gray, fontSize: 11, fontWeight: 700 }}>出戰陣容（5 人）</span>
@@ -235,25 +243,25 @@ export default function CsPrepScreen({ onNext, onBack, onReturnToHub = null, onR
               </div>
             ) : (
               <div data-testid="cs-map-preferences" style={{ marginBottom: 10, padding: 10, borderRadius: 11, background: "rgba(255,255,255,0.035)", border: `1px solid ${GC.line}` }}>
-                <div style={{ color: "#e5e7eb", fontSize: 10, fontWeight: 900, marginBottom: 6 }}>一般對戰 · 願意玩的地圖池</div>
-                <div style={{ color: GC.gray, fontSize: 8.5, marginBottom: 7 }}>配對只會從雙方都接受的地圖中決定（至少勾選一張）</div>
+                <div style={{ color: "#e5e7eb", fontSize: 10, fontWeight: 900, marginBottom: 6 }}>一般對戰 · 經典地圖池</div>
+                <div style={{ color: GC.gray, fontSize: 8.5, marginBottom: 7 }}>配對從雙方交集決定 · 已選 {acceptedPool.length} 張（至少一張）</div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6, marginBottom: 10 }}>
                   {CS_MAPS.map((map) => {
                     const active = acceptedPool.includes(map.key);
                     return (
-                      <button key={`pool-${map.key}`} type="button" data-testid={`cs-map-pool-${map.key}`} aria-pressed={active} onClick={() => toggleAcceptedMap(map.key)}
+                      <button key={`pool-${map.key}`} type="button" data-testid={`cs-map-pool-${map.key}`} aria-pressed={active} disabled={active && acceptedPool.length === 1} onClick={() => {cue(); toggleAcceptedMap(map.key);}}
                         style={{ minWidth: 0, padding: "7px 4px", borderRadius: 8, border: `1px solid ${active ? ACC : GC.line}`, background: active ? `${ACC}20` : "rgba(255,255,255,0.025)", color: active ? "#fed7aa" : GC.gray, fontSize: 9, fontWeight: 800, cursor: "pointer" }}>
-                        {active ? "✓ " : ""}{map.name}
+                        <VenueArt mapKey={map.key}/>{active ? "✓ " : ""}{map.name}
                       </button>
                     );
                   })}
                 </div>
-                <div style={{ color: "#e5e7eb", fontSize: 10, fontWeight: 900, marginBottom: 6 }}>快速練習 · 直接選圖</div>
+                <div style={{ color: "#e5e7eb", fontSize: 10, fontWeight: 900, marginBottom: 6 }}>快速練習 · 確認時可改用原創場地</div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 6 }}>
                   {CS_MAPS.map((map) => {
                     const active = practiceMapKey === map.key;
                     return (
-                      <button key={`practice-${map.key}`} type="button" data-testid={`cs-practice-map-${map.key}`} aria-pressed={active} onClick={() => setCsPracticeMap(map.key)}
+                      <button key={`practice-${map.key}`} type="button" data-testid={`cs-practice-map-${map.key}`} aria-pressed={active} onClick={() => {cue(); setCsPracticeMap(map.key);}}
                         style={{ minWidth: 0, padding: "7px 4px", borderRadius: 8, border: `1px solid ${active ? GC.green : GC.line}`, background: active ? "rgba(52,211,153,0.12)" : "rgba(255,255,255,0.025)", color: active ? "#a7f3d0" : GC.gray, fontSize: 9, fontWeight: 800, cursor: "pointer" }}>
                         {active ? "● " : "○ "}{map.name}
                       </button>
@@ -267,7 +275,7 @@ export default function CsPrepScreen({ onNext, onBack, onReturnToHub = null, onR
         seats={seats}
         belowSeats={(
           <div style={{ color: GC.gray, fontSize: 9, marginTop: 4, marginBottom: 8, lineHeight: 1.7 }}>
-            數字為該選手 CS 戰力 · 定位由路線對應（無英雄、無技能）· 🔁 指派先發（持久化）
+            右側數字為 CS 戰力。點選 🔁 更換先發，陣容會自動儲存。
           </div>
         )}
       />
@@ -280,18 +288,15 @@ export default function CsPrepScreen({ onNext, onBack, onReturnToHub = null, onR
 function CsTabs({ tab, setTab, onBack }) {
   return (
     <>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, minWidth: 0 }}>
-        <button onClick={onBack} style={{ background: "rgba(255,255,255,0.08)", border: `1px solid ${GC.line}`, borderRadius: 8, padding: "5px 10px", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer", flexShrink: 0 }}>←</button>
-        <div style={{ width: 44, height: 44, borderRadius: 12, background: `${ACC}22`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, border: `1px solid ${ACC}`, flexShrink: 0 }}>🎯</div>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ color: "white", fontSize: 17, fontWeight: 900 }}>CS 賽前準備</div>
-          <div style={{ color: GC.gray, fontSize: 10 }}>攻防戰術模擬 · 訓練賽</div>
-        </div>
+      <div className="cs-title">
+        <button aria-label="返回" onClick={onBack}>←</button>
+        <h2>對戰歷史</h2>
       </div>
       <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
         {[{ k: "prep", l: "⚙️ 出戰" }, { k: "history", l: "📜 歷史" }].map((t) => (
-          <button key={t.k} onClick={() => setTab(t.k)} style={{ flex: 1, padding: "8px", borderRadius: 9, border: "none", cursor: "pointer", background: tab === t.k ? ACC : GC.card, color: tab === t.k ? "#fff" : GC.gray, fontSize: 11, fontWeight: 700 }}>{t.l}</button>
+          <button className="cs-prep-tab" aria-pressed={tab===t.k} key={t.k} onClick={() => {cue();setTab(t.k);}} style={{ flex: 1, padding: "8px", borderRadius: 9, border: "none", cursor: "pointer", background: tab === t.k ? ACC : GC.card, color: tab === t.k ? "#fff" : GC.gray, fontSize: 11, fontWeight: 700 }}>{t.l}</button>
         ))}
+        <CsReplayEntry />
       </div>
     </>
   );

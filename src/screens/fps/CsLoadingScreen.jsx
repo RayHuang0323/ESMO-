@@ -1,3 +1,5 @@
+import { defaultCsOpponents } from "../../battle/fps/EsportsFPS3D.jsx";
+import { Stage, skipMotion, cue } from "./CsField.jsx";
 // ============================================================================
 //  screens/fps/CsLoadingScreen.jsx — CS 進場 Loading（Sprint23）
 //
@@ -32,10 +34,9 @@ import { preloadFpsCharacterAssets, fpsCharacterAssetState } from "../../battle/
 import { preloadFpsMajorMapImages, fpsMajorMapAssetState } from "../../battle/fps/presentation/fpsMajorMapAssets.js";
 import { csFixtureOpponentSnapshot } from "../../battle/fps/csFixtureOpponent.js";
 import { careerYearOf } from "../../platform/time/worldClock.js";
-import { GC, FONT, MONO } from "../../ui/theme.js";
+import { FONT } from "../../ui/theme.js";
 
-const ACC = "#fb923c";
-const CT_C = "#38bdf8";
+
 const LINES = ["確認出賽名單…", "準備比賽地圖…", "準備戰術部署…"];
 const MIN_PRESENT_MS = 2600;
 const RIG_WAIT_CAP_MS = 45000;
@@ -63,6 +64,8 @@ export default function CsLoadingScreen({ config, onDone }) {
   const [rigState, setRigState] = useState(() => fpsCharacterAssetState());
   const [waitingRig, setWaitingRig] = useState(false);
   const [waitingMap, setWaitingMap] = useState(false);
+  const cut = useRef(false);
+  const [skipped,setSkipped] = useState(skipMotion);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
@@ -82,7 +85,7 @@ export default function CsLoadingScreen({ config, onDone }) {
     };
     const iv = setInterval(() => {
       const elapsed = Date.now() - t0;
-      const p = Math.min(100, Math.round((elapsed / MIN_PRESENT_MS) * 100));
+      const p = cut.current || skipMotion() ? 100 : Math.min(100, Math.round((elapsed / MIN_PRESENT_MS) * 100));
       setPhaseIndex(Math.min(LINES.length - 1, Math.floor(p / (100 / LINES.length))));
       const rig = fpsCharacterAssetState();
       const mapAssets = fpsMajorMapAssetState();
@@ -104,51 +107,42 @@ export default function CsLoadingScreen({ config, onDone }) {
   const line = waitingMap ? "正在載入地圖材質…" : waitingRig ? RIG_WAIT_LINE : LINES[phaseIndex];
 
   return (
-    <div style={{ height: "100%", overflow: "auto", background: "#070a10", fontFamily: FONT, padding: "14px 12px 24px" }}>
-      <div style={{ maxWidth: 460, margin: "0 auto" }}>
-        {/* 對戰資訊列：地圖 + 戰術 */}
-        <div style={{ display: "flex", gap: 8, justifyContent: "center", marginBottom: 12 }}>
-          <span style={{ background: `${ACC}22`, border: `1px solid ${ACC}66`, color: ACC, fontSize: 10, fontWeight: 800, borderRadius: 7, padding: "3px 10px" }}>🗺 {config?.mapName ?? "—"}</span>
-          <span style={{ background: "rgba(255,255,255,0.06)", border: `1px solid ${GC.line}`, color: "#c8cdd6", fontSize: 10, fontWeight: 800, borderRadius: 7, padding: "3px 10px" }}>{config?.tacticEmoji ?? "🎯"} 戰術「{config?.tacticName ?? "未部署"}」</span>
+    <div className="cs-desk cs-matchup" style={{ height: "100%", overflow: "auto", background: "#070a10", fontFamily: FONT, padding: "14px 12px 24px" }}>
+      <div className="cs-sheet">
+        <Stage step="04" title="對陣" />
+        <div className="cs-fixture-title">
+          <b>{config?.mapName ?? "—"}</b>
+          <span>開局部署　{config?.tacticName ?? "未部署"}</span>
         </div>
-
-        {/* 我方 5 人 */}
-        <div style={{ background: GC.card, border: `1px solid ${ACC}44`, borderRadius: 13, padding: "10px 12px", marginBottom: 10 }}>
-          <div style={{ color: ACC, fontSize: 11, fontWeight: 900, marginBottom: 8 }}>{team?.name ?? "德國海豹"} <span style={{ color: GC.gray, fontWeight: 600, fontSize: 9 }}>（T 方進攻）</span></div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {starters.map((p) => {
-              const ks = keyStat(p);
-              const roleView = fpsRolePresentation(p);
-              return (
-                <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                  <PlayerFace player={p} size={28} />
-                  <span style={{ color: "white", fontSize: 11, fontWeight: 700, minWidth: 52 }}>{p.name}</span>
-                  <span style={{ background: `${ACC}22`, color: ACC, fontSize: 8, fontWeight: 700, borderRadius: 4, padding: "1px 6px" }}>最擅長：{roleView.bestLabel}</span>
-                  {roleView.taskLabel && <span style={{ background: "rgba(251,191,36,0.14)", color: GC.gold, fontSize: 8, fontWeight: 700, borderRadius: 4, padding: "1px 6px" }}>本場：{roleView.taskLabel}</span>}
-                  {ks && <span style={{ marginLeft: "auto", color: GC.gray, fontSize: 9 }}>{ks.zh} <b style={{ color: "#e8ebf0", fontFamily: MONO }}>{ks.val}</b></span>}
-                </div>
-              );
-            })}
-            {starters.length < 5 && <div style={{ color: GC.gold, fontSize: 9 }}>出賽名單不足五人，本場使用預設備戰陣容。</div>}
-          </div>
+        <div className="cs-versus">
+          <h2><small>我方陣容</small>{team?.name ?? "德國海豹"}</h2>
+          <span>VS</span>
+          <h2><small>對方陣容</small>{opponent?.name ?? "Compulsary"}</h2>
         </div>
-
-        {/* VS */}
-        <div style={{ textAlign: "center", color: "#5a606e", fontSize: 18, fontWeight: 900, letterSpacing: "0.3em", margin: "2px 0 10px" }}>VS</div>
-
-        {/* 對手 */}
-        <div style={{ background: GC.card, border: `1px solid ${CT_C}44`, borderRadius: 13, padding: "10px 12px", marginBottom: 16 }}>
-          <div style={{ color: CT_C, fontSize: 11, fontWeight: 900, marginBottom: 4 }}>{opponent?.name ?? "Compulsary"} <span style={{ color: GC.gray, fontWeight: 600, fontSize: 9 }}>（CT 方防守）</span></div>
-          <div style={{ color: GC.gray, fontSize: 9 }}>{opponent ? opponent.actors.map(p => `${p.fpsRole} ${p.name}`).join(" ／ ") : "預設五人陣容"}</div>
+        <div className="cs-duel">
+          {[starters,opponent?.actors ?? defaultCsOpponents].map((squad,side)=>
+            <section key={side} aria-label={side?"對方出賽選手":"我方出賽選手"}>
+              {squad.map((p,i)=>{
+                const stat = !side && p.stats ? keyStat(p) : null;
+                const role = !side && fpsRolePresentation(p);
+                return <div data-entrance="" key={p.id ?? i}>
+                  <em>0{i+1}</em>
+                  <PlayerFace player={p} size={50}/>
+                  <div><b>{p.name}</b><span>{side ? p.fpsRole : "最擅長："+role.bestLabel}
+                    {role?.taskLabel && <>　本場：{role.taskLabel}</>}</span></div>
+                  {stat && <small>{stat.zh} <strong>{stat.val}</strong></small>}
+                </div>;
+              })}
+              {!side && starters.length < 5 && <small>出賽名單不足五人，本場使用預設備戰陣容。</small>}
+            </section>)}
         </div>
-
+        <div className="cs-arrival">
         {/* C6C：不顯示不具 authority 的百分比；只提示目前正在準備哪個進場階段。 */}
-        <div data-testid="cs-loading-state" data-rig-state={rigState} data-waiting-rig={waitingRig ? "1" : "0"} role="status" aria-live="polite" aria-busy="true" style={{ display: "flex", alignItems: "center", gap: 8, color: GC.gray, fontSize: 9, lineHeight: 1.4 }}>
-          <span aria-hidden="true" style={{ width: 7, height: 7, flexShrink: 0, borderRadius: "50%", background: ACC, boxShadow: `0 0 0 4px ${ACC}22`, animation: "csLoadingPulse 1.2s ease-in-out infinite" }} />
-          <span style={{ color: "#e8ebf0", fontWeight: 800 }}>正在準備比賽…</span>
-          <span>{line}</span>
+        <div data-testid="cs-loading-state" data-rig-state={rigState} data-waiting-rig={waitingRig ? "1" : "0"} role="status" aria-live="polite" aria-busy="true">
+            <b>正在準備比賽…</b>　{line}
+          </div>
+          {!skipped && !waitingRig && !waitingMap && <button className="cs-cut" onClick={()=>{cut.current=true;setSkipped(true);cue();}}>略過登場 »</button>}
         </div>
-        <style>{"@keyframes csLoadingPulse { 0%,100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }"}</style>
       </div>
     </div>
   );

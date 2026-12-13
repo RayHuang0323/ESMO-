@@ -1,0 +1,72 @@
+.cs-file-open {
+  flex: 1 1 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1px solid currentColor;
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 4px;
+}
+.cs-file-open svg { color: var(--cs-amber); flex-shrink: 0; }
+.cs-file-view {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overscroll-behavior: contain;
+  scroll-padding-top: calc(56px + env(safe-area-inset-top));
+}
+.cs-file-view::backdrop { background: var(--cs-local-panel); }
+.cs-file-view > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 100;
+  padding: calc(5px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 5px max(12px,env(safe-area-inset-left));
+  background: var(--cs-local-panel);
+}
+.cs-file-view > header button {
+  min-height: 44px;
+  padding: 6px 12px;
+  color: var(--cs-local-accent);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.cs-file-view > header span { margin-left: auto; font-size: 12px; }
+.cs-file-status { margin: 15vh auto; max-width: 40em; padding: 20px; text-align: center; overflow-wrap: anywhere; }
+.cs-file-status[role=alert] { color: var(--cs-local-accent); }
+.cs-file-controls { display: flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.cs-file-controls button { white-space: nowrap; }
+.cs-file-view > header .cs-file-controls button {
+  min-width: 44px;
+  padding-inline: 6px;
+  border-color: transparent;
+  color: inherit;
+}
+.cs-file-view > header .cs-file-controls button:nth-child(2) {
+  color: var(--cs-local-panel);
+  background: var(--cs-local-accent);
+  font-weight: 800;
+}
+.cs-file-view > header button:hover { text-decoration: underline; }
+@media (max-width: 720px) {
+  .cs-file-view > header { gap: 5px; justify-content: space-between; }
+  .cs-file-view > header span { display: none; }
+  .cs-file-view > header button { padding-inline: 6px; }
+}
+@media (max-width: 456px) {
+  .cs-file-controls { gap: 1px; }
+  .cs-file-view > header { padding-inline: max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right)); }
+  .cs-file-view > header:has(.cs-file-controls) strong { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+}

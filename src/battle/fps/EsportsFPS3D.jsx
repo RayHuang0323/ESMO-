@@ -14,6 +14,7 @@ import FpsTeamRadio from "./FpsTeamRadio.jsx";
 import { checkFpsRendererIdentity } from "./fpsIdentity.js";
 import { FPS_ROLE_ZH, fpsTacticalRole } from "./fpsRoster.js";
 import { checkFpsRuntimeVisibility, evaluateFpsCameraRecovery, isFpsBodyScreenReadable, resolveFpsPresentationVisibility, summarizeFpsTeamVisibility } from "./fpsVisibilityDiagnostics.js";
+import { rosterLooks } from "./presentation/fpsIdentity.js";
 import { createFpsCharacterRenderer } from "./presentation/FpsCharacterRenderer.js";
 import { setFpsBoundsFromUpdatedObject } from "./presentation/fpsBoundsSampler.js";
 import { getRiggedCharacterLimit } from "./presentation/fpsCharacterAssets.js";
@@ -34,6 +35,8 @@ import { createCsReplay, readCsReplay } from "./fpsReplay.js";
 import { groupFpsTeams, getFpsFrameMessages, fmtFpsMoney } from "./fpsMatchUi.js";
 import { downloadCsReplay, loadCsReplayFile } from "./fpsReplayFiles.js";
 import FpsSavedFrameHud from "./FpsSavedFrameHud.jsx";
+import { nextSpectatorFocus } from './fpsSpectator.js';
+import FpsReplayDesk from './FpsReplayDesk.jsx';
 import FpsTacticalRadar from './FpsTacticalRadar.jsx';
 import { planFpsBombRoute, fpsAssignTacticalDuties, fpsAttackStage, planFpsUtilityLoadout } from "./fpsBombObjectivePlanning.js";
 import {chooseFpsContextUtility} from './fpsAudibleDefuseUtility.js';
@@ -67,7 +70,7 @@ import { FPS_LEGACY_MAPS } from "./fpsLegacyMapData.js";
 import { FPS_MAJOR_AUTHORED_ROOMS, majorRoomWalls } from "./fpsMajorArchitecture.js";
 import { createFpsMajorSegmentCache } from "./fpsMajorNavigationCache.js";
 import { fitFpsCombatCamera, fpsChaseMinimumRadius, fpsChaseForwardOffset } from "./fpsCameraFraming.js";
-import {resolveFpsFollowCamera,clipFpsFollowCamera} from './fpsFollowCamera.js';
+import {resolveFpsFollowCamera,clipFpsFollowCamera,followRadius} from './fpsFollowCamera.js';
 import { createGunplayPresentation } from "./presentation/fpsGunplayPresentation.js";
 import { createFpsHitPresentation } from "./presentation/fpsHitPresentation.js";
 import { createFpsPovOverlayVisibility } from "./presentation/fpsPovOverlayVisibility.js";
@@ -88,7 +91,18 @@ import { csLoadMark, csLoadSpan, csLoadTime, csSimCacheEvent } from "./csLoadTim
 // hotfix/cs-resume-worker：讓 Web Worker 拿到**同一個** simulateFps（不另建第二套模擬）。
 //   runner 由主執行緒端的 fpsSimClient.js 註冊；Worker 端只讀 simulateFps。
 //   ⚠ 刻意不改下方 IIFE 的 return／export 兩行（多支 gate 以它們為字串 marker 做 transform）。
+// 賽前開啟的檔案已經過 loadCsReplayFile 驗證、解包。只認本模組產生的
+// handle，其他 replayData 仍走原始驗證。關閉面板即釋放，不再複製整場。
+const preparedReplays = new WeakMap();
+export async function prepareCsReplayView(file, signal) {
+  const replay = await loadCsReplayFile(file, { signal });
+  const handle = Object.freeze({});
+  preparedReplays.set(handle, replay);
+  return handle;
+}
+
 const __FPS3D_SIM_PORT = { simulateFps: null, runner: null };
+let readCsPlan, defaultCsOpponents;
 const __FPS3D_MODULE = (function(){
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -110,11 +124,12 @@ const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const mkRng=s=>{let x=s|0;return()=>{x=(x*1664525+1013904223)&0xffffffff;return(x>>>0)/0xffffffff;};};
 // C3 第二輪的全場視角：只改相機目標，不改模擬座標、碰撞或玩家身份。
 const FPS_CAMERA_PRESETS=Object.freeze({
-  high:{label:"高位上帝視角",radius:132,phi:0.39,theta:-0.76,target:[0,2.8,0]},
-  overview:{label:"中高位全場總覽",radius:116,phi:0.60,theta:-0.72,target:[0,2.8,0]},
-  tactical:{label:"側上方戰術總覽",radius:104,phi:0.82,theta:-1.03,target:[-4,2.6,2]},
+  high:{label:"高位上帝視角",radius:128,phi:0.045,theta:0,target:[0,2.8,0]},
+  overview:{label:"中高位全場總覽",radius:185,phi:0.60,theta:-0.72,target:[0,2.8,0]},
+  tactical:{label:"側上方戰術總覽",radius:76,phi:1.04,theta:-1.40,target:[-4,2.6,2]},
 });
 const FPS_CAMERA_PRESET_TRANSITION_MS=900;
+const fullMapRadius=aspect=>FPS_CAMERA_PRESETS.overview.radius / Math.min(1,Math.max(.5,aspect));
 // Debug overlays are opt-in even on the Vite dev server so the owner preview
 // stays player-facing. Append ?fpsDebug=1 when inspecting navigation helpers.
 const FPS_DEBUG_ENABLED=Boolean(import.meta.env?.DEV&&typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("fpsDebug")==="1");
@@ -125,11 +140,11 @@ function setFpsCameraPreset(st,name){
   const from={theta:cam.theta,phi:cam.phi,radius:cam.radius,tgt:cam.tgt.clone()};
   // A preset defines camera style only. The target is supplied by the
   // authoritative combat/presentation hotspot and may already be moving.
-  const target=cam._directorTarget?.clone?.()||cam.dTgt.clone();
-  const to={theta:preset.theta,phi:preset.phi,radius:preset.radius,tgt:target};
+  const target=name==="overview" ? new THREE.Vector3(...preset.target) : cam._directorTarget?.clone?.()||cam.dTgt.clone();
+  const to={theta:preset.theta,phi:preset.phi,radius:name==="overview"?fullMapRadius(st.camera.aspect):preset.radius,tgt:target};
   cam.viewPreset=name;cam.autoFollow=true;cam.overview=true;cam._ovBase=null;cam.chaseYaw=0;cam.chasePitch=0;
   cam.dTheta=to.theta;cam.dPhi=to.phi;cam.manualRadius=null;cam.dRadius=to.radius;cam.dTgt.copy(to.tgt);
-  cam.presetTransition={from,to,elapsedMs:0,durationMs:FPS_CAMERA_PRESET_TRANSITION_MS};
+  cam.presetTransition={from,to,elapsedMs:0,durationMs:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : FPS_CAMERA_PRESET_TRANSITION_MS};
   return true;
 }
 
@@ -140,8 +155,8 @@ function finiteFpsPoint(point){return Boolean(point)&&Number.isFinite(Number(poi
 // It never chooses a winner, damage result, or combat target.
 function resolveFpsCombatHotspot(frame,director){
   const frameTime=Number(frame?.ts??frame?.roundSec??0);
-  if(finiteFpsPoint(director?.position)&&Number(director.expiresAt)>frameTime){
-    return {x:Number(director.position.x),y:Number(director.position.y),kind:director.kind||"director-event",score:Number(director.score)||140,key:`director:${director.kind||"event"}`,source:"fps-match-presentation-director"};
+  if(finiteFpsPoint(director?.position)&&director.at<=frameTime&&Number(director.expiresAt)>frameTime){
+    return {x:Number(director.position.x),y:Number(director.position.y),kind:director.kind||"director-event",score:Number(director.score)||140,eventUntil:director.expiresAt,key:`director:${director.kind}:${director.at}`,source:"fps-match-presentation-director"};
   }
   const alive=(frame?.players||[]).filter(player=>player&&!player.dead&&finiteFpsPoint(player.pos));
   if(!alive.length)return null;
@@ -152,8 +167,10 @@ function resolveFpsCombatHotspot(frame,director){
     position.x/=muzzles.length;position.y/=muzzles.length;
     candidates.push({x:position.x,y:position.y,kind:"combat-fire",score:132,key:`fire:${muzzles.map(event=>event.eventId||event.id||"").sort().join(",")}`,source:"frame.muzzles"});
   }
-  for(const actor of alive){
-    for(const target of alive){
+  for(let i=0;i<alive.length;i++){
+    const actor=alive[i];
+    for(let j=i+1;j<alive.length;j++){
+      const target=alive[j];
       if(actor.side===target.side)continue;
       const distance=dist(actor.pos,target.pos);
       if(distance>46)continue;
@@ -174,19 +191,6 @@ function resolveFpsCombatHotspot(frame,director){
   return candidates[0];
 }
 
-function updateFpsCombatHotspot(cam,candidate,dt,frameTime){
-  if(!candidate)return cam?._directorHotspot||null;
-  const previous=cam._directorHotspot;
-  const sameKey=Boolean(previous&&previous.key===candidate.key);
-  const missingFor=sameKey?0:Math.max(0,Number(frameTime)-Number(previous?.lastSeenAt??frameTime));
-  const stale=Boolean(previous&&!sameKey&&missingFor>1.6);
-  const keepPrevious=Boolean(previous&&!sameKey&&!stale&&Number(candidate.score)<Number(previous.score||0)+16);
-  const chosen=keepPrevious?previous:candidate;
-  const k=previous&&!stale?1-Math.pow(0.0008,Math.max(0,Number(dt)||0)):1;
-  const next={...chosen,x:previous&&!stale?lerp(previous.x,chosen.x,k):chosen.x,y:previous&&!stale?lerp(previous.y,chosen.y,k):chosen.y,lastSeenAt:sameKey?Number(frameTime):previous?.lastSeenAt??Number(frameTime),lastCandidateAt:Number(frameTime)};
-  cam._directorHotspot=next;
-  return next;
-}
 const fmtT=s=>`${Math.floor(s/60).toString().padStart(2,"0")}:${(Math.floor(Math.max(0,s))%60).toString().padStart(2,"0")}`;
 function getFpsP0Contract(){
   if(!import.meta.env?.DEV||typeof window==="undefined")return null;
@@ -1071,6 +1075,31 @@ function normalizeCsTacticalLayout(input,library,fallback){
   const postPlantMode=["hold-angle","crossfire","deny-defuse"].includes(requestedPostPlantMode)?requestedPostPlantMode:"hold-angle";
   return{version:1,openness,postPlantMode,phases};
 }
+// Presentation only. Return detached geometry, never the mutable simulation tables.
+function csPlanView(mapKey, sceneVersion, phase, side, choice, opening) {
+  const map = fpsSceneMap(mapKey, sceneVersion, MAPS, FPS_LEGACY_MAPS);
+  const field = {
+    walls: c5a2SolidObstacles(map).map(({ x, y, w, h }) => ({ x, y, w, h })),
+    sites: { a: { ...map.sites.a }, b: { ...map.sites.b } },
+    layout: map.layoutId,
+  };
+  if (!choice) return field;
+  const library = TACTICS_DB[mapKey].t;
+  const base = library.find(t => t.type === opening.type) ?? library[0];
+  const plan = normalizeCsTacticalLayout({ phases: { [phase]: choice } }, library, base);
+  const projected = projectCsTacticToSide(plan.phases[phase].tactic, { mapKey, side, phase });
+  const tactic = fpsSceneTactic(projected, side, sceneVersion);
+  const memo = new Map();
+  const routes = {};
+  for (const [role, keys] of Object.entries(tactic.routes)) {
+    const points = keys.map(key => map.nodes[key]);
+    if (points.length > 1 && points.every(p => Number.isFinite(p?.x) && Number.isFinite(p?.y))) {
+      routes[role] = buildNavigableRoute(points, c5a2SolidObstacles(map), PLAYER_R, memo).map(({ x, y }) => [x, y]);
+    }
+  }
+  return { ...field, routes, id: tactic.id, type: tactic.type };
+}
+
 function tacticalControlSnapshot(players,side,N){
   const alive=(players||[]).filter(p=>!p.dead&&p.side===side);
   const keys=CS_TACTICAL_CONTROL_KEYS.filter(key=>N?.[key]);
@@ -2476,7 +2505,7 @@ function updateFpsPovWeapon(st,frame,ch,pov,dt){
 /* ═══════════════════════════════════════════════════════════════════════
    FpsScene3D — Three.js 渲染層
    ═══════════════════════════════════════════════════════════════════════ */
-function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRef,onSelectPlayer,onRecenterRef,onCameraPresetRef}){
+function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRef,onSelectPlayer,onRecenterRef,onCameraPresetRef,onPresetChange}){
   const mobile=useIsMobile();
   const [mapPresentationPhase,setMapPresentationPhase]=useState(sceneVersion==="legacy"?"ready":"loading");
   const mountRef=useRef(null);
@@ -2570,7 +2599,14 @@ function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRe
     // ── 互動：拖曳旋轉 / 滾輪縮放 / 觸控 ──
     const el=renderer.domElement;let drag=null,pinch=null;
     const panBy=(dx,dy,s,th,tx,tz)=>{const sinT=Math.sin(th),cosT=Math.cos(th),rx=cosT,rz=-sinT,fx=-sinT,fz=-cosT;cam.dTgt.x=clamp(tx-dx*s*rx-dy*s*fx,-74,74);cam.dTgt.z=clamp(tz-dx*s*rz-dy*s*fz,-74,74);};
-    const cancelPresetTransition=()=>{cam.presetTransition=null;};
+    const cancelPresetTransition=()=>{
+      cam.presetTransition=null;
+      if(cam.viewPreset||liveRef.current?.cameraPreset){
+        cam.viewPreset=null;
+        liveRef.current.cameraPreset=null;
+        onPresetChange(null);
+      }
+    };
     const lockedPov=()=>sceneVersion!=="legacy"&&liveRef.current?.cameraMode==="pov";
     const onDown=e=>{if(lockedPov())return;const p=e.touches?e.touches[0]:e;const wantPan=sceneVersion!=="legacy"?Boolean(e.touches||e.button===0&&!e.shiftKey):(!e.touches)&&(e.button===2||e.shiftKey);
       cancelPresetTransition();
@@ -2579,13 +2615,20 @@ function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRe
       drag=wantPan?{pan:true,x:p.clientX,y:p.clientY,tx:cam.dTgt.x,tz:cam.dTgt.z,th:cam.dTheta,r:cam.dRadius}:{pan:false,x:p.clientX,y:p.clientY,th:cam.dTheta,ph:cam.dPhi,chasing,cy:cam.chaseYaw||0,cp:cam.chasePitch||0};
       el.style.cursor=wantPan?"move":"grabbing";};
     const onMove=e=>{if(!drag||lockedPov())return;const p=e.touches?e.touches[0]:e;
-      if(sceneVersion!=="legacy"&&Math.hypot(p.clientX-drag.x,p.clientY-drag.y)>6){drag.chasing=false;stateRef.current._chase=null;onSelectPlayer?.(null);}
+      if(sceneVersion!=="legacy"&&!drag.moved&&Math.hypot(p.clientX-drag.x,p.clientY-drag.y)>6){
+        drag.moved=true;drag.chasing=false;stateRef.current._chase=null;
+        cancelClick();onSelectPlayer?.(null);
+      }
       if(drag.pan)panBy(p.clientX-drag.x,p.clientY-drag.y,drag.r*0.0018,drag.th,drag.tx,drag.tz);
       else if(drag.chasing){if(stateRef.current.sceneVersion!=="legacy"&&liveRef.current?.cameraMode==="pov")return;cam.chaseYaw=drag.cy-(p.clientX-drag.x)*0.006;cam.chasePitch=clamp(drag.cp-(p.clientY-drag.y)*0.005,-0.55,0.78);} // 觀戰追焦環繞；Major POV由選手aim控制
       else{cam.dTheta=drag.th-(p.clientX-drag.x)*0.0055;cam.dPhi=clamp(drag.ph-(p.clientY-drag.y)*0.0055,0.1,1.5);}};
     const onUp=()=>{drag=null;pinch=null;el.style.cursor="grab";};
     const onWheel=e=>{e.preventDefault();if(lockedPov())return;cancelPresetTransition();const chasing=!!(stateRef.current._chase&&stateRef.current._chase.alive);const pov=chasing&&liveRef.current?.cameraMode==="pov";cam.autoFollow=false;cam.viewPreset=null;
       if(pov){const legacy=stateRef.current.sceneVersion==="legacy";cam.povFov=clamp((cam.povFov||(legacy?42:72))+(e.deltaY>0?3:-3),legacy?36:50,legacy?72:92);camera.fov=cam.povFov;camera.updateProjectionMatrix();return;}
+      if(chasing&&sceneVersion!=="legacy"&&liveRef.current.cameraMode==="follow"){
+        cam.manualRadius=followRadius(followRadius(cam.manualRadius)*(e.deltaY>0?1.1:0.9));
+        return;
+      }
       const min=chasing?fpsChaseMinimumRadius(stateRef.current.sceneVersion):18,max=chasing?55:200;cam.manualRadius=clamp((cam.manualRadius??cam.dRadius)*(e.deltaY>0?1.1:0.9),min,max);cam.dRadius=cam.manualRadius;};
     const onTouchStart=e=>{if(lockedPov())return;cancelPresetTransition();cam.autoFollow=false;cam.viewPreset=null;if(e.touches.length===2){drag=null;const[a,b]=e.touches;pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),r:cam.dRadius,cx:(a.clientX+b.clientX)/2,cy:(a.clientY+b.clientY)/2,tx:cam.dTgt.x,tz:cam.dTgt.z,th:cam.dTheta};}else onDown(e);};
     const onTouchMove=e=>{e.preventDefault();
@@ -2615,8 +2658,19 @@ function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRe
     };
     const onMouseDown=e=>{onDown(e);onClickDown(e);};
     const onMouseUp=e=>{onUp();onClickUp(e);};
-    const onTouchStartAll=e=>{onTouchStart(e);onClickDown(e);};
-    const onTouchEndAll=e=>{onUp();onClickUp(e);};
+    const cancelClick=()=>{downPt=null;clickTarget=null;};
+    const onTouchStartAll=e=>{
+      if(e.touches.length===1)onClickDown(e);
+      else cancelClick();
+      if(e.touches.length<=2)onTouchStart(e);
+      else onUp();
+    };
+    const onTouchEndAll=e=>{
+      onUp();
+      if(e.touches.length)cancelClick();
+      else onClickUp(e);
+    };
+    const onTouchCancel=()=>{onUp();cancelClick();};
     const focusPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),focusPoint=new THREE.Vector3();
     const onDoubleClick=e=>{if(sceneVersion==="legacy"||lockedPov())return;
       const rect=el.getBoundingClientRect();ndc.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(ndc,camera);
@@ -2633,7 +2687,7 @@ function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRe
     el.addEventListener("touchstart",onTouchStartAll,{passive:false});
     el.addEventListener("touchmove",onTouchMove,{passive:false});
     el.addEventListener("touchend",onTouchEndAll);
-    el.addEventListener("touchcancel",onUp);
+    el.addEventListener("touchcancel",onTouchCancel);
     own("listeners",()=>{
       window.removeEventListener("mousemove",onMove);
       window.removeEventListener("mouseup",onMouseUp);
@@ -2644,7 +2698,7 @@ function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRe
       el.removeEventListener("touchstart",onTouchStartAll);
       el.removeEventListener("touchmove",onTouchMove);
       el.removeEventListener("touchend",onTouchEndAll);
-      el.removeEventListener("touchcancel",onUp);
+      el.removeEventListener("touchcancel",onTouchCancel);
     });
 
     if(onRecenterRef)onRecenterRef.current=()=>{cancelPresetTransition();cam.autoFollow=true;cam.overview=true;cam.viewPreset=null;cam._ovBase=null;cam.manualRadius=null;cam._directorHotspot=null;cam._directorTarget=null;cam._directorTelemetry=null;cam.chaseYaw=0;cam.chasePitch=0;cam.povFov=stateRef.current.sceneVersion==="legacy"?42:72;camera.fov=42;camera.updateProjectionMatrix();};
@@ -2669,14 +2723,17 @@ function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRe
       // is the fast path; this frame-bound intent sync keeps a preset reliable
       // across a mount/re-render race without creating a second camera source.
       if(live.cameraMode==="tactical"&&live.cameraPreset&&st._cameraPresetIntent!==live.cameraPreset)setFpsCameraPreset(st,live.cameraPreset);
-      if(live.cameraMode!=="tactical"||!live.cameraPreset)st._cameraPresetIntent=null;
+      if(live.cameraMode!=="tactical"||!live.cameraPreset){
+        st._cameraPresetIntent=null;
+        if(st.cam.viewPreset){st.cam.viewPreset=null;st.cam.presetTransition=null;}
+      }
       // 暫停且鏡頭／遮擋轉場已穩定時沿用最後一張圖；RAF 仍接收
       // 真實拖曳、縮放、seek、選人與 resize，不讓暫停持續吃滿渲染 CPU。
       if(isFpsTacticalNetworkScene(st.sceneVersion)&&!live.playing&&st.presentationReady){
         const c=st.cam,canvas=renderer.domElement;
         const signature=JSON.stringify([live.fIdx,live.seekNonce,live.selected,live.cameraMode,live.cameraPreset,
           live.showLabels,live.showAnalysis,live.showRoutes,canvas.width,canvas.height,
-          c.autoFollow,c.overview,c.viewPreset,c.chaseYaw,c.chasePitch,c.povFov,
+          c.autoFollow,c.overview,c.viewPreset,c.manualRadius,c.chaseYaw,c.chasePitch,c.povFov,
           c.radius,c.theta,c.phi,c.dRadius,c.dTheta,c.dPhi,
           c.tgt.x,c.tgt.y,c.tgt.z,c.dTgt.x,c.dTgt.y,c.dTgt.z,
           camera.position.x,camera.position.y,camera.position.z,
@@ -2688,7 +2745,9 @@ function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRe
       }else{st._pausedViewSignature=null;st._pausedViewSim=null;}
       // 播放時鐘（在渲染迴圈推進，避免每幀觸發 React 重繪）
       const sim=live.sim,total=sim.frames.length;
-      if(live.seekNonce!==st.seekNonce){st.seekNonce=live.seekNonce;st.subT=0;}
+      if(live.seekNonce!==st.seekNonce){st.seekNonce=live.seekNonce;st.subT=0;
+        st.cam._directorHotspot=null;st.cam._directorTarget=null;st.cam._directorTelemetry=null;
+        st.cam._focusFrame=null;st.cam.presetTransition=null;}
       if(st.subT==null)st.subT=0;
       // subT is a frame fraction, so convert wall time using the actual
       // authoritative snapshot duration. C4's 2s snapshots used 0.5 here;
@@ -2935,6 +2994,7 @@ function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRe
     const endPlayers=csLoadSpan("scene:players");
     // ── 選手（10 名，固定池）──
     const riggedLimit=getRiggedCharacterLimit(roster);
+    const identities=rosterLooks(roster);
     st.players=roster.map((p,playerIndex)=>{
       const col=new THREE.Color(p.side==="ct"?0x39a9e6:0xf08a3c);
       const g=new THREE.Group();g.userData.pid=p.id;g.userData.side=p.side;
@@ -2984,7 +3044,7 @@ function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRe
       const aimMat=new THREE.MeshBasicMaterial({color:p.side==="ct"?0x7dd3fc:0xfdba74,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});aimMat.__keep=true;
       const aimLine=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.02,9,6),aimMat);aimLine.rotation.z=Math.PI/2;aimLine.position.set(1.1+4.5,0.95,0.04);aimLine.visible=false;body.add(aimLine);
       g.add(body);
-      const rigged=createFpsCharacterRenderer({parent:g,player:p,enabled:playerIndex<riggedLimit,optimized:sceneVersion!=="legacy",mobile});
+      const rigged=createFpsCharacterRenderer({parent:g,player:{...p,lookIndex:identities.get(p.id)},enabled:playerIndex<riggedLimit,optimized:sceneVersion!=="legacy",mobile});
       // 選中柱
       const beamMat=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.0,blending:THREE.AdditiveBlending,depthWrite:false});beamMat.__keep=true;
       const selBeam=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,7,8),beamMat);selBeam.position.y=3.5;g.add(selBeam);
@@ -3005,7 +3065,7 @@ function FpsScene3D({mapKey,sceneVersion="major.v1",mapLayoutId,roster=[],liveRe
 
       playerGroup.add(g);
       g.traverse(o=>{o.frustumCulled=false;if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(mm=>{mm.fog=false;});}}); // 選手不受霧/視錐裁切影響，避免拉遠/縮放/邊緣時消失
-      return {id:p.id,side:p.side,role:p.role,col,g,body,bodyParts,torso,torsoMat,head,gun,bombBag,ring,ringMat,disc,selBeam,beamMat,hpGroup,hpFill,nameSpr,dead,deadMat,aimLine,aimMat,rigged};
+      return {id:p.id,side:p.side,role:p.role,col,g,body,bodyParts,torso,torsoMat,helm,sleeveMat,head,gun,bombBag,ring,ringMat,disc,selBeam,beamMat,hpGroup,hpFill,nameSpr,dead,deadMat,aimLine,aimMat,rigged};
     });
     st.raycastTargets=st.players.map(p=>p.g);
     const weaponSocketPlayers=new Map(st.players.map(p=>[p.id,p]));
@@ -3261,6 +3321,17 @@ function updateDynamic(st,frame,nf,pf,sub,live,W,dt=0,frameIndex=null,playbackDe
       return;
     }
     P.identityMiss=false;P.g.userData.identityMiss=false;
+    // The fallback mesh is retained across rounds and replay seeks.
+    if (st.sceneVersion !== "legacy" && P.g.userData.uniformSide !== p.side) {
+      P.g.userData.uniformSide = p.side;
+      const ct = p.side === "ct";
+      P.torsoMat.color.setHex(ct ? 0x245683 : 0xa84e26);
+      P.sleeveMat.color.setHex(ct ? 0x518ec0 : 0xe09b5d);
+      P.helm.material.color.setHex(ct ? 0x19344c : 0xc78249);
+      P.helm.scale.set(ct ? 1.12 : 1, ct ? 1 : .83, ct ? 1.12 : 1);
+      P._emBase = P.torsoMat.color.clone();
+      P.torsoMat.emissive.copy(P._emBase);
+    }
     const povSelfHidden=Boolean(live.cameraMode==="pov"&&live.selected===P.id&&!p.dead);
     P.povSelfHidden=povSelfHidden;P.g.visible=!povSelfHidden;
     const pp=pmap[P.id];
@@ -3345,9 +3416,9 @@ function updateDynamic(st,frame,nf,pf,sub,live,W,dt=0,frameIndex=null,playbackDe
       // A ground indicator is useful only for the selected operator. The old
       // all-player rings read as unexplained navigation/range markers on a
       // phone-sized battlefield.
-      P.ring.visible=Boolean(FPS_DEBUG_ENABLED&&sel);P.disc.visible=Boolean(FPS_DEBUG_ENABLED&&sel);
+      P.ring.visible=Boolean(FPS_DEBUG_ENABLED&&sel&&showLabels);P.disc.visible=Boolean(FPS_DEBUG_ENABLED&&sel&&showLabels);
       P.ringMat.color.setHex(0xfde68a);P.ringMat.opacity=FPS_DEBUG_ENABLED&&sel?0.92:0;
-      P.hpGroup.visible=true;P.nameSpr.visible=showLabels;
+      P.hpGroup.visible=showLabels;P.nameSpr.visible=showLabels;
       P.hpGroup.quaternion.copy(st.camera.quaternion); // billboard 面向相機
       const dCam=st.camera.position.distanceTo(P.g.position); // 依與相機距離維持固定螢幕大小
       // 受擊掉血：偵測血量下降 → 白條閃 + 身體泛紅 + 血條彈一下
@@ -3375,7 +3446,7 @@ function updateDynamic(st,frame,nf,pf,sub,live,W,dt=0,frameIndex=null,playbackDe
       // it must not leak into a second ground-marker state.
       P.bombBag.visible=Boolean(p.hasBomb);
       // 選中：放大環 + 光柱
-      P.selBeam.visible=Boolean(FPS_DEBUG_ENABLED&&sel);P.beamMat.opacity=FPS_DEBUG_ENABLED&&sel?(0.25+0.15*Math.sin(time*4)):0;
+      P.selBeam.visible=Boolean(FPS_DEBUG_ENABLED&&sel&&showLabels);P.beamMat.opacity=FPS_DEBUG_ENABLED&&sel?(0.25+0.15*Math.sin(time*4)):0;
       P.ring.scale.setScalar(sel?1.35:1);
     }
     // Re-assert the POV contract after primitive / rigged presentation updates;
@@ -3555,18 +3626,25 @@ function updateCamera(st,frame,sub,dt,W,cameraMode="tactical"){
   }else if(cam.autoFollow&&frame){
     const alive=frame.players.filter(p=>!p.dead);
     const director=st.matchPresentationDirector;
-    const hotspotCandidate=resolveFpsCombatHotspot(frame,director);
+    // 同一個存檔幀可渲染多次。只重用候選，平滑插值仍每幀更新。
+    const fixed=cam.viewPreset==="overview";
+    if(cam._focusFrame!==frame||cam._focusIntent!==director||cam._focusFixed!==fixed){
+      cam._focusFrame=frame;cam._focusIntent=director;cam._focusFixed=fixed;
+      cam._focusCandidate=fixed?null:resolveFpsCombatHotspot(frame,director);
+    }
+    const hotspotCandidate=cam._focusCandidate;
     if(st.sceneVersion!=="legacy"&&hotspotCandidate?.kind==="objective-carrier"&&alive.length){
       // 開局沒有交戰時展示兩隊部署，不追持包者而把另一隊整隊丟到畫外。
       hotspotCandidate.x=alive.reduce((s,p)=>s+p.pos.x,0)/alive.length;
       hotspotCandidate.y=alive.reduce((s,p)=>s+p.pos.y,0)/alive.length;
       hotspotCandidate.kind="deployment-centroid";hotspotCandidate.key="deployment-centroid";
     }
-    const hotspot=updateFpsCombatHotspot(cam,hotspotCandidate,dt,Number(frame.ts??frame.roundSec??0));
+    const hotspot=nextSpectatorFocus(cam._focusRound===frame.rnd?cam._directorHotspot:null,hotspotCandidate,dt,Number(frame.ts??frame.roundSec??0));
+    cam._focusRound=frame.rnd;cam._directorHotspot=hotspot;
     if(cam.viewPreset==="overview"){
       // 玩家指定的全場總覽固定在地圖；自動導播／其他 preset 才追交戰熱點。
       const preset=FPS_CAMERA_PRESETS.overview;
-      cam.dTgt.set(0,2.8,0);cam.dRadius=Math.max(185,185/Math.max(.5,st.camera.aspect));cam.dPhi=preset.phi;cam.dTheta=preset.theta;
+      cam.dTgt.set(...preset.target);cam.dRadius=fullMapRadius(st.camera.aspect);cam.dPhi=preset.phi;cam.dTheta=preset.theta;
       cam._directorTelemetry={kind:"map-overview",source:"player-camera-preset"};
     }else if((cam.viewPreset&&FPS_CAMERA_PRESETS[cam.viewPreset])||hotspot){
       const preset=cam.viewPreset?FPS_CAMERA_PRESETS[cam.viewPreset]:null;
@@ -3593,7 +3671,8 @@ function updateCamera(st,frame,sub,dt,W,cameraMode="tactical"){
       }
       if(hotspot){
         const objective=String(hotspot.kind||"").includes("objective")||String(hotspot.kind||"").includes("bomb")||String(director?.kind||"").includes("bomb")||director?.kind==="defuse-start";
-        cam._directorTarget=new THREE.Vector3(fittedCombat?.target.x??W.vx(hotspot.x),fittedCombat?.target.y??(objective?3.8:3.0),fittedCombat?.target.z??W.vz(hotspot.y));cam.dTgt.copy(cam._directorTarget);
+        cam._directorTarget??=new THREE.Vector3();
+        cam._directorTarget.set(fittedCombat?.target.x??W.vx(hotspot.x),fittedCombat?.target.y??(objective?3.8:3.0),fittedCombat?.target.z??W.vz(hotspot.y));cam.dTgt.copy(cam._directorTarget);
         cam._directorTelemetry={key:hotspot.key,kind:hotspot.kind,source:hotspot.source,score:hotspot.score,position:{x:hotspot.x,y:hotspot.y},objective};
       }
     }else if(!cam.viewPreset&&director?.position&&Number(director.expiresAt)>Number(frame.ts??0)){
@@ -3668,8 +3747,8 @@ function updateCamera(st,frame,sub,dt,W,cameraMode="tactical"){
     // during interpolation and made the selected operator enter the view.
     const calibrated=isFpsCalibratedPovScene(st.sceneVersion,st.mapLayoutId);
     const eyeOffset=0.38,eyeHeight=(ch.elevation||0)+(calibrated?ch.povEyeHeight:1.56)+Math.sin(pitch)*0.04;
-    const eye=new THREE.Vector3(W.vx(ch.x+Math.cos(va)*eyeOffset),eyeHeight,W.vz(ch.y+Math.sin(va)*eyeOffset));
-    const look=new THREE.Vector3(W.vx(ch.x+Math.cos(va)*12),eyeHeight+Math.sin(pitch)*4.5,W.vz(ch.y+Math.sin(va)*12));
+    const eye=_vA.set(W.vx(ch.x+Math.cos(va)*eyeOffset),eyeHeight,W.vz(ch.y+Math.sin(va)*eyeOffset));
+    const look=_vB.set(W.vx(ch.x+Math.cos(va)*12),eyeHeight+Math.sin(pitch)*4.5,W.vz(ch.y+Math.sin(va)*12));
     if(calibrated&&ch.povAim)look.y=fpsPovLookHeight({eye,look,aim:{x:W.vx(ch.povAim.x),y:ch.povAim.height,z:W.vz(ch.povAim.y)}});
     const k=1-Math.pow(0.0015,Math.max(0,dt));
     if(authoritativePov||cam.povPosition.lengthSq()===0){cam.povPosition.copy(eye);cam.povLookAt.copy(look);}else{cam.povPosition.lerp(eye,k);cam.povLookAt.lerp(look,k);}
@@ -3680,7 +3759,9 @@ function updateCamera(st,frame,sub,dt,W,cameraMode="tactical"){
     st.camera.fov=42;st.camera.updateProjectionMatrix();
     const k=1-Math.pow(0.0015,dt);
     const transition=cam.presetTransition;
-    if(transition&&cam._directorTarget){
+    if(transition&&cam.viewPreset==="overview"){
+      transition.to.radius=cam.dRadius;transition.to.tgt.copy(cam.dTgt);
+    }else if(transition&&cam._directorTarget){
       const targetK=1-Math.pow(0.0008,Math.max(0,Number(dt)||0));
       transition.to.tgt.lerp(cam._directorTarget,targetK);
     }
@@ -4033,13 +4114,14 @@ function EsportsFPS3D({
   resumeFrameIndex=0,         // R63：由 ActiveMatch snapshot 恢復同一份正式 frames
   onProgress=null,             // R63：回報目前 frame，外層負責節流保存
   replayData=null,             // CsReplay.v1：只播放保存幀
+  renderReplayHeader=null,
   onReplayModeChange=null,
   embedded=false,             // 嵌入主遊戲：隱藏內建選圖/選戰術面板
   asyncSimulation=false,      // hotfix/cs-resume-worker：快取沒命中時改在 Worker 算（外層必須有 <Suspense>）
 }={}){
   const mobile=useIsMobile();
   const [importedReplay,setImportedReplay]=useState(null);
-  const externalReplay=useMemo(()=>replayData?readCsReplay(replayData):null,[replayData]);
+  const externalReplay=useMemo(()=>replayData?(preparedReplays.get(replayData)??readCsReplay(replayData)):null,[replayData]);
   const replayEnvelope=importedReplay||externalReplay;
   const replayMode=Boolean(replayEnvelope);
   const sceneVersion=replayEnvelope?.metadata.sceneVersion||sceneVersionProp;
@@ -4048,6 +4130,10 @@ function EsportsFPS3D({
   const [replayError,setReplayError]=useState("");
   const normalSimulationRef=useRef(null);
   const normalCursorRef=useRef(Number(resumeFrameIndex)||0);
+  const beforeReplay=useRef(null);
+  // A late file read must never re-enter Replay after exit or unmount.
+  const replayRead=useRef(null);
+  useEffect(()=>()=>{replayRead.current?.abort();},[]);
   useEffect(()=>{onReplayModeChange?.(replayMode,replayEnvelope?.metadata||null);},[replayMode,replayEnvelope,onReplayModeChange]);
   // 名稱覆寫（嵌入時）
   T_NAME=replayEnvelope?.metadata.teamName||teamNameProp||"德國海豹";CT_NAME=replayEnvelope?.metadata.opponentName||oppNameProp||"Compulsary";
@@ -4149,15 +4235,15 @@ function EsportsFPS3D({
 
   // liveRef：傳給 3D 場景的即時資料（避免每幀 React 重繪）
   const liveRef=useRef({});
-  const publishFpsFrame=(next,reason)=>{
+  const publishFpsFrame=useCallback((next,reason)=>{
     liveRef.current.fIdx=next;
     if(!replayMode)normalCursorRef.current=next;
     const p0Contract=getFpsP0Contract();
     if(p0Contract){p0Contract.fidxTransitions+=1;p0Contract.lastAuthoritativeFidx=next;p0Contract.lastReason=reason;}
     setFIdx(next);
-  };
+  },[replayMode]);
   const publishedFidx=liveRef.current?.sim===sim&&Number.isFinite(liveRef.current?.fIdx)?liveRef.current.fIdx:fIdx;
-  const beginFpsSeek=(next,reason)=>{
+  const beginFpsSeek=useCallback((next,reason)=>{
     seekNonce.current++;liveRef.current.seekNonce=seekNonce.current;
     if(sceneVersion!=="legacy"){
       audioRef.current?.resetGunfireEvents?.();audioGateRef.current.seek({simulation:sim,frameIndex:next,seekNonce:seekNonce.current});
@@ -4165,10 +4251,11 @@ function EsportsFPS3D({
       presentation.update({frame:sim.frames[Math.max(0,start-1)],frameIndex:Math.max(0,start-1)});
       for(let index=start;index<=next;index++)presentation.update({frame:sim.frames[index],previousFrame:sim.frames[Math.max(0,index-1)],frameIndex:index});
       presentation.drainAudio();
+      liveRef.current.presentationDirector=presentation.getDirectorIntent();
       setPresentationRevision(value=>value+1);
     }
     publishFpsFrame(next,reason);
-  };
+  },[sceneVersion,sim,publishFpsFrame]);
   liveRef.current={...liveRef.current,sim,fIdx:publishedFidx,playing,speed,playbackFrameSec:C5A2_PLAYBACK_FRAME_SEC,selected,cameraMode,cameraPreset,showLabels,showAnalysis,showRoutes:FPS_DEBUG_ENABLED&&showRoutes,seekNonce:seekNonce.current,seekFrame:value=>{const next=clamp(Math.floor(Number(value)||0),0,total-1);beginFpsSeek(next,"diagnostic-seek");},
     advance:()=>{const from=liveRef.current.fIdx;if(from>=total-1){liveRef.current.playing=false;setPlaying(false);return from;}const next=from+1;publishFpsFrame(next,"playback");return next;}};
 
@@ -4179,7 +4266,10 @@ function EsportsFPS3D({
   // tear down the close-up chase roughly once per save interval. Initialize
   // only when the authoritative simulation changes; the initial prop value is
   // still used to resume the newly entered simulation.
-  useEffect(()=>{const startFrame=clamp(replayMode?0:normalCursorRef.current,0,Math.max(0,sim.frames.length-1));audioRef.current?.resetGunfireEvents?.();audioGateRef.current.reset();presentationRef.current?.reset?.({resumeFrameIndex:startFrame});publishFpsFrame(startFrame,"reset");setSelected(null);setCameraMode("tactical");setCameraPreset(null);setCasts([]);setComms([]);setPresentationRevision(value=>value+1);seekNonce.current++;setQuickFinishing(false);setQuickCompleted(false);setPlaying(!replayMode);},[sim]);
+  useEffect(()=>{const startFrame=clamp(replayMode?0:normalCursorRef.current,0,Math.max(0,sim.frames.length-1));audioRef.current?.resetGunfireEvents?.();audioGateRef.current.reset();presentationRef.current?.reset?.({resumeFrameIndex:startFrame});publishFpsFrame(startFrame,"reset");setSelected(null);setCameraMode("tactical");setCameraPreset(null);setCasts([]);setComms([]);setPresentationRevision(value=>value+1);seekNonce.current++;setQuickFinishing(false);setQuickCompleted(false);
+    setPlaying(!replayMode&&(beforeReplay.current?.playing??true));
+    if(!replayMode)beforeReplay.current=null;
+  },[sim]);
   useEffect(()=>{if(sceneVersion!=="legacy"){if(!playing||!soundOn)audioRef.current?.stopAll?.();audioGateRef.current.seek({simulation:sim,frameIndex:liveRef.current.fIdx,seekNonce:seekNonce.current});}},[playing,soundOn,sim,sceneVersion]);
   useEffect(()=>{if(sceneVersion!=="legacy")audioRef.current?.syncAmbient?.({playing,soundOn,simulation:sim,
     seekNonce:seekNonce.current,mapKey,frameTimeSec:sim.frames[publishedFidx]?.ts||0});},[playing,soundOn,sim,publishedFidx,sceneVersion,mapKey,seekNonce.current]);
@@ -4233,7 +4323,8 @@ function EsportsFPS3D({
   const matchOver=Boolean(sim.completed)&&fIdx>=total-1;
   const completeOnce=useCallback(()=>{
     if(replayMode||!onComplete||completedRef.current===matchResult.id)return false;
-    completedRef.current=matchResult.id;onComplete(matchResult);releaseMountSimulation(sim);return true;
+    completedRef.current=matchResult.id;
+    onComplete(matchResult);releaseMountSimulation(sim);return true;
   },[matchResult,onComplete,sim,replayMode]);
   // Quick Finish 直接交付 simulator 已計算好的 MatchResult；不把 completion 綁在 final frame seek/render。
   const quickFinish=useCallback(()=>{
@@ -4254,16 +4345,65 @@ function EsportsFPS3D({
   };
   const importReplay=async event=>{
     const file=event.target.files?.[0];event.target.value="";if(!file||replayBusy)return;
+    const controller=new AbortController();
+    replayRead.current?.abort();
+    replayRead.current=controller;
     setReplayBusy(true);setReplayError("");
-    try{const saved=await loadCsReplayFile(file);onReplayModeChange?.(true,saved.metadata);setImportedReplay(saved);}
-    catch(error){setReplayError(error.message||"無法讀取重播檔，原比賽仍可繼續。");}
-    finally{setReplayBusy(false);}
+    try{
+      const saved=await loadCsReplayFile(file,{signal:controller.signal});
+      if(controller.signal.aborted)return;
+      if(!replayMode)beforeReplay.current={playing:liveRef.current.playing,speed:liveRef.current.speed};
+      setFIdx(0);setPlaying(false);
+      onReplayModeChange?.(true,saved.metadata);setImportedReplay(saved);
+    }
+    catch(error){if(!controller.signal.aborted)setReplayError(error.message||"無法讀取重播檔，原比賽仍可繼續。");}
+    finally{
+      if(replayRead.current===controller&&!controller.signal.aborted){
+        replayRead.current=null;setReplayBusy(false);
+      }
+    }
   };
+  const returnToMatch=()=>{
+    // React 在同一次 render 就會檢查原場進度與終局，不可等 reset effect 才還原游標。
+    const saved=normalSimulationRef.current?.sim;
+    if(!saved)return;
+    if(replayRead.current){
+      replayRead.current.abort();replayRead.current=null;setReplayBusy(false);
+    }
+    setFIdx(clamp(normalCursorRef.current,0,saved.frames.length-1));
+    setSpeed(beforeReplay.current?.speed??1);
+    setPlaying(beforeReplay.current?.playing??true);
+    onReplayModeChange?.(false);setImportedReplay(null);setReplayError("");
+  };
+  const togglePlay=()=>{
+    if(matchOver){seek(0);setPlaying(true);}
+    else setPlaying(p=>!p);
+  };
+  const replayField=useRef(null);
+  const replayDesk=useRef(null);
+  const openReplayAnalysis=()=>{
+    setPlaying(false);
+    replayDesk.current?.open();
+  };
+  const followReplayMoment=useCallback((id,start)=>{
+    const actor=sim.frames[start]?.players.find(p=>p.id===id);
+    if(!replayMode||!actor||actor.dead)return;
+    seek(start);selectPlayer(id);
+    setCameraMode(sceneVersion==='legacy'?'tactical':'follow');
+    setPlaying(true);
+    replayField.current?.scrollIntoView({block:'center'});
+  },[sim,replayMode,sceneVersion,seek,selectPlayer]);
   const seekBySeconds=delta=>{
     const desired=Math.max(0,frame.roundSec+delta);
-    const candidates=sim.frames.map((f,index)=>({f,index})).filter(({f})=>f.rnd===frame.rnd);
-    const closest=candidates.reduce((a,b)=>Math.abs(b.f.roundSec-desired)<Math.abs(a.f.roundSec-desired)?b:a);
-    seek(closest.index);
+    // 相同距離保留第一幀，不建立全片的暫存物件陣列。
+    let closest=fIdx, distance=Infinity;
+    for(let i=0;i<sim.frames.length;i++){
+      const item=sim.frames[i];
+      if(item.rnd!==frame.rnd)continue;
+      const gap=Math.abs(item.roundSec-desired);
+      if(gap<distance){closest=i;distance=gap;}
+    }
+    seek(closest);
   };
 
   if(!frame)return null;
@@ -4279,7 +4419,8 @@ function EsportsFPS3D({
   </>);
   const tType=TAC_TYPE[tacticT.type]||TAC_TYPE.default,cType=TAC_TYPE[tacticCT.type]||TAC_TYPE.default;
 
-  return(
+  return(<>
+    {replayMode&&renderReplayHeader?.({playing,round:frame.rnd+1,toggle:togglePlay,skip:seekBySeconds,analyze:openReplayAnalysis})}
     <div className={sceneVersion!=="legacy"||replayMode?"fps-major-battle":undefined} style={{minHeight:"100vh",background:`radial-gradient(120% 80% at 50% 0%, #0c1018 0%, ${C.bg} 60%)`,fontFamily:"system-ui,-apple-system,sans-serif",color:"#e8ebf0",padding:"10px 10px 18px",userSelect:"none",overflowX:"hidden"}}>
       <div style={{maxWidth:mobile?430:1120,margin:"0 auto"}}>
 
@@ -4300,11 +4441,11 @@ function EsportsFPS3D({
         {(sceneVersion!=="legacy"||replayMode)&&<FpsSavedFrameHud frame={frame} view={presentationView} casts={casts} revision={presentationRevision} replayMode={replayMode} playing={playing} matchOver={matchOver}/>}
 
         {/* 3D 戰術畫面 */}
-        <div style={{position:"relative",width:"100%",paddingBottom:mobile?"118%":"56.25%",overflow:"visible",background:"#05070c"}}>
+        <div ref={replayField} style={{position:"relative",width:"100%",paddingBottom:mobile?"118%":"56.25%",overflow:"visible",background:"#05070c"}}>
           {sceneVersion!=="legacy"&&<FpsTacticalRadar frame={frame} map={radarMap} selectedId={selected}/>}
           <div data-esmo-fps-stable-canvas-region="1" style={{position:"absolute",inset:0,zIndex:0,contain:"layout paint",isolation:"isolate",overflow:"visible"}}>
             <div data-esmo-fps-canvas-layer="1" style={{position:"absolute",inset:0,zIndex:0}}>
-              <FpsScene3D mapKey={mapKey} sceneVersion={sceneVersion} mapLayoutId={mapLayoutId} roster={effectiveRoster} liveRef={liveRef} onSelectPlayer={selectPlayer} onRecenterRef={recenter} onCameraPresetRef={cameraPresetRef}/>
+              <FpsScene3D mapKey={mapKey} sceneVersion={sceneVersion} mapLayoutId={mapLayoutId} roster={effectiveRoster} liveRef={liveRef} onSelectPlayer={selectPlayer} onRecenterRef={recenter} onCameraPresetRef={cameraPresetRef} onPresetChange={setCameraPreset}/>
             </div>
             <div data-esmo-fps-frame-decoration="1" aria-hidden="true" style={{position:"absolute",inset:0,zIndex:10,pointerEvents:"none",borderRadius:14,border:`1px solid ${C.line}`,boxShadow:"0 10px 50px rgba(0,0,0,0.7)"}} />
           </div>
@@ -4434,6 +4575,7 @@ function EsportsFPS3D({
         {sceneVersion==="legacy"?<C5CRoundHistory view={presentationView}/>:<div data-testid="cs-c5c-round-history" className="fps-major-rounds">{(frame.roundHist||[]).slice(0,frame.roundHistCount??frame.roundHist?.length??0).map((round,index)=><button key={index} title={`第 ${index+1} 回合 · ${round.winnerTeam==="us"?T_NAME:CT_NAME} 勝利`} onClick={()=>{seek(sim.frames.findIndex(f=>f.rnd===index));setPlaying(false);}} style={{border:`1px solid ${GC.line}`,borderRadius:6,background:GC.card,color:round.winnerTeam==="us"?GC.green:GC.red,fontSize:10}}>R{index+1} {round.winnerTeam==="us"?"勝":"負"}</button>)}</div>}
         {sceneVersion!=="legacy"&&frame.roundHistCount>0&&<details className="fps-major-round-details"><summary>逐回合十人數據</summary>{(frame.roundHist||[]).slice(0,frame.roundHistCount).map((round,index)=><details key={index}><summary>第 {index+1} 回合 · {round.winnerTeam==="us"?T_NAME:CT_NAME} 勝利</summary>{(round.roundStats||[]).map(row=><div key={row.id} className="fps-major-round-player"><span>{row.name} · {row.side==="ct"?"防守":"進攻"}</span><span>{row.k}/{row.d}/{row.a} · ADR {row.adr} · 道具傷害 {row.utilDmg}</span></div>)}</details>)}</details>}
 
+        {replayMode&&<FpsReplayDesk ref={replayDesk} field={replayField} pausedAt={playing?null:fIdx} sim={sim} map={radarMap} round={frame.rnd} library={TACTICS_DB[mapKey]} seek={seek} setPlaying={setPlaying} follow={followReplayMoment} />}
         {/* 播放控制 */}
         <div data-testid="cs-playback-controls" style={{display:"flex",alignItems:"center",gap:5,marginTop:8,background:C.panel,borderRadius:11,border:`1px solid ${C.line}`,padding:"8px 9px",minWidth:0,flexWrap:"wrap"}}>
           {(()=>{const tb={width:28,height:30,borderRadius:7,background:"rgba(255,255,255,0.06)",border:"none",cursor:"pointer",color:"#cfd4dc",fontSize:11,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0};
@@ -4442,7 +4584,7 @@ function EsportsFPS3D({
             return(<>
               <button onClick={prevRound} title="上一局" style={tb}>⏮</button>
               <button onClick={()=>sceneVersion==="legacy"?seek(fIdx-5):seekBySeconds(-10)} title="倒退10秒" style={tb}>⏪</button>
-              <button aria-label={playing?"暫停比賽播放":"播放比賽"} onClick={()=>{if(matchOver)seek(0);setPlaying(p=>!p);}} style={{width:36,height:36,borderRadius:"50%",background:`linear-gradient(135deg,${C.ct},#2563eb)`,border:"none",cursor:"pointer",color:"#fff",fontSize:14,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:`0 3px 12px ${C.ct}55`}}>{playing?"❚❚":"▶"}</button>
+              <button aria-label={playing?"暫停比賽播放":"播放比賽"} onClick={togglePlay} style={{width:36,height:36,borderRadius:"50%",background:`linear-gradient(135deg,${C.ct},#2563eb)`,border:"none",cursor:"pointer",color:"#fff",fontSize:14,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:`0 3px 12px ${C.ct}55`}}>{playing?"❚❚":"▶"}</button>
               <button onClick={()=>sceneVersion==="legacy"?seek(fIdx+5):seekBySeconds(10)} title="快進10秒" style={tb}>⏩</button>
               <button onClick={nextRound} title="下一局" style={tb}>⏭</button>
             </>);})()}
@@ -4461,7 +4603,7 @@ function EsportsFPS3D({
           <div className="fps-major-replay-actions">
             <button data-testid="cs-replay-export" disabled={replayBusy} onClick={exportReplay} style={{background:GC.card,color:GC.blueL,border:`1px solid ${GC.line}`,borderRadius:8,padding:"6px 12px"}}>匯出本場重播</button>
             <label className="fps-major-replay-file" style={{borderColor:GC.line}}>開啟重播檔<input data-testid="cs-replay-import" aria-label="開啟保存重播檔" type="file" accept=".json,.gz,application/json,application/gzip" disabled={replayBusy} onChange={importReplay}/></label>
-            {importedReplay&&!externalReplay&&<button data-testid="cs-replay-exit" onClick={()=>{onReplayModeChange?.(false);setImportedReplay(null);setReplayError("");}} style={{background:GC.card,color:GC.blueL,border:`1px solid ${GC.line}`,borderRadius:8,padding:"6px 12px"}}>返回原比賽</button>}
+            {importedReplay&&!externalReplay&&<button data-testid="cs-replay-exit" onClick={returnToMatch} style={{background:GC.card,color:GC.blueL,border:`1px solid ${GC.line}`,borderRadius:8,padding:"6px 12px"}}>返回原比賽</button>}
           </div>
           {replayBusy&&<div role="status">正在處理重播檔…</div>}
           {replayError&&<div data-testid="cs-replay-error" role="alert" style={{color:GC.red,overflowWrap:"anywhere"}}>{replayError}</div>}
@@ -4474,18 +4616,20 @@ function EsportsFPS3D({
 
         {/* 工具列（賽前戰術已設定；地名常駐顯示；地圖隨機進入） */}
         <div style={{display:"flex",gap:6,marginTop:7,minWidth:0,flexWrap:"wrap"}}>
+          {sceneVersion!=="legacy"&&<button data-testid="cs-field-labels" aria-pressed={showLabels} style={{...toolBtn(showLabels),minHeight:44,fontSize:12}} onClick={()=>setShowLabels(v=>!v)}>場上標示{showLabels?"：顯示":"：隱藏"}</button>}
           {FPS_DEBUG_ENABLED&&<button onClick={()=>setShowRoutes(r=>!r)} style={toolBtn(showRoutes)}>🧭 路線</button>}
           {sceneVersion!=="legacy"&&<button data-testid="cs-analysis-layer" aria-pressed={showAnalysis} onClick={()=>setShowAnalysis(value=>!value)} style={toolBtn(showAnalysis)}>陣亡位置{showAnalysis?"：顯示":"：隱藏"}</button>}
           {sceneVersion!=="legacy"&&<span style={{color:C.gray2,fontSize:8.5,alignSelf:"center"}}>{mobile?"單指平移 · 雙指縮放／平移":"左拖平移 · 右拖旋轉 · 滾輪縮放 · 雙擊聚焦"}</span>}
           <div style={{flex:"1 1 180px",minWidth:0,display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",padding:"0 4px",color:C.gray2,fontSize:8.5,lineHeight:1.35}}>
-            <span style={{color:C.t,fontWeight:800}}>{replayEnvelope?.rawResult.tactic?.ours||tacticT?.name}</span><span style={{opacity:0.5}}>vs</span><span style={{color:C.ct,fontWeight:800}}>{replayEnvelope?.rawResult.tactic?.theirs||lib.ct[ctIdx]?.name}</span>{!replayMode&&<span style={{opacity:0.55}}>· 四階段{preMatchLayout.openness==="open"?"開放布局":preMatchLayout.openness==="structured"?"固定布局":"自適應布局"}</span>}
+            {replayMode&&<span>賽前設定</span>}<span style={{color:C.t,fontWeight:800}}>{replayMode?(replayEnvelope?.rawResult.tactic?.ours||"賽前未記錄"):tacticT?.name}</span><span style={{opacity:0.5}}>vs</span><span style={{color:C.ct,fontWeight:800}}>{replayMode?(replayEnvelope?.rawResult.tactic?.theirs||"賽前未記錄"):lib.ct[ctIdx]?.name}</span>{!replayMode&&<span style={{opacity:0.55}}>· 四階段{preMatchLayout.openness==="open"?"開放布局":preMatchLayout.openness==="structured"?"固定布局":"自適應布局"}</span>}
           </div>
         </div>
         {/* C3 全場導播視角：切換只改相機，不改戰鬥資料或幾何契約 */}
         <div data-testid="cs-camera-presets" data-esmo-fps-camera-presets="1" style={{display:"flex",alignItems:"center",gap:5,marginTop:6,padding:"5px 6px",background:"rgba(13,17,25,0.78)",border:`1px solid ${C.line}`,borderRadius:9,minWidth:0,flexWrap:"wrap"}}>
           <span style={{color:C.gray2,fontSize:8,fontWeight:800,whiteSpace:"nowrap",flex:"0 0 auto"}}>戰場視角</span>
           {[['high','高位上帝'],['overview','全場總覽'],['tactical','側上方戰術']].map(([mode,label])=>(
-            <button key={mode} data-testid={`cs-camera-preset-${mode}`} onClick={()=>{selectPlayer(null);setCameraMode("tactical");setCameraPreset(mode);cameraPresetRef.current?.(mode);}} style={{flex:"1 1 72px",minWidth:0,padding:"5px 4px",borderRadius:6,border:`1px solid ${cameraPreset===mode?C.ct+"99":C.line}`,background:cameraPreset===mode?`${C.ct}22`:"rgba(255,255,255,0.04)",color:cameraPreset===mode?C.ctL:"#cfd4dc",fontSize:8,fontWeight:800,cursor:"pointer",whiteSpace:"nowrap"}}>{label}</button>
+            <button key={mode} data-testid={`cs-camera-preset-${mode}`} aria-label={label} aria-pressed={cameraPreset===mode}
+              title={{high:"垂直俯視 · 追蹤焦點",overview:"固定全場 · 查看兩隊分布",tactical:"斜側近景 · 追蹤焦點"}[mode]} onClick={()=>{selectPlayer(null);setCameraMode("tactical");setCameraPreset(mode);cameraPresetRef.current?.(mode);}} style={{flex:"1 1 72px",minWidth:0,padding:"5px 4px",borderRadius:6,border:`1px solid ${cameraPreset===mode?C.ct+"99":C.line}`,background:cameraPreset===mode?`${C.ct}22`:"rgba(255,255,255,0.04)",color:cameraPreset===mode?C.ctL:"#cfd4dc",fontSize:12,fontWeight:800,cursor:"pointer",whiteSpace:"nowrap",minHeight:44}}>{label}<span style={{display:"block",fontSize:11}}>{mode==="high"?"垂直俯視":mode==="overview"?"固定全圖":"斜側近景"}</span></button>
           ))}
           <button data-testid="cs-camera-preset-pov" disabled={!selP||selP.dead} onClick={()=>{if(!selP||selP.dead)return;setCameraPreset(null);setCameraMode("pov");}} style={{flex:"1 1 72px",minWidth:0,padding:"5px 4px",borderRadius:6,border:`1px solid ${cameraMode==="pov"?C.gold+"99":C.line}`,background:cameraMode==="pov"?`${C.gold}22`:"rgba(255,255,255,0.04)",color:cameraMode==="pov"?C.gold:selP&&!selP.dead?"#cfd4dc":C.gray,fontSize:8,fontWeight:800,cursor:selP&&!selP.dead?"pointer":"not-allowed",whiteSpace:"nowrap",opacity:selP&&!selP.dead?1:0.55}}>第一人稱</button>
         </div>
@@ -4540,15 +4684,20 @@ function EsportsFPS3D({
         }
       `}</style>
     </div>
-  );
+  </>);
 }
 
 function toolBtn(active){
   return {flex:1,padding:"7px 4px",borderRadius:8,border:`1px solid ${active?C.ct+"66":"transparent"}`,cursor:"pointer",background:active?`${C.ct}1c`:"rgba(255,255,255,0.04)",color:active?C.ctL:C.gray,fontSize:9.5,fontWeight:700};
 }
 
+readCsPlan = csPlanView;
+defaultCsOpponents = Object.freeze(ROSTER.filter(p => p.side === "ct").map(
+  ({ id, name, fpsRole }) => Object.freeze({ id, name, fpsRole }),
+));
 return { EsportsFPS3D, buildMatchResult };
 })();
+export { readCsPlan as csPlanView, defaultCsOpponents };
 const EsportsFPS3D = __FPS3D_MODULE.EsportsFPS3D;
 const buildMatchResult = __FPS3D_MODULE.buildMatchResult;
 
