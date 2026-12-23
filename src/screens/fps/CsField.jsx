@@ -3,7 +3,9 @@ import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { csPlanView } from "../../battle/fps/EsportsFPS3D.jsx";
 import { csOriginalMapIdentity } from "../../battle/fps/csMapIdentity.js";
-import { CS_MAPS, FPS_TACTIC_TYPE } from "../../battle/fps/csPrepData.js";
+import { useProfileStore } from "../../platform/profileStore.js";
+import { toFpsRoster } from "../../battle/fps/fpsRoster.js";
+import { CS_TEAM_TACTICS, CS_MAPS, FPS_TACTIC_TYPE } from "../../battle/fps/csPrepData.js";
 import { GC } from "../../ui/theme.js";
 import "./csPremium.css";
 
@@ -76,13 +78,14 @@ export function VenueArt({ mapKey, original }) {
   return <span className="cs-art" aria-hidden="true" data-venue={mapKey} data-original={original ? "yes" : "no"}/>;
 }
 
-function Field({ field, side, role, name }) {
+function Field({ field, side, role, name, reference }) {
   const points = field.routes?.[role];
   const ink = side === "ct" ? "#89dcff" : "#ffab62";
   return <svg className="cs-pitch" viewBox="-3 -3 106 106" role="img" aria-label={name + " 場地與 A、B 點"}>
     <g fill="#44576c" stroke="#8195a9" strokeWidth=".25">
       {field.walls.map(({x,y,w,h},i) => <rect key={i} x={x} y={y} width={w} height={h}/>)}
     </g>
+    {reference && <polyline points={reference.join(" ")} fill="none" stroke="#c4d8f3" opacity=".8" strokeWidth="1" strokeDasharray=".8 1.7"/>}
     {points && <g fill={ink}>
       <polyline points={points.join(" ")} fill="none" stroke={ink} strokeWidth="1.1" strokeDasharray="2 1"/>
       {<polyline className="cs-trace" pathLength="1" points={points.join(" ")} fill="none" stroke="white" strokeWidth="1.55" />}
@@ -110,19 +113,63 @@ export function Board({ planLabel, name, phase, id, opening }) {
   const map = CS_MAPS.find(m=>m.name===name || m.key===name || csOriginalMapIdentity(m.key)?.name===name);
   const original = map && csOriginalMapIdentity(map.key);
   const version = original?.name===name ? original.sceneVersion : "major.v1";
-  const field = useMemo(()=>map && csPlanView(map.key,version,phase,side,choice(id),choice(opening)),[map,version,phase,side,id,opening]);
-  if (!field) return null;
+  const players = useProfileStore(s=>s.players);
+  const lineup = useProfileStore(s=>s.csLineup);
+  const actors = useMemo(()=>toFpsRoster(players,lineup),[players,lineup]);
+  const [compare,setCompare] = useState(null);
+  React.useEffect(()=>setCompare(null),[map,phase,id,opening]);
+  const plans = useMemo(()=>{
+    if (!map) return null;
+    const read = (key,template)=>csPlanView(map.key,version,phase,side,choice(key),
+      choice(phase==="opening"?key:opening),{template,actors});
+    const primary = read(id);
+    // Deduplicate after scene projection. Some original layouts share CT routes.
+    const unique = new Map();
+    for (const template of primary.templates) {
+      const plan = read(id,template);
+      if (!plan || !Object.keys(plan.routes).length) continue;
+      const signature = JSON.stringify(plan.routes);
+      if (!unique.has(signature) || template===primary.id) unique.set(signature,plan);
+    }
+    const options = [...unique.values()].filter(p=>p.id!==primary.id);
+    const choices = CS_TEAM_TACTICS.map(t=>({id:t.id, routes:read(t.id).routes}));
+    return {primary,options,choices};
+  },[map,version,phase,side,id,opening,actors]);
+  if (!plans) return null;
+  const {primary,options,choices} = plans;
+  const other = options.find(p=>p.id===compare);
+  const field = other ?? primary;
   const keys = Object.keys(field.routes);
   const current = keys.includes(role) ? role : keys[0];
   const route = field.routes[current];
+  const same = (a,b)=>a && b && JSON.stringify(a)===JSON.stringify(b);
+  const shared = choices.filter(t=>same(t.routes[current],route)).map(t=>t.id.toUpperCase());
+  const common = same(primary.routes[current],route);
+  const target = p=>({a:"A 點",b:"B 點",mid:"中路"}[p.site] ?? "全區");
+  const alternate = options.find(p=>p.site!==primary.site) ?? options[0];
   return <aside className="cs-board" tabIndex={-1} aria-label="路線預覽" data-side={side} onClick={e=>{if(e.target.closest("button")) cue();}}>
     <div><strong>{name}</strong><small>{version==="major.v1"?"經典系列":"ESMO 原創"}</small></div>
-    <div className="cs-plan-label" aria-live="polite">{planLabel} · 基礎路線</div>
-    <div>{[["t","T 進攻"],["ct","CT 防守"]].map(([k,v])=><button key={k} aria-pressed={side===k} onClick={()=>setSide(k)}>{v}</button>)}</div>
-    <Field key={[side,current,id,phase].join("/")} field={field} side={side} role={current} name={name}/>
+    <div className="cs-plan-label" aria-live="polite">{planLabel} · {other?"研究對照":"正式配置預覽"}</div>
+    <div className="cs-sides">{[["t","T 進攻"],["ct","CT 防守"]].map(([k,v])=><button key={k} aria-pressed={side===k} onClick={()=>{setSide(k);setCompare(null)}}>{v}</button>)}</div>
+    <div className="cs-study">
+      <button aria-pressed={!other} onClick={()=>setCompare(null)}>計畫 1 · {target(primary)}</button>
+      <button aria-pressed={!!other} disabled={!alternate} onClick={()=>setCompare(alternate?.id)}>計畫 2 · {alternate?"唯讀":"無異案"}</button>
+      {other && <select aria-label="研究目標" value={other.id} onChange={e=>setCompare(e.target.value)}>
+        {options.map((p,i)=><option value={p.id} key={p.id}>{target(p)} · {i+1}</option>)}
+      </select>}
+    </div>
+    {other && <small className="cs-study-note">只供比較，不帶入對戰。{common?"此職位路線相同。":"灰線為計畫 1。"}</small>}
+    <details className="cs-five"><summary>五人分工　{other?"研究配置":"出戰名單"}　·　{field.assignments.length} 人</summary>
+      {field.assignments.length===0 && <small>名單未齊，僅顯示職位路線。</small>}
+      {field.assignments.map((a,i)=><button key={i} disabled={!a.route} onClick={()=>setRole(a.route)}>
+        <b>{a.name}</b><span>{roles[a.role]} → {roles[a.route] ?? "無路線"}</span>
+        <span>{a.route ? field.routes[a.route].length+" 路點":"—"}</span></button>)}
+      <small>依開局職責配線，指揮協同或職位缺線時可能改走其他路線。</small>
+    </details>
+    <Field key={[side,current,id,phase,field.id].join("/")} field={field} side={side} role={current} name={name}
+      reference={other && !common ? primary.routes[current] : null}/>
     <div>{keys.map(k=><button key={k} aria-pressed={k===current} onClick={()=>setRole(k)}>{roles[k] ?? k}</button>)}</div>
-    <p aria-live="polite">{route ? `${roles[current] ?? current} · ${route.length} 個路點 · 實心大圓起步，外圈為終點` : "這個配置沒有完整路點"}</p>
-    <small>虛線為預定路線，實戰會依局勢調整。{field.type !== FPS_TACTIC_TYPE[id] ?
-      "這一側採用替代配置。" : "部分戰術共用路線。"}</small>
+    <p aria-live="polite">{roles[current]} · {route?.length ?? 0} 個路點　{shared.length>1 ? shared.join("、")+" 共線" : shared.length ? shared[0]+" 路線" : "地圖戰術庫"}</p>
+    <small>大圓起步，外圈終點。{phase==="post-plant"?"安包後依實際位置及剩餘時間調整。":"此為職位預覽，實際行動以回放為準。"}</small>
   </aside>;
 }

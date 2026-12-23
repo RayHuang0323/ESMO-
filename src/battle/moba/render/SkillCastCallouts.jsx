@@ -15,6 +15,7 @@
 //    不讀 snapshot、不寫任何 store。`pointer-events: none`，不擋點擊。
 //  ⚠ 每 120ms 取樣一次，id 集合沒變就不 setState（避免每幀重繪 DOM）。
 // ============================================================================
+import { SPECIAL_CUES } from "../../ui/specialMechanics.js";
 import React, { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
@@ -62,7 +63,7 @@ function skillLabel(skillId, heroId) {
   const mechanic = heroById(heroId)?.skills?.[slot]?.gameplay?.mechanic ?? "";
   const kind = /heal/.test(mechanic) ? "治療" : /shield/.test(mechanic) ? "護盾"
     : /taunt|silence|control|root|knockup/.test(mechanic) ? "控制" : slot === "R" ? "大招" : null;
-  const label = [slot, kind, name].filter(Boolean).join(" · ");
+  const label = [slot, SPECIAL_CUES[skillId]?.title ?? kind, name].filter(Boolean).join(" · ");
   nameCache.set(skillId, label);
   return label;
 }

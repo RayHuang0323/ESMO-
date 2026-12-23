@@ -1,0 +1,49 @@
+/* 名單沿用管理頁主題，模式色由 player-accent 提供。 */
+.player-ui-roster{font-variant-numeric:tabular-nums}
+.squad-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:clamp(14px,3vw,30px);border-left:4px solid var(--player-accent);background:linear-gradient(95deg,#101222fa,#181529aa,#0b0c15ee),url('/cs-arena-111.webp') center/cover;color:white;margin-bottom:14px}
+.squad-banner>div:last-child{text-align:right;display:grid;gap:8px}
+.squad-banner small{color:var(--player-accent);font-weight:800;letter-spacing:.05em}
+.squad-banner h2{font:900 36px/1.2 system-ui;margin:6px 0}
+.squad-banner h2 span,.squad-banner strong{font-size:17px}
+.squad-banner span{font-size:13px;color:#d0d3e1}
+.player-ui-roster .player-ui-filter-track{flex-wrap:wrap;overflow:visible;gap:5px}
+.player-ui-roster .player-ui-filter-button,.squad-toolbar select,.squad-compare button,.squad-empty button,.squad-add{font:700 13px system-ui;min-height:40px;padding:6px 12px;border-radius:6px}
+.squad-toolbar,.squad-empty{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;font-size:14px;color:#dae0ef}
+.squad-toolbar select,.squad-compare button,.squad-empty button,.squad-add{color:#e1deff;background:#181926;border:1px solid #ffffff24;cursor:pointer}
+.squad-row{display:flex;align-items:stretch;gap:5px;position:relative;min-width:0}
+.squad-row .player-ui-list-row{flex:1;min-width:0;align-items:center;background:linear-gradient(105deg,#212238,#141822 52%);border-left:3px solid var(--player-accent);gap:16px}
+.squad-row .player-ui-list-row__body{flex:1;min-width:0}
+.squad-row [data-roster-card-summary] span,.squad-row [data-roster-card-meta]>*{font-size:12px!important;overflow-wrap:anywhere}
+.squad-row [data-roster-card-summary]>div:first-child>span:first-child,.squad-row [data-roster-card-meta]>div:first-child span{font-size:17px!important}
+.squad-row [data-roster-card-summary] span[style*="width: 20px"]{width:30px!important}
+.squad-add:disabled{opacity:.5;cursor:default}
+.squad-add[aria-pressed=true],.squad-row:has(.squad-add[aria-pressed=true]) .player-ui-list-row{border-color:var(--player-accent)}
+.squad-compare{display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));gap:12px;padding:14px;color:#e8ebf1;border-block:1px solid var(--player-accent);background:#171828;margin-bottom:14px;font-size:13px;overflow-wrap:anywhere}
+.squad-compare>div{display:grid;gap:4px;align-content:center}
+.squad-compare strong,.squad-task{color:var(--player-accent);font-size:15px}
+.squad-task{font-size:13px;margin-top:6px}
+.player-ui-roster .player-ui-empty-action{width:100%;font-size:14px!important}
+.player-ui-roster .player-ui-modal-header{position:sticky;top:0;z-index:1;background:#151522;padding:6px}
+@media(min-width:920px){.player-ui-roster .player-ui-roster__filters{grid-template-columns:auto 1fr;gap:22px}}
+@media(max-width:670px){
+ .squad-banner{flex-wrap:wrap}.squad-banner>div:last-child{display:flex;align-items:center;text-align:left;flex-wrap:wrap}
+ .squad-banner strong{font-size:13px}
+ .squad-row .player-ui-list-row{flex-wrap:wrap;padding:10px!important;gap:7px}
+ .squad-row .player-ui-list-row__trailing{flex:1 0 100%;display:flex!important;justify-content:space-between;align-items:center;gap:5px;padding-right:64px;box-sizing:border-box}
+ .squad-row .player-ui-list-row__trailing div,.squad-row [data-roster-card-meta]>div:first-child span{font-size:12px!important}
+ .squad-row [data-roster-card-summary] span{font-size:11px!important}
+ .squad-add{position:absolute;right:5px;bottom:3px;min-height:36px;padding:5px 9px}
+ .squad-compare{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .squad-compare>div:first-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+ .player-ui-roster .player-ui-filter-button{padding:6px 9px}
+}
+@media(prefers-reduced-motion:no-preference){.squad-compare{animation:squad-arrival .22s ease-out}@keyframes squad-arrival{from{opacity:.5;transform:translateY(-6px)}}}
+
+.player-ui-roster .player-ui-filter-button:not([aria-pressed=true]){color:#c8c8d8}
+.squad-compare{position:sticky;top:0;z-index:2}
+.player-ui-roster:has(.player-ui-roster__modal) .squad-compare{position:static}
+@media(max-width:670px){
+ .squad-compare{position:static}
+ .squad-row .squad-add{bottom:6px}
+ .squad-row [data-roster-card-meta]{min-height:43px}
+}

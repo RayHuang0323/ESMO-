@@ -33,10 +33,10 @@ const RISK_C = { "低": GC.green, "中": GC.gold, "高": GC.red };
 
 export default function CsTacticScreen({ mapName, onNext, onBack }) {
   const phaseDefs = [
-    { key: "opening", label: "開局", sub: "Opening" },
-    { key: "mid-round", label: "中局", sub: "Mid-round" },
-    { key: "late-round", label: "後段", sub: "Late-round" },
-    { key: "post-plant", label: "安包後", sub: "Post-plant" },
+    { key: "opening", label: "開局", sub: "Opening · 開局分工" },
+    { key: "mid-round", label: "中局", sub: "Mid-round · 中局調度" },
+    { key: "late-round", label: "後段", sub: "Late-round · 後段抉擇" },
+    { key: "post-plant", label: "安包後", sub: "Post-plant · 安包後布局" },
   ];
   const [activePhase, setActivePhase] = useState("opening");
   const plan = useRef(null);

@@ -60,7 +60,7 @@ export default function StandingsTable({
   const lineAfter = Number.isFinite(qualify?.afterRank) ? qualify.afterRank : null;
 
   return (
-    <div data-testid={`${testIdPrefix}s`} style={{ minWidth: 0 }}>
+    <div data-season-anchor="積分榜" tabIndex={-1} data-testid={`${testIdPrefix}s`} style={{ minWidth: 0 }}>
       {showHeader && (
         <div style={{
           display: "grid", gridTemplateColumns: columns, gap: showScoreDiff ? 0 : 8,
@@ -119,8 +119,8 @@ export default function StandingsTable({
                 minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                 color: isMe && showMeBadge ? "#fff" : undefined,
               }}>
-                {row.name ?? row.teamId}
-                {tag && <span style={{ fontSize: 8.5, color: GC.gray, marginLeft: 4 }}>{tag}</span>}
+                {(tag||row.tag)&&<b className="sr-tag" aria-hidden="true">{tag||row.tag}</b>}{row.name ?? row.teamId}
+
                 {showMeBadge && isMe && <span style={{ color: accent, fontSize: 9, marginLeft: 5 }}>我</span>}
               </span>
 

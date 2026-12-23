@@ -1,0 +1,48 @@
+.esmo-mechanic-cue {
+  border: 1px solid var(--cue-color);
+  border-left-width: 3px;
+  background: #0a1523f5;
+  box-shadow: 0 3px 9px #01040aa8;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  color: #fff;
+  gap: 6px;
+  padding: 3px 8px 3px 5px;
+  font: 800 11px/1.13 system-ui, sans-serif;
+  pointer-events: none;
+}
+.esmo-mechanic-cue i {
+  display: grid;
+  place-items: center;
+  font: 800 16px/1 system-ui, sans-serif;
+  width: 24px;
+  height: 23px;
+  color: var(--cue-color);
+  border: 1px solid currentColor;
+  transform: rotate(-5deg);
+}
+.esmo-mechanic-cue small {
+  display: block;
+  color: var(--cue-color);
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 700;
+}
+.esmo-mechanic-cue[data-shape="time"] i,
+.esmo-mechanic-cue[data-shape="veil"] i { border-radius: 50%; }
+.esmo-mechanic-cue[data-shape="wall"] i { border-style: dashed; }
+.esmo-mechanic-cue[data-shape="break"] i { border-right-color: transparent; }
+.esmo-mechanic-codex {
+  border-left: 2px solid var(--mechanic-accent);
+  background: #0f1f31;
+  padding: 7px 9px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #e1edf8;
+}
+.esmo-mechanic-codex strong {
+  color: var(--mechanic-accent);
+  margin-right: 7px;
+}

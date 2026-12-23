@@ -18,22 +18,25 @@ import {
 import { calculateLevelProgress } from "../../platform/progress/playerLevel.js";
 import { latestGrowth, growthLogOf } from "../../platform/progress/growthLog.js";
 import { LatestGrowthHint, GrowthEntryRow } from "../../ui/GrowthUI.jsx";
-import { PlayerAvatar } from "../../ui/PlayerFace.jsx";
+import Jersey from './PlayerJersey.jsx';
+import {gsap} from 'gsap';
+import {useGSAP} from '@gsap/react';
+import './squad.css';
 import { withDerivedStats } from "../../platform/talents/playerDerivedStats.js";
-import { ROSTER_TIERS, tierOf } from "../../platform/contracts/matchSquad.js";
+import { ROSTER_TIERS, tierOf, isEligible } from "../../platform/contracts/matchSquad.js";
 import { restBookingOf } from "../../platform/condition/restBooking.js";
-import { conditionSummary } from "../../platform/condition/playerCondition.js";
+import { conditionSummary, isMatchFit } from "../../platform/condition/playerCondition.js";
 import { totalXpForLevel, xpRequiredForLevel } from "../../platform/progress/playerLevel.js";
 import { careerStageOf } from "../../ui/playerProfileFoundation.js";
 import { ESMO_CSS_VARS } from "../../ui/designSystem.js";
 import { useIsMobile } from "../../ui/useViewport.js";
-import { GamePageHeader, PlayerListRow, ProgressBar, StatTile, StatusBadge } from "../../ui/PlayerUi.jsx";
+import { PlayerListRow, ProgressBar } from "../../ui/PlayerUi.jsx";
 import "../../ui/playerUi.css";
 import { GC } from "../../ui/theme.js";
 import ManageFrame from "./ManageFrame.jsx";
 import { usePlayerUiMotion } from "./usePlayerUiMotion.js";
 
-const FILTERS = ["全部", "主力", "預備隊", "訓練中", "閒置"];
+const FILTERS = ["全部", ...Object.values(ROSTER_TIERS).map(t=>t.label), "訓練中", "休息中", "不可出賽"];
 const GAME_FILTERS = ["全部", "MOBA", "CS"];
 
 const CS_ROLE_LABELS = Object.freeze({
@@ -139,9 +142,15 @@ const levelProgressOf = (p) => {
   const into = Math.max(0, xp - base);
   return { into: Math.round(into), need: Math.round(need), pct: need > 0 ? Math.min(100, Math.round((into / need) * 100)) : 0 };
 };
-const statusOf = (p) => ((p.energy ?? 100) < 30 ? "閒置" : p.status === "主力" ? "主力" : p.status || "預備隊");
-const statusColor = (st) => (st === "主力" ? GC.green : st === "閒置" ? GC.red : st === "訓練中" ? GC.gold : GC.gray);
-const statusToneOf = (st) => (st === "主力" ? "positive" : st === "閒置" ? "danger" : st === "訓練中" ? "warning" : "neutral");
+const available = p => isEligible(p) && isMatchFit(p);
+const statusOf = p => ROSTER_TIERS[tierOf(p)].label;
+const statusColor = st => st==="一隊"?GC.green:st==="替補"?GC.blueL:GC.gray;
+function matches(p,filter) {
+  if(filter==="訓練中")return restBookingOf(p).kind==="training";
+  if(filter==="休息中")return restBookingOf(p).kind==="rest";
+  if(filter==="不可出賽")return !available(p);
+  return filter==="全部"||filter===statusOf(p);
+}
 
 /**
  * @param {"roster"|"talent"} [purpose] 集中驗收修正（項目五）：
@@ -157,10 +166,13 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
   const assignTraining = useProfileStore((s) => s.assignTraining);
   const renamePlayer = useProfileStore((s) => s.renamePlayer);
   const setPlayerRole = useProfileStore((s) => s.setPlayerRole);
-  const setPlayerStatus = useProfileStore((s) => s.setPlayerStatus);
+
   const setRosterTier = useProfileStore((s) => s.setRosterTier);
   const [filter, setFilter] = useState("全部");
-  const [gameFilter, setGameFilter] = useState("全部");
+  const [gameFilter, setGameFilter] = useState("MOBA");
+  const [order,setOrder]=useState("名單順序");
+  const [pair,setPair]=useState([]);
+  const previous=useRef(new Map());
   const [selId, setSelId] = useState(null);
   const [detailMode, setDetailMode] = useState("MOBA");
   const [editName, setEditName] = useState(false);
@@ -170,16 +182,30 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
   usePlayerUiMotion(rootRef, { mobile: isMobile, selectedId: selId, mode: detailMode });
 
   const sel = players.find((p) => p.id === selId) || null;
-  const filtered = players.filter((p) => {
-    const e = p.energy ?? 100;
-    if (filter === "全部") return true;
-    if (filter === "訓練中") return Boolean(p.training) || (e < 85 && e >= 30);
-    if (filter === "閒置") return e < 30;
-    return statusOf(p) === filter;
-  });
+  const both = gameFilter === "全部";
   const isCsView = gameFilter === "CS";
+  const rating=p=>calcPower(withDerivedStats(p),isCsView?"fps":"moba");
+  const filtered=players.filter(p=>matches(p,filter));
+  if(order==="合約到期") filtered.sort((a,b)=>(a.contract??Infinity)-(b.contract??Infinity));
+  else if(order!=="名單順序"){
+    const value=order==="戰力"?rating:order==="潛力"?p=>p.potential??80:p=>conditionSummary(p).energy;
+    filtered.sort((a,b)=>value(b)-value(a));
+  }
+  const compared=pair.map(id=>players.find(p=>p.id===id)).filter(Boolean);
+  const toggle=id=>setPair(ids=>ids.includes(id)?ids.filter(x=>x!==id):[...ids.slice(-1),id]);
+  useGSAP(()=>{
+    const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const rows=rootRef.current.querySelectorAll('.squad-row');
+    const next=new Map();
+    rows.forEach(el=>{
+      const y=el.offsetTop, old=previous.current.get(el.dataset.pid);
+      next.set(el.dataset.pid,y);
+      if(!reduce && old!=null && old!==y) gsap.from(el,{y:old-y,duration:.34,ease:"power2.out",clearProps:"transform"});
+    });
+    previous.current=next;
+  },{scope:rootRef,dependencies:[order,filter,gameFilter,isMobile],revertOnUpdate:true});
   const contractSummary = useMemo(() => {
-    const days = players.map((player) => Number(player.contract ?? 365)).filter(Number.isFinite);
+    const days = players.map((player) => Number(player.contract ?? NaN)).filter(Number.isFinite);
     return {
       expiring: days.filter((value) => value <= 30).length,
       soonest: days.length ? Math.min(...days) : null,
@@ -187,7 +213,7 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
   }, [players]);
 
   return (
-    <ManageFrame
+    <ManageFrame wide
       title={talentMode ? "選擇要培養的選手" : "選手名單"}
       subtitle={talentMode ? "TALENT · 選擇選手後進入天賦樹" : "ROSTER"} onBack={onBack}
       right={talentMode
@@ -201,13 +227,16 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
         className="player-ui-screen player-ui-roster"
         style={{ ...ESMO_CSS_VARS, "--player-accent": isCsView ? GC.gold : GC.purp }}
       >
-      <GamePageHeader
-        eyebrow={talentMode ? "TALENT / PLAYER PICK" : "ROSTER / TEAM SIGNAL"}
-        title={talentMode ? "選擇要培養的選手" : "選手名單"}
-        detail={`${players.length} / ${ROSTER_CAP} 人 · ${filtered.length} 人符合目前篩選`}
-        icon="users"
-        actions={<StatusBadge label={isCsView ? "CS VIEW" : "MOBA VIEW"} tone={isCsView ? "tactical" : "info"} icon="compete" />}
-      />
+      <header className="squad-banner" data-player-ui-reveal>
+        <div><small>{gameFilter}　／　{talentMode?"選手培養":"出賽準備"}</small>
+          <h2>{players.filter(available).length} <span>人可出賽</span></h2>
+          <span>訓練中 {players.filter(p=>matches(p,"訓練中")).length}　休息中 {players.filter(p=>matches(p,"休息中")).length}</span>
+        </div>
+        <div><small>合約提醒</small>
+          <strong>{contractSummary.expiring} 人於 30 天內到期</strong>
+          <span>{contractSummary.soonest==null?'尚無到期資料':'最短剩餘 '+contractSummary.soonest+' 天'}</span>
+        </div>
+      </header>
       <div data-roster-filters className="player-ui-roster__filters">
         <div className="player-ui-filter-group">
           <span className="player-ui-filter-group__label">遊戲</span>
@@ -227,10 +256,23 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
         </div>
       </div>
 
-      <div className="player-ui-profile-summary-grid player-ui-roster-summary-strip" data-player-ui-reveal>
-        <StatTile label="目前顯示" value={filtered.length} detail={`共 ${players.length} 名選手`} tone="info" />
-        <StatTile label="合約提醒" value={contractSummary.expiring} detail={contractSummary.soonest == null ? "尚無到期資料" : `最近 ${contractSummary.soonest} 天`} tone={contractSummary.expiring > 0 ? "warning" : "positive"} />
+      <div className="squad-toolbar">
+        <b aria-live="polite">顯示 {filtered.length} / {players.length} 人</b>
+        <label>排序 <select value={order} onChange={e=>setOrder(e.target.value)}>
+          {["名單順序","戰力","潛力","體力","合約到期"].map(o=><option key={o} value={o}>{both&&o==="戰力"?"MOBA 戰力":o}</option>)}
+        </select></label>
       </div>
+      {compared.length>0&&<section className="squad-compare" aria-label="選手比較">
+        <div><b>{gameFilter} 比較</b><button onClick={()=>setPair([])}>清除</button></div>
+        {compared.map(p=><div key={p.id}><strong>{p.name}</strong>
+          <span>{isCsView?CS_ROLE_LABELS[csRoleOf(p)]:p.role} · 戰力 {rating(p)}</span>
+          {both&&<span>CS · {CS_ROLE_LABELS[csRoleOf(p)]} · 戰力 {calcPower(withDerivedStats(p),"fps")}</span>}
+          <span>潛力 {p.potential ?? 80}{p.potential==null&&"（預設）"} · 體力 {conditionSummary(p).energy}</span>
+          <span>強項　{csHighlights(withDerivedStats(p)).strengths.map(({def,value})=>def.zh+" "+value).join("、")}</span>
+        </div>)}
+        {compared.length===1&&<span>再選一名選手</span>}
+      </section>}
+      {!filtered.length&&<div className="squad-empty">目前沒有符合條件的選手。<button onClick={()=>setFilter('全部')}>顯示全部</button></div>}
 
       {developmentEffects.unlocks.contractSummary && (
         <section data-testid="contract-summary" style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 7, background: GC.card, border: "1px solid " + GC.purp + "55", borderRadius: 11, padding: "9px 11px", marginBottom: 10 }}>
@@ -250,38 +292,44 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
 
       <div className="player-ui-roster__list">
         {filtered.map((p) => {
+          const booking=restBookingOf(p);
           const st = statusOf(p);
           const c = statusColor(st);
           const dp = withDerivedStats(p);
           const a = aggr(dp);   // S27：顯示 derived（含天賦）
           //  Milestone O2：狀態摘要（唯讀，由 condition 層產生，畫面不自己算）
           const cond = conditionSummary(p);
+          const ready = available(p);
           const lvProg = levelProgressOf(p);
           const mp = calcPower(dp, "moba"), fp = calcPower(dp, "fps");
           const csRole = csRoleOf(p);
           const career = careerStageOf(p);
           return (
-            <PlayerListRow key={p.id} data-testid={`roster-player-${p.id}`} data-roster-card selected={p.id === selId} onClick={() => { if (talentMode) { onPlayer?.(p.id); return; } setDetailMode(isCsView ? "CS" : "MOBA"); setSelId(p.id); setEditName(false); }}
+            <div key={p.id} className="squad-row" data-pid={p.id}>
+            <PlayerListRow data-testid={`roster-player-${p.id}`} data-roster-card selected={p.id === selId} onClick={() => { if (talentMode) { onPlayer?.(p.id); return; } setDetailMode(isCsView ? "CS" : "MOBA"); setSelId(p.id); setEditName(false); }}
               >
-              <div data-roster-card-avatar className="player-ui-list-row__avatar"><PlayerAvatar player={p} size={46} ring={c} /></div>
+              <div data-roster-card-avatar className="player-ui-list-row__avatar"><Jersey player={p} size={50} ring={c} /></div>
               <div data-roster-card-summary className="player-ui-list-row__body">
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                   <span style={{ color: "white", fontSize: 13, fontWeight: 800 }}>{p.name}</span>
                   {/* S26【A】：選手等級直接讀 profileStore 持久化值（賽後升級即時反映） */}
                   <span style={{ color: GC.gold, fontSize: 9, fontWeight: 800, background: "rgba(251,191,36,0.12)", borderRadius: 5, padding: "1px 5px" }}>Lv.{p.lv ?? 1}</span>
                   {isCsView ? <span style={{ color: "#fb923c", fontSize: 9, fontWeight: 700 }}>{CS_ROLE_LABELS[csRole]}</span> : <span style={{ color: GC.gray, fontSize: 9 }}>{p.role}</span>}
-                  {personalityById(p.personality) && <span style={{ fontSize: 10 }}>{personalityById(p.personality).emoji}</span>}
+                  {personalityById(p.personality) && <span style={{ fontSize: 10 }}>{personalityById(p.personality).zh}</span>}
                   {career.available && <span data-testid="roster-career-badge" style={{ color: GC.blueL, background: "rgba(96,165,250,0.12)", borderRadius: 5, padding: "1px 5px", fontSize: 8, fontWeight: 800 }}>{career.label}</span>}
-                  {String(p.id).startsWith("r") && <span style={{ color: GC.green, fontSize: 7, fontWeight: 700 }}>🆕</span>}
+                  {String(p.id).startsWith("r") && <span style={{ color: GC.green, fontSize: 7, fontWeight: 700 }}>新加入</span>}
                   {/* O2：可否出賽——顏色配文字，不只靠顏色 */}
                   <span style={{
                     marginLeft: "auto", fontSize: 8, fontWeight: 800, borderRadius: 5, padding: "1px 5px",
-                    background: cond.canPlay ? "rgba(52,211,153,0.14)" : "rgba(248,113,113,0.14)",
-                    color: cond.canPlay ? GC.green : GC.red,
+                    background: ready ? "rgba(52,211,153,0.14)" : "rgba(248,113,113,0.14)",
+                    color: ready ? GC.green : GC.red,
                   }}>
-                    {cond.canPlay ? "可出賽" : "不可出賽"}
+                    {ready ? "可出賽" : "不可出賽"}
                   </span>
                 </div>
+                {both&&<div className="squad-task">CS 戰力 {fp} · {CS_ROLE_LABELS[csRole]}</div>}
+                {order==="合約到期"&&<div className="squad-task">{p.contract==null?"期限未登錄":"合約剩 "+p.contract+" 天"}</div>}
+                {booking.kind!=="free"&&<div className="squad-task">{booking.label}</div>}
                 {/* O2：經驗進度 ＋ 體力（疲勞）兩條細軸 */}
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
                   <span style={{ color: GC.gray, fontSize: 7.5, width: 20 }}>EXP</span>
@@ -317,26 +365,29 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
               </div>
               <div data-roster-card-meta className="player-ui-list-row__trailing">
                   <div style={{ display: "flex", gap: 4, justifyContent: "flex-end", marginBottom: 2 }}>
-                  <span style={{ color: isCsView ? "#fb923c" : GC.purp, fontSize: 9, fontWeight: 700 }}>戰力 {isCsView ? fp : mp}</span>
+                  <span style={{ color: isCsView ? "#fb923c" : GC.purp, fontSize: 9, fontWeight: 700 }}>{both&&"MOBA "}戰力 {isCsView ? fp : mp}</span>
                 </div>
-                <div style={{ color: GC.gold, fontSize: 8, fontWeight: 700, marginBottom: 2 }}>潛力 {p.potential ?? 80}</div>
+                <div style={{ color: GC.gold, fontSize: 8, fontWeight: 700, marginBottom: 2 }}>潛力 {p.potential ?? 80}{p.potential==null&&"（預設）"}</div>
                 {talentMode ? (
                   <span data-testid="talent-open" style={{ display: "inline-flex", alignItems: "center", gap: 3, background: "rgba(167,139,250,0.16)", border: `1px solid ${GC.purp}66`, color: "#ddd6fe", fontSize: 9, fontWeight: 800, borderRadius: 6, padding: "3px 7px", whiteSpace: "nowrap" }}>
-                    🌿 查看天賦{Number(p.talentPoints) > 0 ? ` · ${p.talentPoints}點` : ""}
+                    查看天賦{Number(p.talentPoints) > 0 ? ` · ${p.talentPoints}點` : ""}
                   </span>
                 ) : (
                   <span style={{ background: `${c}22`, color: c, fontSize: 8, fontWeight: 700, borderRadius: 5, padding: "2px 6px" }}>{st}</span>
                 )}
               </div>
             </PlayerListRow>
+            {!talentMode&&<button className="squad-add" aria-label={'比較 '+p.name} aria-pressed={pair.includes(p.id)}
+              onClick={()=>toggle(p.id)} disabled={compared.length===2&&!pair.includes(p.id)}>{pair.includes(p.id)?'移除':'比較'}</button>}
+            </div>
           );
         })}
       </div>
 
       {!talentMode && players.length < ROSTER_CAP && (
-        <div className="player-ui-empty-action" role={onRecruit ? "button" : undefined} tabIndex={onRecruit ? 0 : undefined} onClick={onRecruit} style={{ textAlign: "center", color: GC.gray, fontSize: 10, marginTop: 14, padding: 12, border: "1px dashed rgba(255,255,255,0.1)", borderRadius: 12, cursor: onRecruit ? "pointer" : "default" }}>
+        <button type="button" className="player-ui-empty-action" disabled={!onRecruit} onClick={onRecruit} style={{ textAlign: "center", color: GC.gray, fontSize: 10, marginTop: 14, padding: 12, border: "1px dashed rgba(255,255,255,0.1)", borderRadius: 12, cursor: onRecruit ? "pointer" : "default" }}>
           還可招募 {ROSTER_CAP - players.length} 名選手 · 到「球探招募」挖掘新星
-        </div>
+        </button>
       )}
 
       {sel && (() => {
@@ -354,13 +405,13 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
           <div data-roster-modal data-player-ui-reveal className="player-ui-roster__modal" onClick={() => setSelId(null)}>
             <div data-roster-modal-body data-player-ui-modal-body className="player-ui-roster__modal-body" onClick={(e) => e.stopPropagation()}>
               <div className="player-ui-modal-header">
-                <PlayerAvatar player={sel} size={60} ring={condColor} radius={14} />
+                <Jersey player={sel} size={56} ring={condColor} />
                 <div className="player-ui-modal-header__identity">
                   <div className="player-ui-modal-header__name">{sel.name}</div>
                   {/* S26【C】：移除靜態英雄綁定（英雄只在 MOBA 流程顯示）；【A】改顯示持久化 XP */}
                   <div className="player-ui-modal-header__detail">{detailMode === "CS" ? CS_ROLE_LABELS[csRole] : sel.role} · Lv.{lp.newLevel} · XP {lp.xpIntoLevel}/{lp.xpForNextLevel}</div>
                   <ProgressBar label="EXP" value={lp.xpForNextLevel > 0 ? (lp.xpIntoLevel / lp.xpForNextLevel) * 100 : 0} detail={`${lp.xpIntoLevel}/${lp.xpForNextLevel}`} accent={GC.gold} compact />
-                  {pers && <div style={{ marginTop: 3, fontSize: 10 }}>{pers.emoji} <span style={{ color: GC.purp, fontWeight: 700 }}>{pers.zh}</span></div>}
+                  {pers && <div style={{ marginTop: 3, fontSize: 10 }}><span style={{ color: GC.purp, fontWeight: 700 }}>{pers.zh}</span></div>}
                 </div>
                 <button type="button" aria-label="關閉選手摘要" className="player-ui-close-button" onClick={() => setSelId(null)}>✕</button>
               </div>
@@ -374,7 +425,7 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
               {onPlayer && (
                 <button onClick={() => onPlayer(sel.id)}
                   type="button" className="player-ui-primary-action">
-                  📋 開啟完整選手檔案
+                  開啟完整選手檔案
                 </button>
               )}
 
@@ -466,6 +517,7 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
                 {/* Milestone O2：出賽狀態（等級進度／體力／連續出賽／可否出賽） */}
                 {(() => {
                   const cond = conditionSummary(sel);
+                  const ready = available(sel);
                   const lp = levelProgressOf(sel);
                   return (
                     <div style={{ background: "rgba(255,255,255,0.04)", borderRadius: 10, padding: "9px 10px", marginBottom: 10 }}>
@@ -473,9 +525,9 @@ export default function RosterScreen({ onBack, onRecruit, onPlayer, purpose = "r
                         <span style={{ color: "white", fontSize: 11.5, fontWeight: 800 }}>出賽狀態</span>
                         <span style={{
                           fontSize: 9, fontWeight: 800, borderRadius: 5, padding: "1px 6px",
-                          background: cond.canPlay ? "rgba(52,211,153,0.14)" : "rgba(248,113,113,0.14)",
-                          color: cond.canPlay ? GC.green : GC.red,
-                        }}>{cond.canPlay ? "可出賽" : "不可出賽"}</span>
+                          background: ready ? "rgba(52,211,153,0.14)" : "rgba(248,113,113,0.14)",
+                          color: ready ? GC.green : GC.red,
+                        }}>{ready ? "可出賽" : "不可出賽"}</span>
                         <span style={{ color: GC.gray, fontSize: 9 }}>{cond.condition}</span>
                       </div>
                       {!cond.canPlay && cond.reason && (

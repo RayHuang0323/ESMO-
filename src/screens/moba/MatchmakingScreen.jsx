@@ -20,7 +20,8 @@ export default function MatchmakingScreen({ onDone, onBack }) {
     Promise.all([import("../../featureFlags.js"), import("../../platform/contracts/matchRuleset.js"), import("../../battle/moba/liveMatchSetup.js"), import("../../battle/moba/sim/prewarmDetGeometry.js")])
       .then(([FF, RS, LMS, PW]) => {
         const ruleset = RS.resolveRulesetForMode({ mode: LMS.LIVE_RULESET_MODE, flags: FF.FEATURE_FLAGS });
-        if (PW.rulesetNeedsDetPrewarm(ruleset)) PW.startDetGeometryPrewarm();
+        //  MOBA Core Unification（TD-TAC-73）：moba-sim.v31 以後的 det 規則集改在 Web Worker 建幾何（prewarmOptionsFor；v26／v27 照舊分段）。
+        if (PW.rulesetNeedsDetPrewarm(ruleset)) PW.startDetGeometryPrewarm(PW.prewarmOptionsFor(ruleset));
       })
       .catch((err) => console.warn("[MatchmakingScreen] det geometry prewarm skipped:", err));
   }, []);

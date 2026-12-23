@@ -34,6 +34,8 @@ import { useIsMobile } from "../../ui/useViewport.js";
 import { GamePageHeader, PlayerListRow, ProgressBar, StatTile, StatusBadge } from "../../ui/PlayerUi.jsx";
 import "../../ui/playerUi.css";
 import ManageFrame from "./ManageFrame.jsx";
+import { ROSTER_TIERS, tierOf } from "../../platform/contracts/matchSquad.js";
+import Jersey from './PlayerJersey.jsx';
 import { usePlayerUiMotion } from "./usePlayerUiMotion.js";
 
 const HIGH = 74;
@@ -124,7 +126,7 @@ export default function PlayerDetailScreen({ playerId, onBack, onTalent, onOpenT
   //  Milestone P1：近期成長紀錄。直接讀選手身上的帳簿（唯一來源），
   //  **不重新推算**任何一筆——歷史是結算當下寫下的，不是事後回推的。
   const growthLog = growthLogOf(p);
-  const initials = p.name.slice(0, 2).toUpperCase();
+
   const moraleColor = morale >= 85 ? "#34d399" : morale >= 65 ? "#fbbf24" : "#f87171";
   const energyColor = energy >= 70 ? "#34d399" : energy >= 40 ? "#fbbf24" : "#f87171";
 
@@ -135,11 +137,11 @@ export default function PlayerDetailScreen({ playerId, onBack, onTalent, onOpenT
     gameMode === "CS"
       ? null
       : { label: mobaOtherSuitability[0] ? `其他適配 ${mobaOtherSuitability[0].pos.replace("MOBA", "")} ${mobaOtherSuitability[0].fit}` : `主要定位 ${p.role}`, color: "#f59e0b", bg: "rgba(245,158,11,0.12)", border: "rgba(245,158,11,0.28)" },
-    { label: p.status || "預備隊", color: "#34d399", bg: "rgba(52,211,153,0.12)", border: "rgba(52,211,153,0.28)" },
+    { label: ROSTER_TIERS[tierOf(p)].label, color: "#34d399", bg: "rgba(52,211,153,0.12)", border: "rgba(52,211,153,0.28)" },
   ].filter(Boolean);
 
   return (
-    <ManageFrame title="選手檔案" subtitle="PLAYER PROFILE" onBack={onBack}>
+    <ManageFrame wide title="選手檔案" subtitle="PLAYER PROFILE" onBack={onBack}>
       <div
         ref={rootRef}
         data-player-detail-screen
@@ -159,7 +161,7 @@ export default function PlayerDetailScreen({ playerId, onBack, onTalent, onOpenT
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
             <div style={{ position: "relative" }}>
               <AvatarRing size={96} stroke={4} pct={pow} ringColor={gameMode === "CS" ? "#fb923c" : "#a78bfa"}>
-                <div style={{ width: "100%", height: "100%", background: "linear-gradient(145deg,#4c1d95,#1e1b4b)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 900, color: "white", fontFamily: "'Courier New',monospace", letterSpacing: "-0.03em" }}>{initials}</div>
+                <div style={{ width: "100%", height: "100%", background: "linear-gradient(145deg,#4c1d95,#1e1b4b)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 900, color: "white", fontFamily: "'Courier New',monospace", letterSpacing: "-0.03em" }}><Jersey player={p} size={64} ring={energyColor}/></div>
               </AvatarRing>
               <div style={{ position: "absolute", bottom: -4, left: "50%", transform: "translateX(-50%)", background: "linear-gradient(135deg,#7c3aed,#a78bfa)", borderRadius: 99, padding: "2px 9px", fontSize: 9, fontWeight: 900, color: "white", border: "2px solid #121113", whiteSpace: "nowrap", letterSpacing: "0.04em", boxShadow: "0 3px 10px rgba(124,58,237,0.5)" }}>Lv. {lp.newLevel}</div>
               <div style={{ position: "absolute", top: 4, right: 2, width: 12, height: 12, borderRadius: "50%", background: energyColor, border: "2.5px solid #121113", boxShadow: `0 0 6px ${energyColor}` }} />

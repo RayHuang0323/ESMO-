@@ -56,6 +56,8 @@ function RoundMap({ frames, info, map, library, onMoment, follow, pausedAt }) {
     </div>
     <div className="cs-film-moments">
       <strong>個人關鍵時刻</strong>
+      {stages.length>0 && <small>已記錄 {stages.length} 次戰術階段事件，點選時間可回看。</small>}
+      {!stages.length && !!moments.length && <small>本回合未記錄此選手的戰術調整，僅列實際事件。</small>}
       {!moments.length && !stages.length && <span>沒有可定位的個人事件</span>}
       {[...stages,...moments].sort((a,b)=>a.fi-b.fi).map((event,i)=>{
         const start=clipStart(frames,event.fi);

@@ -9,13 +9,17 @@
 //    指派 / 推進 / 取消一律呼叫 Store（成長結算＝playerModel.applyCourse 純函數）。
 //  ⚠ 訓練提升的是「經營端能力值」；Battle Balance / LogicEngine 不受影響。
 // ============================================================================
+import './clubLab.css';
+import {Dumbbell, BatteryCharging, CalendarDays, Crosshair, MousePointer2, Footprints, Route, Film, Brain, UsersRound, BookOpen, ShieldCheck} from 'lucide-react';
+const courseArt={aim:Crosshair, mechanics:MousePointer2, positioning:Footprints, tactics:Route,
+  vod:Film, mental:Brain, teamwork:UsersRound, meta:BookOpen, mentality:ShieldCheck, rest:BatteryCharging};
 import React, { useState } from "react";
 import { useProfileStore } from "../../platform/profileStore.js";
 import {
   STAT_DEF, TRAINING_COURSES, courseById, calculateCourse, calcPower, bestPositions, personalityById, statZh,
 } from "../../data/playerModel.js";
 import { StatGainList } from "../../ui/GrowthUI.jsx";
-import { PlayerAvatar } from "../../ui/PlayerFace.jsx";
+import Jersey from './PlayerJersey.jsx';
 import { withDerivedStats } from "../../platform/talents/playerDerivedStats.js";
 import { GC } from "../../ui/theme.js";
 import ManageFrame from "./ManageFrame.jsx";
@@ -48,13 +52,18 @@ export default function TrainingScreen({ onBack, recommendation = null }) {
   const push = (t, entry = null) => setLog((l) => [{ t, entry }, ...l].slice(0, 12));
   const training = players.filter((p) => p.training);
   const idle = players.filter((p) => !p.training);
-  const sel = idle.find((p) => p.id === selId) || null;
+  const sel = idle.find((p) => p.id === selId) || (!selId&&!recommendation?idle[0]:null);
+  const reduction=useProfileStore(s=>s.clubCapabilities().total.trainingDaysReduction);
 
   const assign = (p, courseId) => {
     const c = courseById(courseId);
     if (!c) return;
     if (c.id !== "rest" && (p.energy ?? 100) < c.energyCost) { push(`${p.name} 體力不足(需${c.energyCost})`); return; }
-    if (assignTraining(p.id, courseId)) push(`${p.name} 開始「${c.name}」，需 ${c.hours} 天`);
+    if (assignTraining(p.id, courseId)) {
+      const scheduled=useProfileStore.getState().players.find(x=>x.id===p.id)?.training;
+      push(`${p.name} 開始「${c.name}」${scheduled?'，需 '+scheduled.totalDays+' 天':''}`);
+      if(!recommendation)setSelId(null);
+    }else push("選手狀態已變動，請重新選擇課程。");
   };
 
   const advance = () => {
@@ -89,17 +98,28 @@ export default function TrainingScreen({ onBack, recommendation = null }) {
   };
 
   return (
-    <ManageFrame
+    <ManageFrame wide
       title="訓練中心" subtitle="TRAINING" onBack={onBack}
       right={<span style={{ background: "rgba(167,139,250,0.15)", color: GC.purp, fontSize: 11, fontWeight: 800, borderRadius: 8, padding: "4px 10px", whiteSpace: "nowrap" }}>第 {meta.week ?? 1} 週</span>}
     >
+      <div className="training-base">
       <DevQuickRecovery />
+      <div className="camp-banner">
+        <div><small>PLAYER DEVELOPMENT　／　生涯第 {meta.days} 天</small>
+        <h2>訓練基地</h2><span>{idle.length} 人待命　·　{training.length} 人訓練中</span></div>
+        <div><CalendarDays aria-hidden size={24}/><b>{training.length?'最快 '+Math.min(...training.map(p=>p.training.daysLeft))+' 天後完成':'尚無排程'}</b>
+          {reduction>0&&<small>俱樂部訓練減免 {reduction} 天 · 最少 1 天</small>}</div>
+      </div>
+      <div role="status" className="camp-receipt">{log[0]&&<div key={log[0].t} className="camp-feedback">
+        <strong>{log[0].t}</strong>
+        {log[0].entry&&<StatGainList gains={log[0].entry.gains} entry={log[0].entry}/>}
+      </div>}</div>
       {recommendation&&<CsTrainingReview player={players.find(p=>p.id===selId)} courseId={coachingCourse} blockedReason={csCoachingTrainingBlock(activeSession)} onConfirm={()=>{const state=useProfileStore.getState(),p=state.players.find(p=>p.id===selId);if(p&&!p.training&&!csCoachingTrainingBlock(state.matchmaking?.session))assign(p,coachingCourse);}}/>}
       <div style={{ color: GC.gray, fontSize: 10, marginBottom: 12 }}>指派訓練後需推進天數才完成，訓練期間選手無法操作</div>
 
       <button data-testid="training-advance-day" onClick={advance}
         style={{ width: "100%", background: training.length > 0 ? `linear-gradient(135deg,${GC.purp},#7c3aed)` : GC.card, border: training.length > 0 ? "none" : "1px solid rgba(255,255,255,0.08)", borderRadius: 12, padding: 13, cursor: "pointer", color: training.length > 0 ? "#fff" : GC.gray, fontSize: 14, fontWeight: 800, marginBottom: 14 }}>
-        ⏭️ {training.length > 0 ? `推進訓練日（${training.length} 人訓練中）` : "推進一天"}
+        {training.length > 0 ? `推進訓練日（${training.length} 人訓練中）` : "推進一天"}
       </button>
 
       {/* 訓練進行中 */}
@@ -112,11 +132,11 @@ export default function TrainingScreen({ onBack, recommendation = null }) {
               const prog = (p.training.totalDays - p.training.daysLeft) / p.training.totalDays * 100;
               return (
                 <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, background: GC.card, borderRadius: 11, padding: "10px 12px", border: `1px solid ${GC.purp}44` }}>
-                  <PlayerAvatar player={p} size={36} ring={GC.purp} />
+                  <Jersey player={p} size={36} ring={GC.purp} />
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
                       <span style={{ color: "white", fontSize: 12, fontWeight: 700 }}>{p.name}</span>
-                      <span style={{ color: GC.purp, fontSize: 9 }}>{c?.emoji}{c?.name}</span>
+                      <span style={{ color: GC.purp, fontSize: 9 }}>{c?.name}</span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
                       <div style={{ flex: 1, height: 5, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
@@ -138,14 +158,15 @@ export default function TrainingScreen({ onBack, recommendation = null }) {
       <div style={{ color: GC.gray, fontSize: 10, fontWeight: 700, marginBottom: 6 }}>指派訓練</div>
       <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4, marginBottom: 12 }}>
         {idle.map((p) => {
-          const isActive = selId === p.id;
+          const isActive = sel?.id === p.id;
           const cond = p.condition || "正常";
           const cc = condColorOf(cond);
           const e = p.energy ?? 100;
           return (
-            <button key={p.id} onClick={() => setSelId(p.id)}
+            <button className="camp-player" aria-pressed={isActive} key={p.id} onClick={() => setSelId(p.id)}
               style={{ flexShrink: 0, width: 72, background: isActive ? GC.card2 : GC.card, border: `1.5px solid ${isActive ? GC.purp : "rgba(255,255,255,0.06)"}`, borderRadius: 11, padding: "8px 4px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-              <PlayerAvatar player={p} size={36} ring={cc} />
+              <small className="camp-role">{p.role}</small>
+              <Jersey player={p} size={52} ring={cc}/>
               <span style={{ color: "white", fontSize: 9, fontWeight: 700 }}>{p.name}</span>
               <span style={{ color: cc, fontSize: 7.5 }}>{cond}</span>
               <div style={{ width: "100%", height: 3, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden" }}>
@@ -161,16 +182,16 @@ export default function TrainingScreen({ onBack, recommendation = null }) {
         const pers = personalityById(sel.personality);
         const dsel = withDerivedStats(sel); const bp = bestPositions(dsel);
         return (
-          <div>
-            <div style={{ background: GC.card, borderRadius: 12, padding: "12px 14px", marginBottom: 12, border: "1px solid rgba(255,255,255,0.06)" }}>
+          <div className="camp-grid" key={sel.id}>
+            <div className="camp-sheet" style={{ background: GC.card, borderRadius: 12, padding: "12px 14px", marginBottom: 12, border: "1px solid rgba(255,255,255,0.06)" }}>
               <div style={{ marginBottom: 8 }}>
                 <span style={{ color: "white", fontSize: 14, fontWeight: 800 }}>{sel.name}</span>
                 <span style={{ color: GC.gray, fontSize: 10, marginLeft: 6 }}>{sel.role}</span>
-                {pers && <span style={{ marginLeft: 6, fontSize: 10 }}>{pers.emoji}{pers.zh}</span>}
+                {pers && <span style={{ marginLeft: 6, fontSize: 10 }}>{pers.zh}</span>}
               </div>
               <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
                 <span style={{ background: "rgba(167,139,250,0.15)", color: GC.purp, fontSize: 9, fontWeight: 700, borderRadius: 6, padding: "2px 6px" }}>MOBA {calcPower(dsel, "moba")} · 適{bp.moba.pos.replace("MOBA", "")}</span>
-                <span style={{ background: "rgba(251,146,60,0.15)", color: "#fb923c", fontSize: 9, fontWeight: 700, borderRadius: 6, padding: "2px 6px" }}>FPS {calcPower(dsel, "fps")} · 適{bp.fps.pos.replace("FPS", "")}</span>
+                <span style={{ background: "rgba(251,146,60,0.15)", color: "#fb923c", fontSize: 9, fontWeight: 700, borderRadius: 6, padding: "2px 6px" }}>CS {calcPower(dsel, "fps")} · 適{bp.fps.pos.replace("FPS", "")}</span>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2px 12px" }}>
                 {STAT_DEF.map((s) => {
@@ -189,18 +210,19 @@ export default function TrainingScreen({ onBack, recommendation = null }) {
               </div>
             </div>
 
-            <div style={{ color: GC.gray, fontSize: 10, fontWeight: 700, marginBottom: 6 }}>選擇課程指派</div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
+            <section><h3>選擇課程指派</h3><p>{recommendation?'選課後請回到教練建議確認。':'選擇課程即指派給 '+sel.name+'。'}</p>
+            <div className="camp-courses">
               {TRAINING_COURSES.map((c) => {
                 const isRest = c.id === "rest";
                 const canDo = isRest || (sel.energy ?? 100) >= c.energyCost;
                 // 預估與完成時 applyCourse 使用同一個純 calculator，不在 UI 重算。
                 const preview = calculateCourse(sel, c.id);
+                const CourseIcon=courseArt[c.id]??Dumbbell;
                 return (
-                  <button key={c.id} data-course-id={c.id} onClick={() => { if (canDo) { if(recommendation)setCoachingCourse(c.id);else assign(sel, c.id); } }}
+                  <button disabled={!canDo} key={c.id} data-course-id={c.id} onClick={() => { if (canDo) { if(recommendation)setCoachingCourse(c.id);else assign(sel, c.id); } }}
                     style={{ background: canDo ? GC.card : "rgba(255,255,255,0.02)", border: `1px solid ${canDo ? (isRest ? GC.green : GC.purp) + "33" : "rgba(255,255,255,0.04)"}`, borderRadius: 10, padding: 10, cursor: canDo ? "pointer" : "not-allowed", opacity: canDo ? 1 : 0.5, textAlign: "left" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 4 }}>
-                      <span style={{ fontSize: 14 }}>{c.emoji}</span>
+                      <CourseIcon size={21} aria-hidden="true"/>
                       <span style={{ color: "white", fontSize: 11, fontWeight: 700 }}>{c.name}</span>
                     </div>
                     {!isRest && <>
@@ -209,11 +231,11 @@ export default function TrainingScreen({ onBack, recommendation = null }) {
                         效率 {Math.round((preview.efficiency ?? 0) * 100)}% · {(preview.reasons ?? []).join("／")}
                       </div>
                     </>}
-                    <div style={{ color: isRest ? GC.green : GC.gray, fontSize: 8 }}>{isRest ? `休息 ${c.hours}天 · 體力+30` : `${c.hours}天 · 耗體力 ${c.energyCost}`}</div>
+                    <div style={{ color: isRest ? GC.green : GC.gray, fontSize: 8 }}>{isRest ? `休息 ${c.hours}天 · 體力+30` : `基礎 ${c.hours} 天 · 耗體力 ${c.energyCost}${canDo?'':' · 體力不足'}`}</div>
                   </button>
                 );
               })}
-            </div>
+            </div></section>
           </div>
         );
       })()}
@@ -232,6 +254,7 @@ export default function TrainingScreen({ onBack, recommendation = null }) {
           ))}
         </div>
       )}
+      </div>
     </ManageFrame>
   );
 }

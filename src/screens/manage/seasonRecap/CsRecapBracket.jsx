@@ -81,7 +81,7 @@ export default function CsRecapBracket({ csMajor }) {
   const championName = byKey("final").winnerName ?? null;
 
   return (
-    <section data-testid="cs-recap-major" data-done={csMajor.done ? "true" : "false"} style={csRecapStyles.majorSection}>
+    <section data-season-anchor="Major" tabIndex={-1} data-testid="cs-recap-major" data-done={csMajor.done ? "true" : "false"} style={csRecapStyles.majorSection}>
       <div style={csRecapStyles.majorTitleRow}>
         <span style={recapStyles.sectionTitle}>年度 Major</span>
         {/*  ⚠ 賽制標籤讀 fixture 的 `matchFormat`，不寫死 "BO3"。 */}

@@ -22,6 +22,7 @@
 //     （BanPickScreen 的舊呼叫方式完全不用改）；CodexScreen 傳進來，
 //     才能做到「點對位卡開別隻英雄 → 返回時停在原英雄的『對位』頁」。
 // ============================================================================
+import { SPECIAL_CUES } from "../../battle/ui/specialMechanics.js";
 import React, { useState } from "react";
 import { battleTalentOptions } from "../../battle/moba/talents/heroBattleTalents.js";
 import { heroById } from "../../data/heroDatabase.js";
@@ -104,15 +105,13 @@ export default function HeroCodexDetail({
   const body = () => {
     if (tab === "overview") return (
       <>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 14 }}>
-          {[["勝率", GC.green], ["選用率", GC.blue], ["禁用率", GC.red]].map(([l, c]) => (
-            <div key={l} style={{ background: GC.card2, borderRadius: 12, padding: "14px 6px", textAlign: "center" }}>
-              <div style={{ fontSize: 22, fontWeight: 900, color: c }}>—</div>
-              <div style={{ fontSize: 10, color: GC.gray, marginTop: 2 }}>{l}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{ fontSize: 9, color: GC.gray, textAlign: "center", marginTop: -8, marginBottom: 12 }}>尚無英雄使用統計</div>
+        <button type="button" className="rift-kit" aria-label="查看完整技能與戰鬥天賦" onClick={()=>setTab('skills')}>
+          {["P","Q","W","E","R"].map(slot=>h.skills[slot]?.name && <span key={slot}>
+            <HeroSkillIcon heroId={h.id} slot={slot} size={isMobile?32:40} accent={laneColor}/>
+            <b>{slot==="P"?"被動":slot}</b><span>{h.skills[slot].name}</span>
+          </span>)}
+        </button>
+        <div style={{ fontSize: 11, color: GC.gray, textAlign: "center", marginBottom: 12 }}>尚無英雄使用統計</div>
         <Section title="✓ 優勢" color={GC.green} items={h.strengths} />
         <Section title="✗ 劣勢" color={GC.red} items={h.weaknesses} />
       </>
@@ -149,6 +148,7 @@ export default function HeroCodexDetail({
           const sk = h.skills[key], sd = h.skillData[key];
           if (!sk?.name) return null;
           const kind = skillKind(sk);
+          const cue = SPECIAL_CUES[h.id+":"+key];
           return (
             <div key={key} style={{ background: GC.card2, borderRadius: 12, padding: "12px 13px", marginBottom: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 5 }}>
@@ -160,6 +160,7 @@ export default function HeroCodexDetail({
                 <span style={{ fontSize: 9, fontWeight: 800, color: kind.c, background: kind.c + "22", borderRadius: 5, padding: "2px 6px" }}>{kind.label}</span>
               </div>
               <div style={{ fontSize: 11.5, color: "#a1a1aa", lineHeight: 1.5 }}>{sk.desc}</div>
+              {cue && <aside className="rift-reading"><b>{cue.title}</b>　{cue.detail}</aside>}
               {sd?.cd && (
                 <div style={{ display: "flex", gap: 14, marginTop: 8, paddingTop: 8, borderTop: `1px solid ${GC.line}` }}>
                   <Metric label={`冷卻 (Lv1→${sd.cd.length})`} v={`${sd.cd[0]}s → ${sd.cd[sd.cd.length - 1]}s`} c={GC.blueL} />

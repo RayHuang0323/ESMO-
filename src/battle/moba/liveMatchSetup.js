@@ -39,6 +39,7 @@ import { templateById, templateConfigFor, classicLegacyTemplateOf, templateCopyF
 import { applyVariant, variantById } from "../../platform/mastery/tacticVariant.js";
 import { aiCoachPlan } from "../../platform/tactics/aiCoach.js";
 import { applyFatigueToLoadout, buildPlayerStatSlots } from "./mobaRosterAdapter.js";
+import { buildCombatProfiles, combatSetupInputs } from "./playerCombatProfile.js";
 import { normalizeBuildStrategy } from "./items/buildStrategyPrep.js";
 import { battleTalentOptions } from "./talents/heroBattleTalents.js";
 
@@ -225,7 +226,9 @@ function normalizeTalentSelections(selections, roster) {
  * @param {object} a
  * @param {object} a.opts          useLocalServer.start 的 opts（GameView 傳入）
  * @param {object} a.profile       { players, lineup }：profileStore 快照
- * @param {object} a.heroProgress  { loadout }：heroProgressStore.getLoadout() 的輸出
+ * @param {object} a.heroProgress  { loadout, progress? }：heroProgressStore.getLoadout() 的輸出；progress＝heroId → { level }（masteryLoadout "drafted" 才讀）
+ * @param {Array}  [a.opponentRoster] 對手當年的 AI 名單（aiRosterAt；masteryLoadout "drafted" 才讀，index 0–4 ⇒ r1–r5）
+ * @param {object} [a.defaultHeroAssign] 席位 → 預設英雄（HERO_ASSIGN；沒有選角時就是實際上場的英雄）
  * @param {object} [a.ruleset]     resolveLiveRuleset 的結果（開局解析一次／恢復沿用）；未給 ⇒ 依 flags 解析
  * @param {object} [a.flags]       未給 ruleset 時用
  * @param {object} [a.opponentTeam] aiTeamById(opts.opponentId) 的結果（風格模板只讀 style；career.v21 的 AI 教練另讀名單的素質，見 aiCoach.js）
@@ -234,7 +237,7 @@ function normalizeTalentSelections(selections, roster) {
  * @param {"session"|"local"} a.seedSource
  * @returns {{ ok: boolean, setup: object|null, errors: object[], buildStrategy: string|null, notes: string[] }}
  */
-export function buildLiveMatchSetup({ opts = {}, profile = {}, heroProgress = {}, ruleset = null, flags = null, opponentTeam = null, seed: rawSeed, seedSource } = {}) {
+export function buildLiveMatchSetup({ opts = {}, profile = {}, heroProgress = {}, ruleset = null, flags = null, opponentTeam = null, opponentRoster = null, defaultHeroAssign = null, seed: rawSeed, seedSource } = {}) {
   const seed = normalizeLiveSeed(rawSeed, seedSource);
   const rs = ruleset ?? resolveLiveRuleset({ flags }).ruleset;
   const L = rs.layers ?? {};
@@ -268,12 +271,24 @@ export function buildLiveMatchSetup({ opts = {}, profile = {}, heroProgress = {}
   if (v20Fallback) notes.push(`tactic.blue: tactic book not used under this match's ruleset (${v20Fallback.tactic.kind === "legacy" ? `classic ${v20Fallback.tactic.config.tacticId}` : v20Fallback.substitution ? `template ${v20Fallback.substitution.fromTemplateId} -> ${v20Fallback.substitution.toTacticId}` : "standard"}); saved plan unchanged`);
   const blueLegacy = opts.tactic?.tacticId ? balancedLegacyTactic(toPlainData(opts.tactic), templateBalance) : null;
 
+  //  moba-sim.v34（TD-100／TD-101）：masteryLoadout "drafted" ⇒ 十個席位都由 PlayerCombatProfile.v1 推導（雙方同一支作用函式）。
+  //  其他規則集一行都不經過這裡 ⇒ v20～v32 的 setup 逐字不變。
+  let combat = null;
+  if (L.masteryLoadout === "drafted") {
+    const built = buildCombatProfiles({ roster, defaultHeroAssign,
+      blue: { players, lineup, heroProgress: heroProgress.progress ?? null },
+      red: { players: Array.isArray(opponentRoster) ? opponentRoster : null } });
+    if (!built.ok) return { ok: false, setup: null, errors: built.errors.map((code) => ({ code, field: "combatProfiles", message: code })), buildStrategy, notes, droppedChoices: [], templateSubstitution: null };
+    notes.push(...built.notes.map((n) => `combatProfile ${n}`));
+    combat = combatSetupInputs(built.profiles);
+    if (L.playerStatSides !== "both") combat.playerSlots.red = [];
+  }
   const input = {
     ruleset: rs,
     seed,
     objectiveLayout: explicitLayout,
-    loadout: toPlainData(applyFatigueToLoadout(heroProgress.loadout ?? null, players, lineup)),
-    playerSlots: toPlainData({ blue: buildPlayerStatSlots(players, "blue", lineup), red: [] }),
+    loadout: combat ? toPlainData(combat.loadout) : toPlainData(applyFatigueToLoadout(heroProgress.loadout ?? null, players, lineup)),
+    playerSlots: combat ? toPlainData(combat.playerSlots) : toPlainData({ blue: buildPlayerStatSlots(players, "blue", lineup), red: [] }),
     roster,
     talentSelections,
     tactic: {

@@ -1,3 +1,4 @@
+import SeasonRail from '../competition/SeasonRail.jsx';
 // ============================================================================
 //  screens/manage/CompetitionScreen.jsx — 聯賽（Milestone Q3.5）
 //
@@ -190,6 +191,7 @@ export default function CompetitionScreen({ onBack, onPlay, onResume, mode, game
     >
       {/*  ⚠ 亞洲年度總決賽是 MOBA 的 Q7a 內容，而且 `AsiaFinalsPanel` 內部自己
            呼叫 `competitionView()`（moba 預設）⇒ 掛在 CS 頁上會顯示 MOBA 的資料。 */}
+      <SeasonRail view={view} state={competition} day={days}/>
       {isMoba && <AsiaFinalsPanel />}
       {/* ── Q7a-3b.5：同季多個 Event 的切換列 ────────────────────────────
            ⚠ 切換**只影響畫面聚焦**（`setActiveEvent`），不參與任何規則：
@@ -215,7 +217,7 @@ export default function CompetitionScreen({ onBack, onPlay, onResume, mode, game
                   key={ev.id}
                   onClick={() => { setErr(null); useProfileStore.getState().setActiveEvent(ev.id); }}
                   style={{
-                    position: "relative", flex: "0 0 auto", width: 158, textAlign: "left",
+                    position: "relative", flex: "1 0 158px", minWidth: 158, textAlign: "left",
                     background: on
                       ? `linear-gradient(160deg, rgba(167,139,250,0.20), rgba(167,139,250,0.05))`
                       : "rgba(255,255,255,0.04)",
@@ -492,7 +494,7 @@ export default function CompetitionScreen({ onBack, onPlay, onResume, mode, game
             常規賽前四名晉級：{playoff.qualified.map((q) => `${q.seed}. ${q.name}`).join("　")}
           </div>
           {playoff.bracket.filter((m) => m.exists).map((m) => (
-            <div key={m.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 11.5, padding: "4px 0", borderTop: `1px solid ${GC.line}` }}>
+            <div key={m.key} data-knockout={m.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 11.5, padding: "4px 0", borderTop: `1px solid ${GC.line}` }}>
               <span style={{ color: GC.gray, width: 62, flexShrink: 0 }}>{MATCH_LABEL[m.key]}</span>
               <span style={{ flex: 1, textAlign: "center", color: "rgba(255,255,255,0.85)" }}>
                 <b style={{ color: m.winner === m.sideA ? GC.gold : "inherit" }}>{m.nameA}</b>
@@ -502,7 +504,7 @@ export default function CompetitionScreen({ onBack, onPlay, onResume, mode, game
                 <b style={{ color: m.winner === m.sideB ? GC.gold : "inherit" }}>{m.nameB}</b>
               </span>
               <span style={{ width: 44, textAlign: "right", fontSize: 9, color: m.done ? GC.green : GC.gray }}>
-                {m.done ? "已完成" : `第 ${m.day} 天`}
+                {m.done ? "已完成" : `賽季第 ${m.day} 天`}
               </span>
             </div>
           ))}
@@ -525,7 +527,7 @@ export default function CompetitionScreen({ onBack, onPlay, onResume, mode, game
         title={isToday ? "今日賽事" : "下一場賽事"}
         right={rows.length > 0 && (
           <span style={{ fontSize: 9, fontWeight: 800, color: isToday ? GC.gold : GC.gray }}>
-            {isToday ? (rows.length > 1 ? `今天 · ${rows.length} 場` : "今天") : `第 ${nextDay} 天`}
+            {isToday ? (rows.length > 1 ? `今天 · ${rows.length} 場` : "今天") : `生涯第 ${nextDay} 天`}
           </span>
         )}
       >
@@ -598,7 +600,7 @@ export default function CompetitionScreen({ onBack, onPlay, onResume, mode, game
               )
             ) : (
               <div style={{ fontSize: 11, color: GC.gray, textAlign: "center" }}>
-                推進天數到第 {nextDay} 天就能出賽（推進會自動停在比賽日）
+                推進天數到生涯第 {nextDay} 天就能出賽（推進會自動停在比賽日）
               </div>
             )}
           </div>

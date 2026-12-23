@@ -2,8 +2,8 @@
 /* CS 賽前與戰報。沿用 GC.bg/card/gold，琥珀為場館燈光，冷藍標示對方與防守。 */
 .cs-desk,.cs-prep,.cs-pro-report,.cs-hub-v2 {
   --cs-amber:#ffb12e; --cs-ice:#93c5fd; --cs-line:#ffffff35;
-  --arena-light: repeating-linear-gradient(118deg,transparent 0 42px,#8fc5fa0c 42px 43px),radial-gradient(ellipse at 77% -14%,#577497 0%,#1c3047 30%,#090d15 72%);
-  --cs-screen:linear-gradient(180deg,#080b10a8,#090c12b5 45%,#090b10f5),var(--arena-light) center top/cover no-repeat #0a0b0f;
+  --arena-light: url("/cs-arena-111.webp");
+  --cs-screen:linear-gradient(180deg,#080b1060,#090c1299 45%,#090b10bc),var(--arena-light) center top/cover no-repeat #0a0b0f;
   --cs-display:"Arial Black","Segoe UI",system-ui,sans-serif;
 }
 .cs-desk.cs-desk { height:100dvh!important;min-height:0; padding:0 clamp(12px,3.3vw,72px) 20px!important; background:var(--cs-screen)!important }
@@ -35,7 +35,7 @@
 .cs-atlas-grid .cs-venue[data-veto-state=banned] { filter:grayscale(.84) }
 .cs-atlas-grid .cs-venue[aria-pressed=true] { border-color:#ffd05a;box-shadow:0 0 0 2px var(--cs-amber),0 0 24px #ffaf225e }
 .cs-scene { display:flex;position:relative;align-items:end;overflow:hidden;width:100%;height:min(43vh,29vw,460px);isolation:isolate }
-.cs-art { display:block;position:absolute;width:100%;aspect-ratio:1;top:50%;transform:translateY(-50%) scale(1.01);background:radial-gradient(circle at 75% 28%,#ffdf9c 0 7%,transparent 7.5%),linear-gradient(150deg,var(--horizon,#6b463c),#161d2e 84%);z-index:-2 }
+.cs-art { display:block;position:absolute;width:100%;aspect-ratio:1;top:50%;transform:translateY(-50%) scale(1.01);background:#182335 url("/cs-venues-111.webp") 0 0/300% 200% no-repeat;z-index:-2 }
 .cs-scene::before { content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#090b11c4,transparent 38%),linear-gradient(215deg,#05070999,transparent 38%) }
 .cs-scene>div,.cs-foot strong { font:italic 1000 clamp(26px,3.9vw,64px)/1 var(--cs-display);transform:skewX(-6deg);text-shadow:0 2px 9px #0009;text-transform:uppercase;letter-spacing:-.055em;display:inline-block }
 .cs-scene>div { padding:4%;overflow-wrap:anywhere }
@@ -331,7 +331,7 @@
  .cs-maps .cs-venue-stats>span {display:grid;gap:1px}
  .cs-desk .cs-scene>div {line-height:.93}
  .cs-stage li em {margin-right:3px}
- .cs-pro-report .cs-report-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;overflow:visible}
+ .cs-pro-report .cs-report-tabs {display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;overflow:visible}
  .cs-pro-report .cs-report-tabs button {min-width:0;padding-inline:2px;font-size:13px}
 }
 
@@ -352,7 +352,7 @@
  .cs-prep .cs-stage b {font-size:18px}
 }
 @media(max-width:580px){
- .cs-pro-report .cs-report-tabs[data-mobile=true] {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .cs-pro-report .cs-report-tabs[data-mobile=true] {display:grid;grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
  .cs-pro-report .cs-report-tabs[data-mobile=true] button {min-width:0;min-height:44px;padding-inline:1px}
  .cs-history-image {display:none}
  .cs-desk .cs-playbook button {display:grid;grid-template-columns:1fr auto;align-items:start}
@@ -384,14 +384,7 @@
  .cs-command .cs-adjust summary {line-height:1.6}
 }
 
-/* 純 CSS 場館剪影。色調和天際線依地圖切換。 */
-.cs-art[data-venue="mirage"] { --horizon:#ca894a }
-.cs-art[data-venue="dust2"] { --horizon:#927869 }
-.cs-art[data-venue="inferno"] { --horizon:#a94839 }
-.cs-art::before,.cs-art::after {content:"";position:absolute;inset:12% 0 0;background:#161925a6;clip-path:polygon(0 26%,17% 26%,17% 43%,38% 43%,38% 34%,58% 34%,58% 64%,75% 64%,75% 48%,100% 48%,100% 100%,0 100%)}
-.cs-art[data-venue="mirage"]::before {clip-path:polygon(0 42%,24% 42%,24% 14%,29% 3%,34% 14%,34% 46%,53% 46%,53% 36%,65% 36%,65% 60%,100% 60%,100% 100%,0 100%)}
-.cs-art[data-venue="inferno"]::before {clip-path:polygon(0 46%,18% 28%,36% 46%,46% 46%,46% 17%,52% 0,58% 17%,58% 48%,78% 32%,100% 46%,100% 100%,0 100%)}
-.cs-art[data-original="yes"] {--horizon:#216283;background:repeating-linear-gradient(132deg,#73d2ff19 0 1px,transparent 1px 14px),linear-gradient(132deg,var(--horizon),#151e2d)}
-.cs-art[data-original="yes"][data-venue="dust2"] {--horizon:#8d6128}
-.cs-art[data-original="yes"][data-venue="inferno"] {--horizon:#853e2a}
-.cs-art::after { inset:35% 0 0;transform:scaleX(-1);background:#0b101cc9 }
+/* 原創場景圖集，上排經典、下排原創。 */
+.cs-art[data-venue="mirage"] { background-position-x:50% }
+.cs-art[data-venue="inferno"] { background-position-x:100% }
+.cs-art[data-original="yes"] { background-position-y:100% }

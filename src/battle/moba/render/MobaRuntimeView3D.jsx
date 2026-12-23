@@ -15,6 +15,7 @@
 //   在 prev → snapshot 之間用 subTRef 做子幀內插，內插只影響**畫面**，
 //   不會回寫任何模擬狀態。
 // ============================================================================
+import SpecialMechanicOverlay from "../../ui/SpecialMechanicOverlay.jsx";
 import React, { useMemo, useRef, useState, useCallback, useEffect } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
@@ -379,6 +380,7 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
       frame.candidateSnaps = candidateSnaps;
       frame.candidateReplay = Boolean(source);
     }
+    frame.presentationTime = effectTime;
     frameRef.current = frame;
     const sig = `${frame.heroes.map((h) => {
       const timed = [...(h.buffs ?? []), ...(h.statusEffects ?? [])]
@@ -456,6 +458,11 @@ export default function MobaRuntimeView3D({
   const playbackRateRef = useRef(playbackRate);
   playbackRateRef.current = playbackRate;
   const groundRef = useRef(null);
+  const cueSource = useMemo(() => ({
+    compact:true,
+    getState:()=> (source ?? useGameStore).getState(),
+    getCueTime:()=>frameRef.current?.presentationTime,
+  }),[source]);
   const fogRef = useRef(fog);
   fogRef.current = fog;
   //  frameRef = 每幀更新的最新資料（不觸發 React）；frame = 掛載用的結構快照
@@ -504,6 +511,7 @@ export default function MobaRuntimeView3D({
       <MobaRuntimeEffects frameRef={frameRef} />
       {/* CombatState.v1：持續領域／牆（只讀引擎權威狀態；Replay 由區間表還原） */}
       <CombatZones frameRef={frameRef} />
+      <SpecialMechanicOverlay source={cueSource} frameRef={frameRef} groundRef={groundRef}/>
       {/* Exclusive hero attack presentation; old role/identity overlays are no longer mounted. */}
         {combatFx && <HeroVfxRuntime frameRef={frameRef} quality={quality} socketRegistry={socketRegistry} />}
         {/* Battle UX hotfix: who just cast what, readable at the overview zoom. */}
@@ -532,7 +540,7 @@ export default function MobaRuntimeView3D({
       />
       <FogOverlay frameRef={frameRef} />
       {/*  feature/moba-spectacle-vision：護盾／增益／減益／控制的角色附著效果（造型依類別不同）。 */}
-      <HeroStatusFx frameRef={frameRef} quality={quality} />
+      <HeroStatusFx groundRef={groundRef} frameRef={frameRef} quality={quality} />
       {/*  Combat Feedback Polish：回城引導（rc／recallEvents）與浮動數字／+Gold（snapshot 相鄰差）。
            兩者都只讀引擎既有輸出；Replay（source 非 null）frame 缺欄位 ⇒ 不掛、不造假。 */}
       <RecallChannelFx frameRef={frameRef} source={source} />

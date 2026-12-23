@@ -47,6 +47,8 @@ import {
   applySkillLevelToRule, nextSkillUnlock,
 } from './battle/moba/skills/heroSkillLevels.js';
 import { curveKAt, phaseIndexOf } from './battle/moba/heroPowerCurve.js';
+//  moba-sim.v35 候選（Tactical AI v35，TD-102）：戰鬥決策共用接口 CombatDecision.v1（只在 combatDecision 層開啟時使用）。
+import { COMBAT_DECISION_MODES, sidesOf as cdSidesOfV35, buffWindow as cdBuffWindowV35, pickAlly as cdPickAllyV35, pickEnemyTarget as cdPickEnemyTargetV35, teamFocus as cdTeamFocusV35, engageBias as cdEngageBiasV35 } from './battle/moba/ai/combatDecisionV1.js';
 import { OBJECTIVE_LAYOUT, normalizeObjectiveLayout, objectivePitsFor } from './platform/contracts/objectiveLayout.js';
 //  Phase 3a-C2：戰術資料（knobs／Tactical Identity／戰術階段）的唯一讀取入口（static 模式＝設定值原樣回傳）。
 import { createTacticalDirector } from "./battle/moba/tactics/tacticalDirector.js";
@@ -147,6 +149,12 @@ export class LogicEngine {
   static SUPPORTS_HERO_REVIVE = true;
   //  moba-sim.v30（Hero Revive v2，2026-12-06）：configureMatch 另外認得 heroRevive "v2"（不重置冷卻＋清除上一個生命週期的負面狀態）。
   static SUPPORTS_HERO_REVIVE_V2 = true;
+  //  moba-sim.v31（MOBA Core Unification，TD-87）：有獨立的 configureHeroRevive（復活層不依賴戰術）；組裝器以此做能力檢查。
+  static SUPPORTS_HERO_REVIVE_CONFIG = true;
+  //  moba-sim.v32（MOBA Core v32 Finalization，TD-91）：configureHeroRevive 另外認得 heroRevive "v3"（v2＋執行時重新確認復活合法性）。
+  static SUPPORTS_HERO_REVIVE_V3 = true;
+  //  moba-sim.v35 候選（Tactical AI v35，TD-102）：有 configureCombatDecision（CombatDecision.v1）；組裝器以此做能力檢查。
+  static SUPPORTS_COMBAT_DECISION = true;
   //  C3-1 laneFrame（TD-3A-23 §2.4-9）：這個引擎的 configureMatch 認得 `laneFrame` 並原樣交給 Director（轉換在 Director）。
   //  組裝器以此做能力檢查：規則集要求 teamRelative、引擎卻沒有宣告 ⇒ deps_missing（ESMO_BALANCE_ROOT 跨樹 A/B 不得默默照對調跑）。
   static SUPPORTS_LANE_FRAME = true;
@@ -564,6 +572,59 @@ export class LogicEngine {
     //  moba-sim.v30 heroRevive v2：選目標、距離、窗口、同 tick 防重與 v1 相同（共用 _reviveV29 那幾行）；
     //  只有「復活當下」不同（見 revive-target 分支）。_reviveV30 只在 v2 建立 ⇒ v1／v20～v27 的引擎欄位逐字不變。
     if (heroRevive === "v2") { this._reviveV29 = true; this._reviveV30 = true; for (const p of this.players) p.deathAt = null; }
+  }
+  /**
+   * moba-sim.v31（MOBA Core Unification，TD-87）：heroRevive 層的獨立入口。組裝器只在 simVersion ≥ v31 時呼叫，
+   * 不論 setup 有沒有戰術（沒有戰術 ⇒ 不會呼叫 configureMatch）；v31 的組裝器不再把 heroRevive 放進 configureMatch ⇒ 不會設定兩次。
+   * 效果與上面 configureMatch 末尾的兩行逐字相同。v20～v30 的組裝呼叫序列不變，這個方法不會被呼叫。
+   */
+  configureHeroRevive(heroRevive) {
+    if (this._simKernel?.det && currentSimKernel() !== this._simKernel) return withSimKernel(this._simKernel, () => this.configureHeroRevive(heroRevive));   // C2 det.v2
+    if (heroRevive !== "off" && heroRevive !== "v1" && heroRevive !== "v2" && heroRevive !== "v3") throw new Error(`unknown heroRevive "${heroRevive}"`);
+    if (heroRevive === "v1") { this._reviveV29 = true; for (const p of this.players) p.deathAt = null; }
+    if (heroRevive === "v2") { this._reviveV29 = true; this._reviveV30 = true; for (const p of this.players) p.deathAt = null; }
+    //  moba-sim.v32 heroRevive v3（TD-91，Owner 2026-12-10）：v2 原樣＋施放迴圈在「執行」復活前重新確認合法性（_reviveCastInvalidV32）。
+    //  _reviveV32／reviveCancelV32 只在 v3 建立 ⇒ v1／v2／v20～v31 的引擎欄位逐字不變。reviveCancelV32 只計數（依原因），不產生任何事件。
+    if (heroRevive === "v3") {
+      this._reviveV29 = true; this._reviveV30 = true; this._reviveV32 = true;
+      this.reviveCancelV32 = { target: 0, window: 0, range: 0, caster: 0 };
+      for (const p of this.players) p.deathAt = null;
+    }
+  }
+  /**
+   * moba-sim.v35 候選（Tactical AI v35，TD-102）：combatDecision 層的入口（CombatDecision.v1，src/battle/moba/ai/combatDecisionV1.js）。
+   * 只在層存在且不是 "off" 時建立 _combatDecisionV1 ⇒ v20～v34 的引擎欄位逐字不變（stateDigest 走所有可列舉欄位）。
+   * 欄位內容：每側開關、每側每 tick 的集火目標快取、只用於診斷的計數（不是 KPI）。
+   * `ablate`（{ buff, ally, target, focus, value, engage } 布林）只給開發種子上的逐接口消融工具在組裝後設定；組裝器與規則集永遠不設 ⇒ 正常比賽恆為 undefined。
+   */
+  configureCombatDecision(mode) {
+    if (this._simKernel?.det && currentSimKernel() !== this._simKernel) return withSimKernel(this._simKernel, () => this.configureCombatDecision(mode));   // C2 det.v2
+    if (!COMBAT_DECISION_MODES.includes(mode)) throw new Error(`unknown combatDecision "${mode}"`);
+    if (mode === "off") return;
+    const counters = () => ({ retarget: 0, buffHeld: 0, allyHeld: 0, allyChosen: 0, focusCasts: 0 });
+    this._combatDecisionV1 = { mode, sides: cdSidesOfV35(mode), focus: { blue: { t: -1, id: null }, red: { t: -1, id: null } },
+      stats: { blue: counters(), red: counters() } };
+  }
+  /** v35 CombatDecision.v1：診斷計數（不是 KPI）——選了和最近不同的目標、選了集火目標。 */
+  _cdNoteTargetV35(CD, p, cands, pick, cdx) {
+    const S = CD.stats[p.side];
+    if (cands.some((c) => c.d < pick.d)) S.retarget++;
+    if (cdx.focusId != null && pick.foe.id === cdx.focusId) S.focusCasts++;
+  }
+  /** v35 CombatDecision.v1：施放決策用的情境（只讀引擎狀態）。 */
+  _cdCtxV35(p) {
+    const CD = this._combatDecisionV1;
+    const stealthed = (q) => this._heroSkillStealthed(q);
+    const foesNear = (q, r) => { let n = 0; for (const o of this.players) if (!o.dead && o.side !== q.side && !stealthed(o) && dist(o.pos, q.pos) <= r) n++; return n; };
+    let sum = 0, n = 0;
+    for (const o of this.players) if (!o.dead) { sum += Number(o.power) || 0; n++; }
+    const ctx = { t: this.t, refPower: n ? sum / n : 0, dist, stealthed, foesNear,
+      allies: (q, r) => this.players.filter((o) => !o.dead && o.side === q.side && dist(o.pos, q.pos) <= r),
+      controlImmune: (q) => this._heroSkillControlImmune(q), focusId: null, ablate: CD.ablate ?? null };
+    const F = CD.focus[p.side];
+    if (F.t !== this.t) { F.t = this.t; F.id = cdTeamFocusV35(p.side, this.players, ctx); }
+    ctx.focusId = F.id;
+    return ctx;
   }
   /**
    * 團戰參與率：依 hot 是否為龍/巴龍坑取對應 knob（原固定 0.6）。
@@ -1882,6 +1943,23 @@ export class LogicEngine {
   }
 
   /**
+   * moba-sim.v32 heroRevive v3（TD-91，Owner 2026-12-10）：復活在「執行」時是否仍然合法。施放清單是用技能階段開始時的狀態建立的；
+   * 同一個施放迴圈裡較早執行的技能可能已經把施放者拉走（pull-target、ally-blink）、控制、沉默或嘲諷他（v31 K4R seed 852905：
+   * 魂魄 E 把時光拉開 0.9 並暈眩，復活仍在 8.5 > 射程 8 落地）。這裡用與「選目標」完全相同的條件重驗一次：
+   *   target：目標仍陣亡且有陣亡時間；window：陣亡到現在 ≤ reviveWindow；range：施放者到陣亡位置 ≤ rule.range；
+   *   caster：施放者沒死、沒被控制／沉默（kit 有 cleanse-guard 的例外與選目標時相同）、沒被嘲諷。
+   * 回傳不成立的原因（第一個），成立回傳 null。只在 _reviveV32 的 revive-target 分支呼叫；v1／v2 不會走到這裡。
+   */
+  _reviveCastInvalidV32({ p, foe, rule }) {
+    if (!foe?.dead || foe.deathAt == null) return 'target';
+    if (!(this.t - foe.deathAt <= rule.reviveWindow)) return 'window';
+    if (!(Number.isFinite(rule.range) && dist(p.pos, foe.pos) <= rule.range)) return 'range';
+    if (p.dead || ((this.t < (p.heroSkillControlUntil ?? 0) || this.t < (p.heroSkillSilenceUntil ?? 0))
+      && !Object.values(this.heroSkills[p.id] ?? {}).some((r) => r.mechanic === 'cleanse-guard')) || this._heroTaunter(p)) return 'caster';
+    return null;
+  }
+
+  /**
    * moba-sim.v30 heroRevive v2（Owner 2026-12-06）：復活的那一刻，清除「上一個生命週期」被敵方施加、仍在生效的負面狀態。
    * 只在 _reviveV30 的 revive-target 分支呼叫；v1／v20～v27 不會走到這裡。
    *
@@ -2252,12 +2330,35 @@ export class LogicEngine {
       if (p.dead || ((this.t < (p.heroSkillControlUntil ?? 0)
         || this.t < (p.heroSkillSilenceUntil ?? 0)) && !Object.values(this.heroSkills[p.id] ?? {})
           .some((rule) => rule.mechanic === 'cleanse-guard')) || this._heroTaunter(p)) continue;
+      //  moba-sim.v35 CombatDecision.v1：只在該側開啟時才有 CD／cdx；關閉 ⇒ 下面每一個分支都走原式（逐字不變）。
+      const CD = this._combatDecisionV1?.sides[p.side] ? this._combatDecisionV1 : null;
+      let cdx = null;
       for (const [slot, rule] of Object.entries(this.heroSkills[p.id] ?? {})) {
         if (this.t < (p.heroSkillReadyAt[slot] ?? 0)) continue;
         //  HeroSkillLevel.v2（v19）：未解鎖（rank 0）的技能不能放——Lv1 只有一招、R 要 Lv6。
         if (this.heroSkillLevelSystem && (p.heroSkillLevels?.[slot] ?? 1) < 1) continue;
         if (['dash-strike', 'dash-control-strike', 'dash-knockup-strike', 'dash-blast', 'dash-wall', 'blink-strike']
           .includes(rule.mechanic) && this.t < (p.heroSkillRootUntil ?? 0)) continue;
+        if (CD) {
+          cdx ??= this._cdCtxV35(p);
+          //  增益時機（Q／W／E；R 照 v19 ultHold）：false ⇒ 這個 tick 不放（不進冷卻）。
+          if (slot !== 'R' && !CD.ablate?.buff && cdBuffWindowV35(p, rule, cdx) === false) { CD.stats[p.side].buffHeld++; continue; }
+          //  保護／強化隊友：威脅評估選人；沒有人需要 ⇒ 保留。候選範圍與原式相同（targeted-ally-shield 含自己，其餘不含）。
+          const selfOk = rule.mechanic === 'targeted-ally-shield';
+          const allyCands = [];
+          for (const q of this.players) {
+            if (q.dead || q.side !== p.side || (!selfOk && q === p)) continue;
+            const d = dist(p.pos, q.pos);
+            if (d <= rule.range) allyCands.push({ q, d });
+          }
+          const pa = CD.ablate?.ally ? undefined : cdPickAllyV35(p, rule, allyCands, cdx);
+          if (pa === null) { CD.stats[p.side].allyHeld++; continue; }
+          if (pa) {
+            CD.stats[p.side].allyChosen++;
+            casts.push({ p, foe: pa.ally, rule, slot, from: { ...p.pos }, target: { ...pa.ally.pos }, ux: 0, uy: 0, nearest: pa.d });
+            continue;
+          }
+        }
         if (rule.mechanic === 'team-shield') {
           casts.push({ p, foe: p, rule, slot, from: { ...p.pos }, target: { ...p.pos },
             ux: 0, uy: 0, nearest: 0 });
@@ -2399,6 +2500,13 @@ export class LogicEngine {
           }
           if (rule.mechanic === 'area-taunt') {
             let foe = null, nearest = rule.range;
+            if (CD && !CD.ablate?.target) {
+              //  v35 目標選擇＋控制銜接（候選集合與原式相同：射程內、不排除隱身）。
+              const cands = [];
+              for (const q of this.players) { if (q.dead || q.side === p.side) continue; const d = dist(p.pos, q.pos); if (d < rule.range) cands.push({ q, d }); }
+              const pick = cdPickEnemyTargetV35(p, rule, cands, cdx);
+              if (pick.foe) { foe = pick.foe; nearest = pick.d; this._cdNoteTargetV35(CD, p, cands, pick, cdx); }
+            } else
             for (const q of this.players) {
               if (q.dead || q.side === p.side) continue;
               const d = dist(p.pos, q.pos);
@@ -2411,6 +2519,17 @@ export class LogicEngine {
             continue;
           }
           let foe = null, nearest = rule.range;
+        if (CD && !CD.ablate?.target) {
+          //  v35 目標選擇＋控制銜接（候選集合與原式相同：射程內、排除隱身）。永不保留施放。
+          const cands = [];
+          for (const q of this.players) {
+            if (q.dead || q.side === p.side || this._heroSkillStealthed(q)) continue;
+            const d = dist(p.pos, q.pos);
+            if (d < rule.range) cands.push({ q, d });
+          }
+          const pick = cdPickEnemyTargetV35(p, rule, cands, cdx);
+          if (pick.foe) { foe = pick.foe; nearest = pick.d; this._cdNoteTargetV35(CD, p, cands, pick, cdx); }
+        } else
         for (const q of this.players) {
           if (q.dead || q.side === p.side || this._heroSkillStealthed(q)) continue;
           const d = dist(p.pos, q.pos);
@@ -2440,6 +2559,12 @@ export class LogicEngine {
       if (p.dead || castThisTick.has(p.id)) continue;
       //  v29 heroRevive v1：同一 tick 另一位施放者已經把目標救回來 ⇒ 這一次不施放（不進冷卻、不重設目標的血量與冷卻）。
       if (this._reviveV29 && rule.mechanic === 'revive-target' && !foe?.dead) continue;
+      //  moba-sim.v32 heroRevive v3（TD-91）：執行前重新確認射程／時間窗／目標／施放者（_reviveCastInvalidV32）。不成立 ⇒ 取消：
+      //  與上一行相同的取消方式——不進冷卻、不產生特效、不送被動事件；施放者在這個 tick 仍可放清單裡的其他技能。只計數原因。
+      if (this._reviveV32 && rule.mechanic === 'revive-target') {
+        const invalid = this._reviveCastInvalidV32(c);
+        if (invalid) { this.reviveCancelV32[invalid]++; continue; }
+      }
       //  Tactical AI Phase 1（v19）P0-2：大招保留——R 不再「冷卻好就放」。
       if (slot === 'R' && this.rules.ultHoldV19 && this._ultHoldV19(c)) continue;
       castThisTick.add(p.id);
@@ -3676,6 +3801,11 @@ export class LogicEngine {
     if (inTowerRisk && (!hasWave || towerDefenders >= alliesN)) score -= R.decisionTowerRisk;
     //  Tactical Identity：aggression 與分階段計畫 ⇒ 接戰分數偏移（只平移分數，不改傷害）。
     if (I) score += I.engageBias + I.phaseEngage[this._tidPhase()];
+    //  moba-sim.v35 CombatDecision.v1 團戰決策：同一組 combatRadius 內的雙方，以血量 × 戰力比平移接戰分數（只平移分數，不改傷害）。
+    if (this._combatDecisionV1?.sides[p.side] && !this._combatDecisionV1.ablate?.engage) {
+      score += cdEngageBiasV35(allies.filter((q) => dist(q.pos, p.pos) <= combatRadius),
+        enemyAwareness.filter(({ d }) => d <= combatRadius).map(({ q }) => q));
+    }
 
     //  Milestone H：撤退門檻吃英雄定位（刺客／射手更早脫離、坦克撐得久一點）。
     //    ⚠ 只平移門檻，不改移速、不改傷害、不改復活時間。

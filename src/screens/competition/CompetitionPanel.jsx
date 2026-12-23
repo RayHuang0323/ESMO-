@@ -31,6 +31,8 @@ export default function CompetitionPanel({
 }) {
   return (
     <section
+      data-season-anchor={typeof title==='string'?['巡迴積分','歷屆巡迴','歷屆成績','季後賽','今日賽事','下一場賽事'].find(label=>title.startsWith(label)):undefined}
+      tabIndex={-1}
       className={`esmo-comp__panel${accent ? " esmo-comp__panel--accent" : ""}`}
       data-testid={testId ?? undefined}
       style={style ?? undefined}

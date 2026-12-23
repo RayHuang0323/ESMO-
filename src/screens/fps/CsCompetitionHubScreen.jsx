@@ -1,3 +1,4 @@
+import SeasonRail from '../competition/SeasonRail.jsx';
 import "./csPremium.css";
 import React, { useState } from "react";
 import { useProfileStore } from "../../platform/profileStore.js";
@@ -71,6 +72,7 @@ const STEP_INDEX = {
 
 export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResume, onOpenPrep }) {
   //  訂閱 canonical 切片，再取一份一致的唯讀快照（同 Recap 的做法）
+  const day=useProfileStore(s=>s.meta.days);
   const byMode = useProfileStore((s) => s.competitionByMode);
   void byMode;
   //  UI-3：有沒有一場賽程對戰進行中。訂閱它 ⇒ 出戰之後這一頁立刻換成「返回」。
@@ -162,8 +164,6 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
   const nextFixture = view.next ?? null;
   const nameOf = (id) => view.participants?.find?.((p) => p.id === id)?.name ?? id;
 
-  const next = view.today ?? nextFixture;
-  const opponentId=next?.sideA===myTeamId ? next.sideB : next?.sideB===myTeamId ? next.sideA : null;
   const cutoff=rows.find(r=>r.rank===topN);
   const majorStatus=!path.inMajor ? "未取得參賽資格"
     : major.championTeamId===myTeamId && myTeamId!=null ? "年度 Major 冠軍"
@@ -175,22 +175,14 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
            頁首，與 MOBA 分頁看到的是同一個東西。這裡不再自己排一組。 */}
 
       {/*  phase → 第幾格的對照留在本檔（`STEP_INDEX`）：那是 CS 的賽制知識。 */}
+      <SeasonRail cs view={view} state={byMode?.cs} day={day}/>
       <div className="cs-race">
-        <div><small>S{view.season}　聯賽排名</small><b>{me ? "#"+me.rank : "—"}</b></div>
-        <div><small>{view.csStage?.label}</small>
+        <div><small>{major.exists ? "年度 Major" : "晉級形勢"}</small>
           <strong>{major.exists ? majorStatus :
             me && topN>0 ? (inLine ? "目前在晉級線內" : "挑戰前 "+topN+" 名") : "聯賽進度"}</strong>
-          {me && <span>{me.wins} 勝　{me.losses} 敗　·　{me.points} 分</span>}
         </div>
-        {major.exists ? <div className="cs-billboard">
-          <small>年度 Major</small>
-          <strong>{major.championTeamId ? nameOf(major.championTeamId)+" 奪冠" : "淘汰賽"}</strong>
-        </div> : opponentId && !view.final ? <div className="cs-billboard">
-          <small>{view.today?"今日對陣":`下一場 · 第 ${view.nextDay ?? "—"} 天`}</small>
-          <strong>{nameOf(myTeamId)} <i>VS</i> {nameOf(opponentId)}</strong>
-          {cutoff && <span>晉級線　第 {topN} 名 · {cutoff.points} 分</span>}
-        </div> : null}
-        {view.seasonDays>0 && view.seasonDay!=null && <progress aria-label="賽季天數" value={view.seasonDay} max={view.seasonDays}/>}
+        {major.championTeamId ? <div className="cs-billboard"><strong>{nameOf(major.championTeamId)} 奪冠</strong></div>
+          : !major.exists && cutoff && <div className="cs-billboard"><small>晉級線</small><strong>第 {topN} 名 · {cutoff.points} 分</strong></div>}
       </div>
       <StageBar
         steps={STAGE_STEPS}
@@ -209,7 +201,7 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
              （選圖／戰術／陣容都在那裡）。本頁不做任何單場設定。
            ⚠ 能不能出戰、能不能返回都由 Store 判，這裡只把失敗原因顯示出來。 */}
       {!view.final && (
-        <section data-testid="cs-hub-today" data-state={fixtureCtx ? "live" : view.today ? "today" : "none"}
+        <section data-season-anchor="比賽入口" tabIndex={-1} data-testid="cs-hub-today" data-state={fixtureCtx ? "live" : view.today ? "today" : "none"}
           style={{ ...recapStyles.section, marginTop: 14, paddingLeft: 12, borderLeft: `2px solid ${ACC}` }}>
           {fixtureCtx ? (
             <>
@@ -241,7 +233,7 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
             </>
           ) : (
             <div style={recapStyles.quiet}>
-              今天沒有你的聯賽賽程{view.next ? `（下一場：第 ${view.nextDay} 天）` : ""}。
+              今天沒有你的聯賽賽程{view.next ? `（下一場：生涯第 ${view.nextDay} 天）` : ""}。
             </div>
           )}
           {errLine}
@@ -283,7 +275,7 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
                   fixture={nextFixture}
                   myTeamId={myTeamId}
                   nameOf={nameOf}
-                  day={view.nextDay}
+                  dayPrefix="生涯第" day={view.nextDay}
                   accent={ACC}
                   testIdPrefix="cs-hub-next-fixture"
                 />
@@ -324,7 +316,7 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
           </section>
         </>
       ) : (
-        <section data-testid="cs-hub-major-pending" style={{ ...csRecapStyles.majorSection }}>
+        <section data-season-anchor="Major" tabIndex={-1} data-testid="cs-hub-major-pending" style={{ ...csRecapStyles.majorSection }}>
           <div style={csRecapStyles.majorTitleRow}>
             <span style={recapStyles.sectionTitle}>年度 Major</span>
             <span style={csRecapStyles.seriesTag}>尚未產生</span>

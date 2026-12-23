@@ -1,3 +1,5 @@
+import HeroPortrait from "../../ui/HeroPortrait.jsx";
+import {selectTeamName} from "../../platform/matchTeamNames.js";
 // ============================================================================
 //  screens/moba/LineupScreen.jsx — MOBA 賽前 5 人配置（Sprint11 建 → Sprint19【A】升級）
 //  Sprint19：修正 MOBA 入口。首頁點 MOBA 的第一頁 = 本頁（5 人陣容配置），
@@ -25,6 +27,7 @@ import { useProfileStore } from "../../platform/profileStore.js";
 //  UI Clarity Pass v1.1：規則不常駐在第一層（沿用上一輪的共用元件，不另造）。
 import { InfoHint } from "../../ui/Disclosure.jsx";
 import { ENGINE_SEATS, SEAT_CODE, SEAT_LANE_ZH, seatPlayers, seatOfPlayer } from "../../platform/contracts/matchLineup.js";
+import "./matchBrief.css";
 import MatchPrepFrame, { SquadSeatRow } from "../common/MatchPrepFrame.jsx";
 import { heroSourceContext, heroSourceFor } from "../../battle/moba/mobaHeroSource.js";
 import { GC } from "../../ui/theme.js";
@@ -188,6 +191,7 @@ const Stat = ({ label, val, mono }) => (
 
 export default function LineupScreen({ onNext, onBack, onCodex }) {
   const progress = useHeroProgressStore((s) => s.progress);
+  const clubName=useProfileStore(selectTeamName);
   const storePlayers = useProfileStore((s) => s.players);   // S26：訂閱 store → 升級/改名即時刷新
   const lineup = useProfileStore((s) => s.lineup);          // Milestone E：先發指派（席位 → 選手）
   const autoFillLineup = useProfileStore((s) => s.autoFillLineup);
@@ -199,8 +203,9 @@ export default function LineupScreen({ onNext, onBack, onCodex }) {
   //  集中驗收修正（項目一、四）：改用 MOBA / CS 共用的 MatchPrepFrame。
   //  五個席位改用共用的 SquadSeatRow ⇒ 與 CS 同一個視覺結構、同一種缺員呈現。
   //  ⚠ 底部主按鈕是**唯一**的配對入口，配對狀態卡不再放第二顆主要按鈕。
-  const seats = POSITIONS.map((pos) => {
-    const slot = slotFor(pos.seat, progress, storePlayers, lineup, srcCtx);
+  const lineupSlots = POSITIONS.map(pos => slotFor(pos.seat, progress, storePlayers, lineup, srcCtx));
+  const seats = POSITIONS.map((pos, index) => {
+    const slot = lineupSlots[index];
     if (!slot) return null;
     return (
       <SquadSeatRow
@@ -210,7 +215,7 @@ export default function LineupScreen({ onNext, onBack, onCodex }) {
         onClick={() => setSheet({ slot, pos })}
         onSwap={() => setBench(pos.seat)}
         avatar={slot.seated ? (
-          <div style={{ width: 32, height: 32, borderRadius: 8, background: slot.color || GC.blue, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, color: "#0b1220", fontSize: 14, flexShrink: 0 }}>{(slot.hero || "?").slice(0, 1)}</div>
+          <HeroPortrait key={slot.heroId} heroId={slot.heroId} size={38} radius={7} alt={slot.hero} fallback={<div style={{ width: 32, height: 32, borderRadius: 8, background: slot.color || GC.blue, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, color: "#0b1220", fontSize: 14, flexShrink: 0 }}>{(slot.hero || "?").slice(0, 1)}</div>}/>
         ) : null}
         subLine={(
           <>
@@ -244,16 +249,27 @@ export default function LineupScreen({ onNext, onBack, onCodex }) {
       <style>{`@keyframes esmoSlideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}`}</style>
       <MatchPrepFrame
         mode="moba" title="MOBA 賽前配置" subtitle="五路先發陣容"
-        icon="🎮" accent={PURP}
+        icon="◈" accent={PURP}
         onBack={onBack} onEnterBattle={onNext}
         onAutoFill={() => autoFillLineup("moba")}
         aboveSeats={(
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8, flexWrap: "wrap", gap: 6, minWidth: 0 }}>
-            <div style={{ fontWeight: 900, color: GC.blueL, fontSize: 13 }}>{TEAMS.blue.emoji} {TEAMS.blue.name} 先發五人</div>
+            <div style={{ fontWeight: 900, color: GC.blueL, fontSize: 13 }}>{clubName??TEAMS.blue.name} · 先發五人</div>
             <button type="button" data-testid="prep-codex" onClick={onCodex} style={{ ...btn(false), padding: "7px 12px", fontSize: 12 }}>英雄圖鑑</button>
           </div>
         )}
-        seats={seats}
+        seats={<div className="lineup-slate">
+          <div>{seats}</div>
+          <aside aria-label="先發英雄分析">
+            <small>LINEUP　／　配置參考</small>
+            <h3>五路英雄分析</h3>
+            {lineupSlots.map((slot,i)=><div key={POSITIONS[i].seat}>
+              <span>{POSITIONS[i].lane}</span>
+              {slot?.seated ? <><b>{slot.hero} · {slot.arch}</b><small>{slot.games ? slot.games+' 場 · 勝率 '+slot.fitPct+'%' : '尚無對戰紀錄'}</small></> : <b>尚未指派</b>}
+            </div>)}
+            <p>英雄戰績來自俱樂部紀錄。實際出戰以選角結果為準。</p>
+          </aside>
+        </div>}
         belowSeats={(
           <>
             {/* ⚠ 這兩行以前把同一件事講了第二次，而且用的是實作語彙

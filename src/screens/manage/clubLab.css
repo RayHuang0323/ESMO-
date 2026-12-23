@@ -1,0 +1,75 @@
+/* Scoped management surfaces. Club accents follow the selected GC category. */
+.club-lab,.training-base{color:#eef1ff;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+.club-lab :is(div,span)[style*="font-size: 8"],.club-lab :is(div,span)[style*="font-size: 9"],.training-base :is(div,span)[style*="font-size: 7"],.training-base :is(div,span)[style*="font-size: 8"],.training-base :is(div,span)[style*="font-size: 9"]{font-size:12px!important}
+:is(.club-lab,.training-base) :is(div,span)[style*="113, 113, 122"]{color:#b5bcd0!important}
+:is(.club-lab,.training-base) button{min-height:44px;transition:background .16s,transform .16s}
+:is(.club-lab,.training-base) button:enabled:active{transform:scale(.98)}
+:is(.club-lab,.training-base) :focus-visible,.club-lab article:focus{outline:2px solid #fbbf24;outline-offset:-2px}
+.club-lab .dev-tabs{margin-top:12px;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}
+.dev-tabs button{font-size:13px!important;padding-inline:2px!important}
+.dev-scroll{background:radial-gradient(#ffffff10 1px,transparent 1px) 0 0 /14px 14px,#0c101b;overflow-x:auto;border-radius:10px;border:1px solid #ffffff12;margin-bottom:12px}
+.dev-tree{position:relative}
+.dev-tree>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dev-tree>svg path{stroke:#546073;fill:none;stroke-width:2;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.dev-tree path.dev-open{stroke:var(--path);stroke-dasharray:none}
+.dev-tree button{position:absolute;translate:-50% -50%;width:134px;display:grid;gap:3px;place-items:center;background:#171e2e;color:white;padding:8px 1px;border:1px solid var(--node);border-radius:14px 3px;cursor:pointer}
+.dev-tree small,.dev-tree span{color:var(--node);font:700 11px system-ui}
+.dev-tree strong{font:850 14px system-ui}
+.dev-tree button:hover{background:#263754}
+.club-lab article{scroll-margin:20px}
+.camp-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:clamp(16px,3vw,36px);border-left:4px solid #a78bfa;background:linear-gradient(95deg,#0a0b17fa,#191436c9 55%,#121327ec),url('/cs-arena-111.webp') center/cover;margin-bottom:14px}
+.camp-banner h2{font-size:clamp(24px,3vw,37px);margin:4px 0 10px;letter-spacing:.06em}
+.camp-banner small{color:#c3c8dc;letter-spacing:.06em}
+.camp-banner>div:last-child{display:grid;justify-items:end;gap:6px;color:#fbbf24}
+.camp-receipt:not(:empty){padding:10px 12px;border-left:3px solid #93c5fd;background:#171e2e;margin-bottom:12px}
+.training-base .camp-player{width:119px!important;min-height:144px;overflow-wrap:anywhere}
+.camp-player[aria-pressed=true]{box-shadow:inset 0 -4px #a78bfa}
+.camp-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;align-items:start}
+.camp-grid>*{min-width:0}.camp-grid h3{margin:0}.camp-grid p{color:#bbc3d7;margin:5px 0 12px;font-size:12px}
+.camp-sheet>div:last-child{gap:12px 14px!important}
+.camp-sheet>div:last-child>div{min-height:24px}
+.camp-courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,174px),1fr));gap:8px;margin-bottom:12px}
+.camp-courses button{line-height:1.5;color:#b7c1db;min-height:102px;border-radius:6px!important;padding:12px!important}
+.camp-courses button:enabled:hover{background:#232b42!important;box-shadow:inset 3px 0 #a78bfa}
+.camp-courses button span{font-size:14px!important}
+.camp-courses button:disabled{cursor:not-allowed;opacity:.7!important}
+@media(max-width:760px){.camp-grid{grid-template-columns:1fr;gap:0}.camp-banner{align-items:start;flex-direction:column}.camp-banner>div:last-child{justify-items:start;display:flex;flex-wrap:wrap}.training-base .camp-player{width:100px!important}.camp-sheet>div:last-child{grid-template-columns:1fr!important;gap:5px!important}}
+@media(prefers-reduced-motion:no-preference){
+ .dev-tree>svg path.dev-open{stroke-dasharray:none;animation:dev-charge .65s ease-out}.dev-lit{animation:node-level .55s ease-out}
+ .camp-grid,.camp-receipt:not(:empty){animation:club-in .22s ease-out}
+ @keyframes node-level{45%{box-shadow:0 0 0 5px var(--node);scale:1.04}}
+ @keyframes club-in{from{opacity:.48;transform:translateY(4px)}}
+}
+@media(prefers-reduced-motion:reduce){:is(.club-lab,.training-base) button{transition:none;transform:none!important}}
+
+
+.camp-sheet>div:last-child>div>span:first-child{width:78px!important}
+.camp-sheet>div:last-child>div>span:last-child{width:34px!important}
+
+/* 俱樂部路線章與球衣使用現有節點色、訓練紫及體力提示色。 */
+.dev-tree button{width:143px;padding:9px 4px;grid-template-columns:33px 1fr;gap:2px;background:linear-gradient(115deg,color-mix(in srgb,var(--node) 12%,#101421),#101421 85%);border-radius:3px 16px 3px 16px}
+.dev-tree button>i{grid-row:1/4;display:grid;place-items:center;width:32px;height:39px;color:var(--node);background:#090d19;clip-path:polygon(50% 0,100% 19%,95% 72%,50% 100%,5% 72%,0 19%)}
+.dev-tree button:not([data-level="0"]){box-shadow:inset 0 3px var(--node)}
+.dev-tree strong{font-size:13px}
+.dev-pips{grid-column:1/-1;display:flex;gap:4px;margin-top:4px}
+.dev-pips i{width:28px;height:4px;transform:skewX(-30deg);background:#3b4052}
+.dev-pips [data-owned=true]{background:var(--node)}
+@keyframes dev-charge{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.training-base .camp-player{border-radius:3px 15px 3px 3px!important;background:linear-gradient(125deg,#27283b 0 23%,#171925 23% 82%,#22283a 82%)!important}
+.training-base .camp-player[aria-pressed=true]{background:linear-gradient(125deg,#614399 0 23%,#30274d 23% 82%,#493671 82%)!important}
+.camp-role{font:700 12px system-ui;color:#e4ddff;align-self:start;padding-inline:5px}
+.camp-player .camp-id+span{font-size:15px!important;letter-spacing:.03em}
+.training-base [data-course-id] svg{color:#c4b5fd;flex:none}
+.training-base [data-course-id=rest] svg{color:#6ee7b7}
+.training-base [data-course-id]:enabled:hover{border-color:#bc9aff!important}
+.camp-feedback{display:grid;gap:6px;font-size:14px;color:white}
+.training-base button:focus-visible,.dev-tree button:focus-visible{outline:2px solid #fde047;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ .camp-player .camp-id{transition:transform .2s ease-out}
+ .camp-player[aria-pressed=true] .camp-id{transform:scale(1.1)}
+ .camp-feedback,.camp-feedback>div{animation:camp-earned .38s ease-out backwards}
+ .camp-feedback>div{animation-delay:.1s}
+
+ @keyframes camp-earned{from{transform:translateX(-9px);opacity:.35}}
+}
+.dev-confirmed{border-left:4px solid currentColor!important;font-size:13px!important}

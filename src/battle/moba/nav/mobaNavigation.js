@@ -1058,6 +1058,32 @@ export function navPrewarmStage(stage) {
 }
 /** 研究工具用：目前核心的 nav 快取是否已建（不觸發建圖）。 */
 export function navCacheReady() { return _caches.has(simKernelId()); }
+//  moba-sim.v31（MOBA Core Unification，TD-TAC-73）：det.v2 幾何改在 Web Worker 建（battle/moba/sim/detGeometryTransfer.js）。
+//  · exportDetNavForTransfer：worker 裡、det 核心下，照 nav()／structureCells 原樣建好（或取現有快取），去掉距離場的三個函式（不能結構化複製）。
+//  · adoptDetNavCache：主執行緒收下同一份資料，用與 buildField 相同的算式重建 gx／gy／idx（CELL＝cellToSim），鍵順序與 buildField 相同，
+//    放進同一個快取欄位；結構已在 worker 裡分類過（classifyStructureBlocking 只寫 structures 上的 blocks／blockNote）。
+//    已有快取（開戰時已同步建好）或資料形狀不合 ⇒ 什麼都不做、回傳 false（呼叫端退回分段預熱）。nav()、原生核心一個字都不改。
+const FIELD_KEYS_V31 = Object.freeze(["B", "nx", "ny", "gx", "gy", "idx", "dist", "wall", "wallId", "cellToSim"]);
+export function exportDetNavForTransfer() {
+  if (!isDetSimKernel()) throw new Error("exportDetNavForTransfer: det kernel only");
+  const { L, T, F, structures } = nav();
+  const cells = structureCells(HERO_RADIUS);
+  const { gx, gy, idx, ...field } = F;
+  return { kernel: simKernelId(), radius: HERO_RADIUS, fieldKeys: Object.keys(F), L, T, F: field, structures, cells };
+}
+export function adoptDetNavCache(p) {
+  if (!isDetSimKernel()) throw new Error("adoptDetNavCache: det kernel only");
+  if (!p || p.kernel !== simKernelId() || p.radius !== HERO_RADIUS || JSON.stringify(p.fieldKeys) !== JSON.stringify(FIELD_KEYS_V31)) return false;
+  if (_caches.has(simKernelId()) || !(p.structures instanceof Map) || !(p.cells instanceof Map)) return false;
+  const f = p.F, B = f.B, nx = f.nx, CELL_ = f.cellToSim;
+  const F = { B, nx, ny: f.ny, gx: (x) => Math.round((x - B.minX) / CELL_), gy: (y) => Math.round((y - B.minY) / CELL_), idx: (ix, iy) => iy * nx + ix,
+    dist: f.dist, wall: f.wall, wallId: f.wallId, cellToSim: CELL_ };
+  _caches.set(simKernelId(), { L: p.L, T: p.T, F, structures: p.structures });
+  _navStagedDet = null;
+  const ckey = `${simKernelId()}|${HERO_RADIUS}`;
+  if (!_cellsByRadius.has(ckey)) _cellsByRadius.set(ckey, p.cells);
+  return true;
+}
 /** 研究工具用：目前核心的導航幾何（L／T／F／structures）與結構格；沒有就建（＝nav()）。 */
 export function navGeometryForTest() { return { nav: nav(), cells: structureCells(HERO_RADIUS) }; }
 

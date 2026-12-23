@@ -1,3 +1,7 @@
+import './matchBrief.css';
+import {gsap} from "gsap";
+import {useGSAP} from "@gsap/react";
+import '../moba/premiumRift.css';
 // ============================================================================
 //  screens/moba/LoadingScreen.jsx — Legacy 進場儀式感恢復（Sprint18【C】）
 //  Presentation：Legacy MatchmakingModule 風格（隊徽 64px 漸層 / 金色 VS 24px /
@@ -27,13 +31,14 @@ function HeroCard({ hero, player, side, spells = [], lane = null }) {
   let hh = 0; for (let i = 0; i < (h.id || "?").length; i++) hh = (hh * 31 + (h.id || "?").charCodeAt(i)) & 0xffffff;
   const hue = hh % 360;
   return (
-    <div style={{ display: "flex", flexDirection: side === "blue" ? "row" : "row-reverse", alignItems: "center", gap: 8, marginBottom: 7 }}>
+    <div className="rift-starter" data-side={side} style={{ display: "flex", flexDirection: side === "blue" ? "row" : "row-reverse", alignItems: "center", gap: 8, marginBottom: 7 }}>
       {/* Sprint20：draft 選到的英雄 → Legacy HERO_IMG 真圖；缺圖 → 原色塊 */}
       <HeroPortrait heroId={h.id} size={38} radius={10} border={`2px solid ${ARCH_COLOR[h.arch] || "#334155"}`} alt={h.zh || ""}
         fallback={<div style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, border: `2px solid ${ARCH_COLOR[h.arch] || "#334155"}`, background: `linear-gradient(135deg, hsl(${hue},45%,32%), #0a0a10)`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, color: "rgba(255,255,255,0.9)", fontSize: 15 }}>{(h.zh || "?").slice(0, 1)}</div>} />
+      <i aria-hidden="true" className="intro-sweep"/>
       <div style={{ minWidth: 0, textAlign: side === "blue" ? "left" : "right" }}>
         <div style={{ fontSize: 11, fontWeight: 800, color: "#e5e7eb", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{player}</div>
-        <div style={{ fontSize: 10, color: ARCH_COLOR[h.arch] || "#71717a" }}>{h.zh || "—"} · {h.arch || "—"}</div>
+        <div style={{ fontSize: 10, color: ARCH_COLOR[h.arch] || "#71717a" }}>{h.zh || "—"} · {h.arch || "—"}{lane&&" ／ "+lane}</div>
         {/* Milestone I-close：賽前就看得到自己帶什麼召喚師技能（與 Ban/Pick、
             對戰中面板、Replay 同一份 roster.spells，不是這裡另外算的）。 */}
         <div data-testid="loading-spells" data-lane={lane ?? ""} data-spells={spells.join(",")}
@@ -44,7 +49,7 @@ function HeroCard({ hero, player, side, spells = [], lane = null }) {
             return (
               <span key={i} title={`${s.zh}：${s.desc}`}
                 style={{ fontSize: 9, lineHeight: 1.4, padding: "0 3px", borderRadius: 4, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", color: "#cbd5e1", whiteSpace: "nowrap" }}>
-                {s.icon}{s.zh}
+                {s.zh}
               </span>
             );
           })}
@@ -57,6 +62,21 @@ function HeroCard({ hero, player, side, spells = [], lane = null }) {
 // Milestone E：roster 由 AppShell 傳入（buildBattleRoster 的同一份對戰名單），
 //   讓 Loading 顯示的選手＝實際上場的人。未傳 ⇒ 退回靜態 ROSTER（行為不變）。
 export default function LoadingScreen({ draft, tactic = null, buildStrategy = null, onDone, roster = ROSTER }) {
+  const scene=useRef(null);
+  useGSAP(()=>{
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const reveal=gsap.timeline({defaults:{ease:'power2.out'}});
+    reveal.addLabel('faceoff',0)
+    .from('.intro-sigil',{scale:.65,x:i=>i?54:-54,rotation:i=>i?12:-12,opacity:.25,duration:.46,ease:'back.out(1.35)',clearProps:'transform,opacity'},'faceoff')
+    .from('.intro-versus',{scale:1.85,opacity:0,duration:.35,ease:'expo.out',clearProps:'transform,opacity'},'faceoff+=.16')
+    .from('.intro-rods',{scaleX:0,duration:.4,clearProps:'transform'},'faceoff+=.2')
+    .from('.rift-starter',{x:(_,el)=>el.dataset.side==='blue'?-18:18,opacity:.4,
+      stagger:i=>(i%5)*.065,duration:.38,clearProps:'transform,opacity'},.09)
+    .from('.rift-starter>div:first-child img',{scale:1.23,duration:.6,clearProps:'transform'},.1)
+    .fromTo('.intro-sweep',{xPercent:(_,el)=>el.parentElement.dataset.side==='blue'?-150:150,opacity:1},
+      {xPercent:(_,el)=>el.parentElement.dataset.side==='blue'?150:-150,duration:.56,ease:'power1.inOut',
+       stagger:i=>(i%5)*.08,clearProps:'transform,opacity'},'faceoff+=.26');
+  },{scope:scene});
   const [pct, setPct] = useState(0);
   const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
   //  Q3.5-fix：進場畫面的隊名同樣來自本場指派單（唯一來源見
@@ -86,25 +106,25 @@ export default function LoadingScreen({ draft, tactic = null, buildStrategy = nu
   const lanes = (side) => Object.entries(live).filter(([p]) => p[0] === side[0]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", background: "#0a0b0f", padding: "24px 20px", fontFamily: "system-ui" }}>
+    <div ref={scene} className="rift-intro" style={{ display: "flex", flexDirection: "column", height: "100%", background: "#0a0b0f", padding: "24px 20px", fontFamily: "system-ui" }}>
       {/* 頂部隊徽 + VS（Legacy Matchmaking 版式）*/}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
         <div style={{ textAlign: "center", flex: 1 }}>
-          <div style={{ width: 64, height: 64, margin: "0 auto 8px", borderRadius: 16, background: "linear-gradient(135deg,#3b82f6,#1e40af)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, border: "2px solid #60a5fa" }}>{TEAMS.blue.emoji}</div>
+          <div className="intro-sigil" data-side="blue" aria-hidden="true">{(teamName??TEAMS.blue.name).slice(0,2)}</div>
           <div style={{ color: "white", fontSize: 13, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{teamName ?? TEAMS.blue.name}</div>
         </div>
         <div style={{ textAlign: "center", padding: "0 12px" }}>
-          <div style={{ color: "#fbbf24", fontSize: 24, fontWeight: 900 }}>VS</div>
-          <div style={{ color: "#71717a", fontSize: 9, fontWeight: 700, marginTop: 4 }}>排位賽</div>
+          <div className="intro-versus" style={{ color: "#fbbf24", fontSize: 24, fontWeight: 900 }}><i aria-hidden="true" className="intro-rods"/>VS<i aria-hidden="true" className="intro-rods"/></div>
+          <div style={{ color: "#71717a", fontSize: 9, fontWeight: 700, marginTop: 4 }}>MOBA</div>
         </div>
         <div style={{ textAlign: "center", flex: 1 }}>
-          <div style={{ width: 64, height: 64, margin: "0 auto 8px", borderRadius: 16, background: "linear-gradient(135deg,#ef4444,#7f1d1d)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, border: "2px solid #f87171" }}>{TEAMS.red.emoji}</div>
+          <div className="intro-sigil" data-side="red" aria-hidden="true">{(oppName??TEAMS.red.name).slice(0,2)}</div>
           <div style={{ color: "white", fontSize: 13, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{oppName ?? TEAMS.red.name}</div>
         </div>
       </div>
 
       {/* 5v5 英雄卡（draft 結果）*/}
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flex: 1 }}>
+      <div className="rift-rosters" style={{ display: "flex", justifyContent: "space-between", gap: 16, flex: 1 }}>
         {["blue", "red"].map((side) => (
           <div key={side} style={{ flex: 1, minWidth: 0 }}>
             {lanes(side).map(([pid, r]) => (
@@ -121,8 +141,8 @@ export default function LoadingScreen({ draft, tactic = null, buildStrategy = nu
           <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "linear-gradient(135deg,rgba(124,58,237,0.18),rgba(167,139,250,0.08))", border: "1px solid rgba(167,139,250,0.3)", borderRadius: 12, padding: "7px 16px" }}>
             <span style={{ fontSize: 16 }}>{tactic.emoji}</span>
             <div>
-              <div style={{ fontSize: 8, color: "#52525b", letterSpacing: "0.12em" }}>本場戰術 · TACTIC</div>
-              <div style={{ fontSize: 12.5, fontWeight: 900, color: "#c4b5fd" }}>{tactic.name}<span style={{ color: "#71717a", fontWeight: 600, fontSize: 10 }}> · {tactic.desc}</span></div>
+              <div style={{ fontSize: 10, color: "#c4b5fd", letterSpacing: "0.12em" }}>本場戰術 · TACTIC</div>
+              <div style={{ fontSize: 12.5, fontWeight: 900, color: "#c4b5fd" }}>{tactic.name}<span style={{ color: "#d4d4d8", fontWeight: 600, fontSize: 12 }}> · {tactic.desc}</span></div>
             </div>
           </div>
         </div>
@@ -139,7 +159,7 @@ export default function LoadingScreen({ draft, tactic = null, buildStrategy = nu
       <div style={{ marginTop: 16 }} data-testid="moba-loading-progress"
         data-map-gate={rift.decision.mode} data-map-gate-reason={rift.decision.reason ?? ""}>
         <div style={{ height: 8, borderRadius: 99, background: "rgba(255,255,255,0.07)", overflow: "hidden", marginBottom: 8 }}>
-          <div style={{ width: `${pct}%`, height: "100%", background: "linear-gradient(90deg,#a78bfa,#7c3aed)", borderRadius: 99, transition: "width .1s linear" }} />
+          <div style={{ width:"100%", transformOrigin:"left", transform:`scaleX(${pct/100})`, height: "100%", background: "linear-gradient(90deg,#a78bfa,#7c3aed)", borderRadius: 99, transition: "transform .1s linear" }} />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ color: "#71717a", fontSize: 10 }}>{tip}</span>
