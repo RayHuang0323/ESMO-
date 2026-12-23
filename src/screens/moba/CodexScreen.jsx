@@ -1,3 +1,4 @@
+import '../moba/premiumRift.css';
 // ============================================================================
 //  screens/moba/CodexScreen.jsx — Legacy Hero Codex 圖鑑（Sprint17 ②）
 //  Presentation：恢復 Legacy Codex（截圖6/11）——「100 位英雄·點擊查看技能與強度」
@@ -64,26 +65,30 @@ export default function CodexScreen({ onBack }) {
   }, [arch, q]);
 
   return (
-    <dialog ref={dialogRef} aria-label="英雄圖鑑" onCancel={(event) => { event.preventDefault(); if (view) closeDetail(); else onBack(); }}
+    <dialog className="rift-book" ref={dialogRef} aria-label="英雄圖鑑" onCancel={(event) => { event.preventDefault(); if (view) closeDetail(); else onBack(); }}
       style={{ width: "min(840px, 96vw)", height: "min(810px, 92dvh)", padding: 0, background: GC.bg, color: "white", border: `1px solid ${GC.line}`, borderRadius: 14 }}>
     <Frame title="英雄圖鑑" sub={`${CHAMPIONS_100.length} 位英雄 · 定位、技能與天賦`} onBack={onBack}>
       <div style={{ width: "100%", maxWidth: 800, padding: "0 12px", boxSizing: "border-box", fontFamily: FONT }}>
-        {/* 搜尋 */}
-        <input data-testid="codex-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 搜尋英雄名稱 / 稱號"
+        <div className="rift-index"><label>搜尋英雄
+          <input aria-label="搜尋英雄名稱或稱號" data-testid="codex-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 搜尋英雄名稱 / 稱號"
           style={{ width: "100%", boxSizing: "border-box", background: GC.card2, border: `1px solid ${GC.line}`, borderRadius: 10, padding: "10px 13px", color: "white", fontSize: 13, marginBottom: 10, outline: "none" }} />
-        {/* 定位分類 tab */}
+        </label>
+          <output aria-live="polite">{list.length} <small>／ {CHAMPIONS_100.length}</small></output>
+          <button type="button" disabled={!q && arch==='全部'} onClick={()=>{setQ('');setArch('全部')}}>重設</button>
+        </div>
+        {!list.length && <p role="status">找不到符合條件的英雄，請換個關鍵字或重設定位。</p>}
         <div style={{ display: "flex", gap: 5, marginBottom: 12, flexWrap: "wrap" }}>
           {["全部", ...ARCHETYPES].map((a) => (
-            <button key={a} onClick={() => setArch(a)} style={{ padding: "6px 12px", borderRadius: 99, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 800, background: arch === a ? (a === "全部" ? GC.blue : ARCH_COLOR[a]) : "rgba(255,255,255,0.06)", color: arch === a ? "#0a0b0f" : "#a1a1aa" }}>{a}</button>
+            <button key={a} aria-pressed={arch===a} onClick={() => setArch(a)} style={{ padding: "6px 12px", borderRadius: 99, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 800, background: arch === a ? (a === "全部" ? GC.blue : ARCH_COLOR[a]) : "rgba(255,255,255,0.06)", color: arch === a ? "#0a0b0f" : "#a1a1aa" }}>{a}</button>
           ))}
         </div>
         {/* 英雄網格 */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(64px, 1fr))", gap: 9, paddingRight: 2 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(76px, 1fr))", gap: 9, paddingRight: 2 }}>
           {list.map((c) => (
-            <button key={c.id} data-testid="codex-hero" data-hero={c.id} onClick={() => openFromGrid(c.id)} style={{ background: GC.card, border: `1px solid ${GC.line}`, borderRadius: 12, padding: "10px 4px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, transition: "border 0.15s" }}
+            <button key={c.id} className="rift-hero" data-testid="codex-hero" data-hero={c.id} onClick={() => openFromGrid(c.id)} style={{ background: GC.card, border: `1px solid ${GC.line}`, borderRadius: 12, padding: "10px 4px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, transition: "border 0.15s" }}
               onMouseEnter={(e) => (e.currentTarget.style.borderColor = c.color)} onMouseLeave={(e) => (e.currentTarget.style.borderColor = GC.line)}>
               {/* Sprint20：Legacy HERO_IMG 英雄圖；缺圖/載入失敗 → 原程序化色塊 */}
-              <HeroPortrait heroId={c.id} size={44} radius="50%" border={`2px solid ${c.color}`} alt={c.zh}
+              <HeroPortrait heroId={c.id} size={58} radius={7} border={`2px solid ${c.color}`} alt={c.zh}
                 fallback={<div style={{ width: 44, height: 44, borderRadius: "50%", background: `radial-gradient(circle,${c.color}44,${GC.bg})`, border: `2px solid ${c.color}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>🦸</div>} />
               <span style={{ color: "white", fontSize: 11, fontWeight: 700, textAlign: "center", lineHeight: 1.1 }}>{c.zh}</span>
               {/* Milestone I：顯示修正後的主定位；有次要標籤時一併標出（淡色），

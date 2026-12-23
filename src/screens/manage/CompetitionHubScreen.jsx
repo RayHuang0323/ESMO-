@@ -1,3 +1,4 @@
+import '../moba/premiumRift.css';
 // ============================================================================
 //  screens/manage/CompetitionHubScreen.jsx — 賽事中心的殼（UI-2）
 //
@@ -53,7 +54,7 @@ export default function CompetitionHubScreen({ onBack, onPlay, onResume, onCsRec
       <div
         role="tablist"
         aria-label="賽事項目"
-        data-testid="competition-hub-tabs"
+        className="rift-hub" data-mode={mode} data-testid="competition-hub-tabs"
         style={{
           display: "flex", alignItems: "center", gap: 8, flexShrink: 0,
           padding: "10px 12px 9px", borderBottom: `1px solid ${GC.line}`,

@@ -1,3 +1,4 @@
+import MatchBrief from "./MatchBrief.jsx";
 // ============================================================================
 //  screens/moba/TacticScreen.jsx — MOBA 戰術（Sprint12 建 → Sprint24 全面升級）
 //
@@ -259,12 +260,13 @@ export default function TacticScreen({ onNext, onBack, roster = null, draft = nu
         {/* Owner Preview UI：目前部署摘要（每一步都看得到現在選的是什麼）。純呈現。 */}
         <div className="tbx-summary" data-testid="tb-summary" role="status">
           <span className="tbx-summary-title">目前部署</span>
-          <span className="tbx-summary-name">{cur.emoji ? `${cur.emoji} ` : ""}{cur.name}</span>
+          <span className="tbx-summary-name">{cur.name}</span>
           {activeVariant && <span className="tbx-pill">打法：{activeVariant.name}</span>}
           <span className={`tbx-pill ${cur.risk === "高" ? "is-red" : cur.risk === "中" ? "is-gold" : "is-green"}`}>{cur.risk}風險</span>
           {bookView?.winCondition && <span className="tbx-pill is-gold">勝利條件：{bookView.winCondition.label}</span>}
           <span className={`tbx-pill${changedCount ? " is-accent" : ""}`} data-testid="tb-summary-changed">{changedCount ? `已覆寫 ${changedCount} 項` : "全部照模板"}</span>
         </div>
+        <MatchBrief roster={talentRoster} plan={applied}/>
         {step === "intel" && <OpponentIntelPanel intel={intel} onNext={() => setStep("book")} />}
         {step === "confirm" && !bookView && (
           <div data-testid="tb-confirm-empty" role="status" style={{ background: GC.card, border: `1px solid ${GC.line}`, borderRadius: 12, padding: "12px 14px", fontSize: 12, color: GC.gray }}>

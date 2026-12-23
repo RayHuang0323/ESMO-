@@ -51,7 +51,7 @@
 // ============================================================================
 import { BUILD_STRATEGIES } from "./items/buildPolicy.js";
 import { MATCH_SETUP_VERSION, fnv1a64Hex } from "../../platform/contracts/matchSetup.js";
-import { ASSEMBLY_ORDERS, TACTICAL_DIRECTOR_MODES, tacticalDirectorModeOf, LANE_FRAMES, DEFAULT_LANE_FRAME, templateBalanceOf, JUNGLE_CAMPS, DEFAULT_JUNGLE_CAMP, INVASIONS, DEFAULT_INVASION, SAFE_ROUTES, DEFAULT_SAFE_ROUTE, TASK_ARBITRATIONS, DEFAULT_TASK_ARBITRATION, TASK_COMMITS, DEFAULT_TASK_COMMIT, TACTIC_EXECS, DEFAULT_TACTIC_EXEC, MATH_KERNELS, DEFAULT_MATH_KERNEL, HERO_REVIVES, DEFAULT_HERO_REVIVE } from "../../platform/contracts/matchRuleset.js";
+import { ASSEMBLY_ORDERS, TACTICAL_DIRECTOR_MODES, tacticalDirectorModeOf, LANE_FRAMES, DEFAULT_LANE_FRAME, templateBalanceOf, JUNGLE_CAMPS, DEFAULT_JUNGLE_CAMP, INVASIONS, DEFAULT_INVASION, SAFE_ROUTES, DEFAULT_SAFE_ROUTE, TASK_ARBITRATIONS, DEFAULT_TASK_ARBITRATION, TASK_COMMITS, DEFAULT_TASK_COMMIT, TACTIC_EXECS, DEFAULT_TACTIC_EXEC, MATH_KERNELS, DEFAULT_MATH_KERNEL, HERO_REVIVES, DEFAULT_HERO_REVIVE, COMBAT_DECISIONS, DEFAULT_COMBAT_DECISION } from "../../platform/contracts/matchRuleset.js";
 import { stableStringify } from "../../platform/contracts/squadSnapshot.js";
 
 export const MATCH_ASSEMBLER_VERSION = "MatchAssembler.v1";
@@ -161,6 +161,12 @@ export function assembleMatch(setup, deps = {}) {
   const hasMathKernel = Object.prototype.hasOwnProperty.call(L, "mathKernel");
   //  moba-sim.v29 的層（heroRevive）：同上，層不存在 ⇒ 整個鍵不出現（v20～v27 的 configureMatch 引數逐字不變）。
   const hasHeroRevive = Object.prototype.hasOwnProperty.call(L, "heroRevive");
+  //  moba-sim.v31（TD-87）：simVersion ≥ v31 ⇒ heroRevive 改用獨立的 configureHeroRevive（不論有沒有戰術），不再放進 configureMatch。
+  //  v29／v30 照舊經 configureMatch（組裝呼叫序列逐字不變）。
+  const reviveSeparate = hasHeroRevive && simVersionNumberOf(setup.ruleset?.simVersion) >= 31;
+  //  moba-sim.v35（Tactical AI v35，TD-102）：combatDecision 層。層不存在或 "off" ⇒ 不呼叫 configureCombatDecision（v20～v34 的組裝呼叫序列逐字不變）。
+  const hasCombatDecision = Object.prototype.hasOwnProperty.call(L, "combatDecision");
+  const wantCombatDecision = hasCombatDecision && L.combatDecision !== DEFAULT_COMBAT_DECISION;
 
   // ── 驗證（全部在建構引擎之前；有任何錯誤就不建引擎、零 configure 呼叫）──────────
   if (!TACTICAL_DIRECTOR_MODES.includes(directorMode)) err("tactical_director_unknown", "ruleset.layers.tacticalDirector", `unknown tactical director mode "${directorMode}" (known: ${TACTICAL_DIRECTOR_MODES.join("|")})`);
@@ -172,6 +178,7 @@ export function assembleMatch(setup, deps = {}) {
   if (hasTaskCommit && !TASK_COMMITS.includes(L.taskCommit)) err("task_commit_unknown", "ruleset.layers.taskCommit", `unknown task commit mode "${L.taskCommit}" (known: ${TASK_COMMITS.join("|")})`);
   if (hasMathKernel && !MATH_KERNELS.includes(L.mathKernel)) err("math_kernel_unknown", "ruleset.layers.mathKernel", `unknown math kernel "${L.mathKernel}" (known: ${MATH_KERNELS.join("|")})`);
   if (hasHeroRevive && !HERO_REVIVES.includes(L.heroRevive)) err("hero_revive_unknown", "ruleset.layers.heroRevive", `unknown hero revive mode "${L.heroRevive}" (known: ${HERO_REVIVES.join("|")})`);
+  if (hasCombatDecision && !COMBAT_DECISIONS.includes(L.combatDecision)) err("combat_decision_unknown", "ruleset.layers.combatDecision", `unknown combat decision mode "${L.combatDecision}" (known: ${COMBAT_DECISIONS.join("|")})`);
   if (hasTacticExec && !TACTIC_EXECS.includes(L.tacticExec)) err("tactic_exec_unknown", "ruleset.layers.tacticExec", `unknown tactic exec mode "${L.tacticExec}" (known: ${TACTIC_EXECS.join("|")})`);
   if (!ASSEMBLY_ORDERS.includes(order)) err("assembly_order_unknown", "ruleset.layers.assemblyOrder", `unknown assembly order "${order}" (known: ${ASSEMBLY_ORDERS.join("|")})`);
   if (order === "challengeV20") {
@@ -230,6 +237,18 @@ export function assembleMatch(setup, deps = {}) {
     //  moba-sim.v30：heroRevive "v2" 另外要求引擎宣告 v2（只認得 v1 的引擎會把 "v2" 當成關閉 ⇒ 不得默默跑成沒有復活）。v1 的檢查不變。
     if (hasHeroRevive && L.heroRevive === "v2" && typeof LogicEngine === "function")
       need(LogicEngine.SUPPORTS_HERO_REVIVE_V2 === true, "deps.LogicEngine.SUPPORTS_HERO_REVIVE_V2", `heroRevive v2: the engine in use does not declare heroRevive v2 support`);
+    //  moba-sim.v32（TD-91）：heroRevive "v3" 要求引擎宣告 v3（只認得 v2 的引擎會在 configureHeroRevive 丟錯；這裡在建引擎前就拒絕）。
+    //  v3 建立在 v2 之上（configureHeroRevive("v3") 同時打開 _reviveV29／_reviveV30）⇒ 也要求引擎宣告 v2（E1b）。上面 "v2" 的檢查逐字不變。
+    if (hasHeroRevive && L.heroRevive === "v3" && typeof LogicEngine === "function") {
+      need(LogicEngine.SUPPORTS_HERO_REVIVE_V2 === true, "deps.LogicEngine.SUPPORTS_HERO_REVIVE_V2", `heroRevive v3: the engine in use does not declare heroRevive v2 support (v3 is built on v2)`);
+      need(LogicEngine.SUPPORTS_HERO_REVIVE_V3 === true, "deps.LogicEngine.SUPPORTS_HERO_REVIVE_V3", `heroRevive v3: the engine in use does not declare heroRevive v3 support`);
+    }
+    //  moba-sim.v31（TD-87）：獨立入口必須存在（舊引擎沒有 ⇒ 不得默默跑成沒有復活）。
+    if (reviveSeparate && L.heroRevive !== DEFAULT_HERO_REVIVE && typeof LogicEngine === "function")
+      need(LogicEngine.SUPPORTS_HERO_REVIVE_CONFIG === true, "deps.LogicEngine.SUPPORTS_HERO_REVIVE_CONFIG", `heroRevive ${L.heroRevive} on ${setup.ruleset?.simVersion}: the engine in use does not declare configureHeroRevive`);
+    //  moba-sim.v35：combatDecision 要求引擎宣告 configureCombatDecision（舊引擎沒有 ⇒ 不得默默跑成沒有接口）。
+    if (wantCombatDecision && typeof LogicEngine === "function")
+      need(LogicEngine.SUPPORTS_COMBAT_DECISION === true, "deps.LogicEngine.SUPPORTS_COMBAT_DECISION", `combatDecision ${L.combatDecision}: the engine in use does not declare configureCombatDecision`);
   }
   if (E.items) needFn(isTool ? "toEngineItems" : "matchItemsConfig", "items layer");
   if (E.archetypes) {
@@ -431,7 +450,7 @@ export function assembleMatch(setup, deps = {}) {
     },
     //  useLocalServer:270-280；challengeRunner:144-163；runner:143-144（std 對 std、meta: null）。
     match() {
-      if (!E.match) return;
+      if (!E.match) { if (reviveSeparate) call("configureHeroRevive", L.heroRevive); if (wantCombatDecision) call("configureCombatDecision", L.combatDecision); return; }   // v31 TD-87：沒有戰術也交復活層；v35 同樣交 combatDecision
       const redCfg = resolved.red.config;
       tacticMeta = isTool ? null
         : { tacticId: blueCfg.tacticId, tacticName: blueTacticName, version: A.MOBA_TACTIC_VERSION, opponentTacticId: redCfg.tacticId, ...(resolved.blue?.rebalanced === true ? { evidenceGoals: "unscored" } : {}) };
@@ -443,7 +462,9 @@ export function assembleMatch(setup, deps = {}) {
           identity: L.tacticIdentity ? { blue: resolved.blue.identity, red: resolved.red.identity } : null,
           phases: { blue: resolved.blue.phases, red: resolved.red.phases },
         });
-        call("configureMatch", { blue: m.blue, red: m.red, identity: m.identity, meta: tacticMeta, phases: m.phases, ...(hasLaneFrame ? { laneFrame: L.laneFrame } : {}), ...(hasJungleCamp ? { jungleCamp: L.jungleCamp } : {}), ...(hasInvasion ? { invasion: L.invasion } : {}), ...(hasSafeRoute ? { safeRoute: L.safeRoute } : {}), ...(hasTaskArbitration ? { taskArbitration: L.taskArbitration } : {}), ...(hasTaskCommit ? { taskCommit: L.taskCommit } : {}), ...(hasTacticExec ? { tacticExec: L.tacticExec } : {}), ...(hasHeroRevive ? { heroRevive: L.heroRevive } : {}) });
+        call("configureMatch", { blue: m.blue, red: m.red, identity: m.identity, meta: tacticMeta, phases: m.phases, ...(hasLaneFrame ? { laneFrame: L.laneFrame } : {}), ...(hasJungleCamp ? { jungleCamp: L.jungleCamp } : {}), ...(hasInvasion ? { invasion: L.invasion } : {}), ...(hasSafeRoute ? { safeRoute: L.safeRoute } : {}), ...(hasTaskArbitration ? { taskArbitration: L.taskArbitration } : {}), ...(hasTaskCommit ? { taskCommit: L.taskCommit } : {}), ...(hasTacticExec ? { tacticExec: L.tacticExec } : {}), ...(hasHeroRevive && !reviveSeparate ? { heroRevive: L.heroRevive } : {}) });
+        if (reviveSeparate) call("configureHeroRevive", L.heroRevive);
+        if (wantCombatDecision) call("configureCombatDecision", L.combatDecision);   // v35：緊接在復活層之後
         return;
       }
       call("configureMatch", {
@@ -461,8 +482,12 @@ export function assembleMatch(setup, deps = {}) {
         ...(hasTaskArbitration ? { taskArbitration: L.taskArbitration } : {}),
         ...(hasTaskCommit ? { taskCommit: L.taskCommit } : {}),
         ...(hasTacticExec ? { tacticExec: L.tacticExec } : {}),
-        ...(hasHeroRevive ? { heroRevive: L.heroRevive } : {}),
+        ...(hasHeroRevive && !reviveSeparate ? { heroRevive: L.heroRevive } : {}),
       });
+      //  v31（TD-87）：緊接在 configureMatch 之後 ⇒ 引擎欄位的建立順序與 v30 相同（有戰術時逐 tick 相同）。
+      if (reviveSeparate) call("configureHeroRevive", L.heroRevive);
+      //  v35（TD-102）：緊接在復活層之後 ⇒ 層不存在時欄位建立順序與 v34 完全相同。
+      if (wantCombatDecision) call("configureCombatDecision", L.combatDecision);
     },
     //  production：useLocalServer:290-295（matchItemsConfig）；tool：runner:146-156（每側策略＋incomeK）。
     items() {

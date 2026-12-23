@@ -1,3 +1,4 @@
+import MatchBrief from "./MatchBrief.jsx";
 // ============================================================================
 //  screens/moba/TacticScreenV20.jsx — 正式站 v20（1d0e219）戰術畫面的逐字副本：Phase 3a-B 第一階段總開關（Live 規則集為 static／career.v20 時由 AppShell 使用）；除這一行外不得修改（check_stage1_split_3aB S9）
 //
@@ -143,6 +144,7 @@ export default function TacticScreen({ onNext, onBack, roster = null, draft = nu
   return (
     <Frame title="戰術" sub="TEAM STRATEGY · 8 套戰術 · 實際影響對戰" onBack={onBack} onNext={() => onNext && onNext(applied, prep ? buildStrategy : null, talentSelections)} nextLabel="開始載入 →">
       <div style={{ width: "100%", maxWidth: 940, padding: "0 14px", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
+        <MatchBrief roster={talentRoster} plan={applied}/>
         {/* 戰術卡：auto-fill 響應式（手機 1 欄 / 平板 2-3 欄 / 桌機 4 欄），高度隨內容 */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(190px,100%),1fr))", gap: 8 }}>
           {MOBA_TACTICS.map((t) => {

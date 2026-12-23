@@ -755,3 +755,6 @@
     transform: translateY(1px);
   }
 }
+
+.rc-line .rc-shirt,.rc-candidate .rc-shirt{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:3px 8px;overflow-wrap:anywhere}
+.rc-shirt>.camp-id{grid-row:1/3}

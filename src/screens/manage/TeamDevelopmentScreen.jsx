@@ -1,3 +1,4 @@
+import "./clubLab.css";
 // ============================================================================
 // 戰隊發展 v1.5：俱樂部長期路線視圖
 // ============================================================================
@@ -29,6 +30,13 @@ import ManageFrame from "./ManageFrame.jsx";
 //  UI Clarity Pass v1.1：沿用上一輪的共用元件，不另造一套 help 互動。
 import { InfoHint } from "../../ui/Disclosure.jsx";
 
+import {Activity as Pulse, HeartPulse, ChartNoAxesCombined, Sprout, Swords, ClipboardList, ScanEye, Route, ChartPie, MapPinned, UsersRound, Film, Crosshair, Radar, Network, GraduationCap, ScrollText, Handshake, Diamond} from 'lucide-react';
+const routeEmblems={
+  general_training_flow:Pulse,general_recovery:HeartPulse,general_data_analysis:ChartNoAxesCombined,general_growth_support:Sprout,
+  moba_hero_lab:Swords,moba_draft_intel:ClipboardList,moba_opponent_research:ScanEye,moba_tactical_prep:Route,moba_match_analysis:ChartPie,
+  cs_map_lab:MapPinned,cs_team_drill:UsersRound,cs_demo_analysis:Film,cs_tactical_prep:Crosshair,cs_match_intel:Radar,
+  management_scout_network:Network,management_academy:GraduationCap,management_contracts:ScrollText,management_sponsorship:Handshake,
+};
 gsap.registerPlugin(useGSAP);
 
 //  ⚠ `locked` 與 `needsPoints` 是**兩件不同的事**，不可再合併成一個「待解鎖」：
@@ -318,25 +326,44 @@ function CategoryMeter({ state, category }) {
   );
 }
 
-function DevelopmentRoute({ state, nodes, color }) {
-  return (
-    <div style={{ display: "flex", gap: 0, overflowX: "auto", padding: "6px 1px 2px" }}>
-      {nodes.map((node, index) => {
-        const route = routeNodeState(state, node);
-        const isDone = route.rank > 0;
-        return (
-          <React.Fragment key={node.id}>
-            <div data-development-route-node={node.id} style={{ width: 74, minWidth: 74, display: "flex", flexDirection: "column", alignItems: "center", gap: 5, textAlign: "center" }}>
-              <div style={{ width: 18, height: 18, borderRadius: "50%", display: "grid", placeItems: "center", color: isDone ? "#0a0b0f" : route.color, background: isDone ? route.color : "transparent", border: `1px solid ${route.color}88`, fontSize: 8, fontWeight: 950 }}>{isDone ? "✓" : index + 1}</div>
-              <div style={{ color: isDone ? "#e5e7eb" : GC.gray, fontSize: 8.5, lineHeight: 1.25, maxWidth: 70, overflowWrap: "anywhere" }}>{node.name}</div>
-              <div style={{ color: route.color, fontSize: 7.5, fontWeight: 800 }}>{route.rank > 0 ? `Lv.${route.rank}` : route.status === "future" ? "規劃中" : "未開始"}</div>
-            </div>
-            {index < nodes.length - 1 && <div aria-hidden="true" style={{ height: 1, flex: "1 0 12px", marginTop: 9, background: route.rank > 0 ? `${color}99` : GC.line }} />}
-          </React.Fragment>
-        );
+function DevelopmentRoute({state,nodes,color,onInspect,receipt}){
+  // Longest prerequisite path gives the horizontal tier. Independent nodes
+  // never receive a line just because they happen to be adjacent in the list.
+  const depth=n=>Math.max(0,...n.prerequisites.map(r=>1+depth(teamDevelopmentNodeById(r.nodeId))));
+  const cells=nodes.map(node=>({node,x:depth(node)}));
+  const cols=1+Math.max(...cells.map(c=>c.x));
+  const rows=Math.max(...cells.map(c=>cells.filter(v=>v.x===c.x).length));
+  for(const cell of cells){
+    const peers=cells.filter(c=>c.x===cell.x);
+    cell.y=(peers.indexOf(cell)+.5)*rows/peers.length;
+  }
+  return <div className="dev-scroll" tabIndex={0} aria-label="發展技能樹，可左右捲動">
+    <div className="dev-tree" style={{'--path':color,minWidth:cols*158,height:rows*102}}>
+      <svg aria-hidden="true" viewBox={`0 0 ${cols*158} ${rows*102}`} preserveAspectRatio="none">
+        {cells.flatMap(({node,x,y})=>node.prerequisites.map(r=>{
+          const from=cells.find(v=>v.node.id===r.nodeId);
+          if(!from)return null;
+          const ready=(state.ranks[r.nodeId]??0)>=r.minRank;
+          const left=(from.x+.5)*158,right=(x+.5)*158,mid=(left+right)/2;
+          return <path key={r.nodeId+node.id+ready} className={ready?'dev-open':''}
+            d={`M${left},${from.y*102} H${mid} V${y*102} H${right}`} />;
+        }))}
+      </svg>
+      {cells.map(({node,x,y})=>{
+        const r=routeNodeState(state,node);
+        const Emblem=routeEmblems[node.id]??Diamond;
+        return <button type="button" key={node.id} data-level={r.rank} data-development-route-node={node.id}
+          className={receipt?.success&&receipt.nodeId===node.id?'dev-lit':''}
+          style={{left:((x+.5)*100/cols)+'%',top:y*100/rows+'%','--node':r.color}}
+          onClick={()=>onInspect(node.id)}>
+          <i aria-hidden="true"><Emblem size={20}/></i>
+          <small>{TIER_LABEL[node.tier]}　{r.rank?'Lv.'+r.rank:'未投入'}</small>
+          <strong>{node.name}</strong><span>{r.info.label}</span>
+          <b className="dev-pips" aria-hidden="true">{Array.from({length:node.maxRank},(_,i)=><i key={i} data-owned={i<r.rank}/>)}</b>
+        </button>;
       })}
     </div>
-  );
+  </div>;
 }
 
 function RouteSummary({ state, nodes, color }) {
@@ -450,12 +477,15 @@ export default function TeamDevelopmentScreen({ onBack }) {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
     const node = rootRef.current?.querySelector(`[data-development-node-id="${receipt.nodeId}"]`);
-    const fill = node?.querySelector("[data-development-progress-fill]");
+    const crest=rootRef.current?.querySelector(`[data-development-route-node="${receipt.nodeId}"]>i`);
+    const jewel=rootRef.current?.querySelector(`[data-development-route-node="${receipt.nodeId}"] .dev-pips i:nth-child(${receipt.newRank})`);
     if (!node) return;
     const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
     timeline.to(node, { boxShadow: `0 0 0 3px ${currentColor}33`, duration: 0.16 })
       .to(node, { boxShadow: "0 0 0 0 transparent", duration: 0.3 });
-    if (fill) timeline.fromTo(fill, { scaleX: 0.68 }, { scaleX: 1, duration: 0.34 }, "<");
+    if(crest) timeline.from(crest,{rotationY:135,scale:.65,ease:"back.out(1.6)",duration:.55,clearProps:"transform"},0);
+    if(jewel) timeline.from(jewel,{scaleY:4,scaleX:.1,duration:.38,clearProps:"transform"},.24);
+    timeline.from(".dev-confirmed",{x:-18,opacity:.3,duration:.38,clearProps:"transform,opacity"},.12);
     return () => timeline.kill();
   }, { scope: rootRef, dependencies: [state.spentPoints, receipt?.nodeId], revertOnUpdate: true });
 
@@ -467,9 +497,9 @@ export default function TeamDevelopmentScreen({ onBack }) {
   };
 
   return (
-    <ManageFrame title="戰隊發展" subtitle="CLUB DEVELOPMENT" onBack={onBack}
+    <ManageFrame wide title="戰隊發展" subtitle="CLUB DEVELOPMENT" onBack={onBack}
       right={<span ref={pointsRef} style={{ background: `${GC.gold}18`, color: GC.gold, fontSize: 11, fontWeight: 900, borderRadius: 8, padding: "4px 10px", whiteSpace: "nowrap" }}>{state.availablePoints} 發展點</span>}>
-      <div ref={rootRef} style={{ fontFamily: FONT }}>
+      <div className="club-lab" ref={rootRef} style={{ fontFamily: FONT }}>
         <section style={{ background: `linear-gradient(135deg,${GC.card2},rgba(59,130,246,0.1))`, border: `1px solid ${GC.blueL}33`, borderRadius: 14, padding: "14px", marginBottom: 10 }}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
             <div style={{ minWidth: 0, flex: "1 1 190px" }}>
@@ -492,7 +522,24 @@ export default function TeamDevelopmentScreen({ onBack }) {
               <span style={{ color: "#e5e7eb", fontSize: 10, fontWeight: 900 }}>發展路線・{cat.zh}</span>
               <span style={{ color: GC.gray, fontSize: 8.5 }}>由基礎走向專精</span>
             </div>
-            <DevelopmentRoute state={state} nodes={nodes} color={currentColor} />
+        <div className="dev-tabs" style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 3, marginBottom: 10 }}>
+          {TEAM_DEVELOPMENT_CATEGORIES.map((item) => {
+            const active = tab === item.id;
+            const color = colorOf(item);
+            return <button key={item.id} aria-pressed={active} data-testid={`development-tab-${item.id}`} onClick={() => { setTab(item.id); setConfirmId(null); setReceipt(null); }}
+              style={{ flex: "1 0 78px", border: `1px solid ${active ? color : GC.line}`, borderRadius: 9, padding: "8px", background: active ? `${color}1c` : GC.card, color: active ? color : GC.gray, cursor: "pointer", fontSize: 11, fontWeight: 900, fontFamily: FONT }}>
+              {item.zh}
+            </button>;
+          })}
+        </div>
+
+            <DevelopmentRoute state={state} nodes={nodes} color={currentColor} receipt={receipt}
+              onInspect={id=>{
+                setDetailId(id);
+                const card=rootRef.current?.querySelector(`[data-development-node-id="${id}"]`);
+                card?.focus({preventScroll:true});
+                card?.scrollIntoView({block:'center'});
+              }}/>
             <RouteSummary state={state} nodes={nodes} color={currentColor} />
           </div>
         </section>
@@ -511,25 +558,14 @@ export default function TeamDevelopmentScreen({ onBack }) {
           </section>
         )}
 
-        <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 3, marginBottom: 10 }}>
-          {TEAM_DEVELOPMENT_CATEGORIES.map((item) => {
-            const active = tab === item.id;
-            const color = colorOf(item);
-            return <button key={item.id} data-testid={`development-tab-${item.id}`} onClick={() => { setTab(item.id); setConfirmId(null); setReceipt(null); }}
-              style={{ flex: "1 0 78px", border: `1px solid ${active ? color : GC.line}`, borderRadius: 9, padding: "8px", background: active ? `${color}1c` : GC.card, color: active ? color : GC.gray, cursor: "pointer", fontSize: 11, fontWeight: 900, fontFamily: FONT }}>
-              {item.emoji} {item.zh}
-            </button>;
-          })}
-        </div>
-
         <div ref={tabContentRef}>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
-            <div style={{ color: currentColor, fontSize: 12, fontWeight: 900 }}>{cat.emoji} {cat.zh}</div>
+            <div style={{ color: currentColor, fontSize: 12, fontWeight: 900 }}>{cat.zh}</div>
             <div style={{ color: GC.gray, fontSize: 9, textAlign: "right" }}>{cat.description}</div>
           </div>
 
           {receipt && (
-            <div style={{ background: receipt.success ? `${GC.green}12` : `${GC.red}12`, border: `1px solid ${(receipt.success ? GC.green : GC.red)}44`, borderRadius: 9, padding: "8px 10px", color: receipt.success ? GC.green : GC.red, fontSize: 10, fontWeight: 800, marginBottom: 8 }}>
+            <div role="status" className={receipt.success?"dev-confirmed":undefined} style={{ background: receipt.success ? `${GC.green}12` : `${GC.red}12`, border: `1px solid ${(receipt.success ? GC.green : GC.red)}44`, borderRadius: 9, padding: "8px 10px", color: receipt.success ? GC.green : GC.red, fontSize: 10, fontWeight: 800, marginBottom: 8 }}>
               {receipt.success ? `已完成「${teamDevelopmentNodeById(receipt.nodeId)?.name ?? "發展節點"}」Lv.${receipt.newRank}` : receipt.failureReason}
             </div>
           )}
@@ -546,7 +582,7 @@ export default function TeamDevelopmentScreen({ onBack }) {
               const canPurchase = typeof purchase === "function" && (statusKey === "available" || statusKey === "upgrade");
               const detailOpen = detailId === node.id;
               return (
-                <article key={node.id} data-development-card data-development-node-id={node.id} style={{ background: selected ? GC.card2 : GC.card, border: `1px solid ${selected ? c : status.color + "55"}`, borderRadius: 12, padding: "11px 12px", minWidth: 0, boxShadow: "0 0 0 0 transparent" }}>
+                <article tabIndex={-1} key={node.id} data-development-card data-development-node-id={node.id} style={{ background: selected ? GC.card2 : GC.card, border: `1px solid ${selected ? c : status.color + "55"}`, borderRadius: 12, padding: "11px 12px", minWidth: 0, boxShadow: "0 0 0 0 transparent" }}>
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -558,7 +594,7 @@ export default function TeamDevelopmentScreen({ onBack }) {
                   </div>
 
                   <div style={{ display: "flex", alignItems: "center", gap: 9, marginTop: 8 }}>
-                    <span style={{ color: "#e5e7eb", fontSize: 10, fontFamily: MONO, whiteSpace: "nowrap" }}>Lv.{rank} / 3</span>
+                    <span style={{ color: "#e5e7eb", fontSize: 10, fontFamily: MONO, whiteSpace: "nowrap" }}>Lv.{rank} / {node.maxRank}</span>
                     <div data-development-progress-fill style={{ flex: 1, transformOrigin: "left center" }}><ProgressCells rank={rank} color={c} /></div>
                   </div>
 
@@ -612,7 +648,7 @@ export default function TeamDevelopmentScreen({ onBack }) {
                       {node.prerequisites.length > 0 && (
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                           <span style={{ color: GC.gray, fontSize: 8.5, whiteSpace: "nowrap" }}>前置</span>
-                          <span style={{ color: "#e5e7eb", fontSize: 8.5, textAlign: "right" }}>{node.prerequisites.map((pre) => teamDevelopmentNodeById(pre.nodeId)?.name).join("、")}</span>
+                          <span style={{ color: "#e5e7eb", fontSize: 8.5, textAlign: "right" }}>{node.prerequisites.map((pre) => teamDevelopmentNodeById(pre.nodeId)?.name+" Lv."+pre.minRank).join("、")}</span>
                         </div>
                       )}
                       {nextEffect && (

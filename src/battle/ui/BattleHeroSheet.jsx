@@ -170,14 +170,14 @@ export default function BattleHeroSheet({ heroId, heroName, playerName, playerId
               {/* Milestone J：召喚師技能造成的狀態也要看得到（護盾還剩多少、被點燃幾秒） */}
               {/*  feature/moba-spectacle-vision：狀態改讀共用對照表（heroStatusMeta）——護盾／增益／減益／控制
                    各有類別色與圖示，不再把未知狀態顯示成英文 id。 */}
-              {sortedStatuses(p?.statusEffects ?? []).map((e) => {
+              {sortedStatuses(p?.statusEffects ?? []).map((e,index) => {
                 const meta = statusMetaOf(e.id), cat = STATUS_CATEGORY[meta.cat];
                 return (
-                  <span key={e.id} data-testid="hero-status-chip" data-status={e.id} data-category={meta.cat}
-                    title={`${cat?.zh ?? ""}：${meta.zh}`}
+                  <span key={e.id+":"+index} data-testid="hero-status-chip" data-status={e.id} data-category={meta.cat}
+                    title={`${heroName} · ${cat?.zh ?? ""}：${meta.zh}`}
                     style={{ fontSize: 10, color: meta.color, border: `1px solid ${meta.color}66`, borderLeft: `3px solid ${cat?.color ?? meta.color}`,
                       background: `${meta.color}14`, borderRadius: 6, padding: "2px 7px" }}>
-                    {meta.glyph} {meta.zh}{e.amount != null ? ` ${e.amount}` : ""} {Math.ceil(e.remaining)}s
+                    {meta.glyph} {meta.zh}{e.amount != null ? ` ${e.amount}` : ""} {e.remaining<=1.5 ? (Math.ceil(e.remaining*10)/10).toFixed(1) : Math.ceil(e.remaining)}s{e.sourceId===playerId ? " · 自身" : ""}
                   </span>
                 );
               })}

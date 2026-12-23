@@ -75,11 +75,25 @@ export const SIMULATION_VERSION_SCHEMA = "SimulationVersion.v1";
 //   版本號 v28 保留給 Tactical Director Recovery 的研究候選（本機 dd09f79b，NO-GO，從未發布）⇒ 不在已知清單、不重用。
 //   moba-sim.v30（候選，2026-12-06，MOBA Product Release & Hero Lifecycle Recovery Phase 2；未發布）：career.v30／balanceTool.v30＝v20 的層＋
 //   heroRevive "v2"（旗標 mobaHeroReviveV30）。Owner 決策：復活不重置冷卻、清除上一個生命週期的負面狀態。v29 凍結於 23266eb4（值不動）。
-export const MOBA_SIMULATION_VERSION = "moba-sim.v30";
+//   moba-sim.v31（候選，2026-12-08，MOBA Core Unification 事前契約 review/moba-core-unification/01_事前契約.md §1；未發布、旗標全關）：一個程式版本、三組獨立規則集——
+//   career.v31／balanceTool.v31＝v30 的層原樣＋TD-87（heroRevive 經 configureHeroRevive 交給引擎，不依賴戰術；有戰術時逐 tick 與 v30 相同），
+//   career.v31d／balanceTool.v31d＝＋mathKernel "det.v2"，career.v31p／balanceTool.v31p＝＋taskCommit "v19push"。v30 隨正式發布凍結於 ac066b9a（值不動）。
+//   moba-sim.v32（候選，2026-12-10，MOBA Core v32 Finalization，Owner 核准方案 A；事前登記 review/moba-core-v32/01_事前登記.md；未發布、旗標關閉）：
+//   heroRevive "v3"（TD-91）＝v2＋施放迴圈在執行復活前重新確認射程／時間窗／目標／施放者，不成立就取消。兩組可各自發布的規則集：
+//   career.v32／balanceTool.v32＝v30 的層＋heroRevive "v3"（TD-87 照 v31），career.v32p／balanceTool.v32p＝＋taskCommit "v19push"。
+//   v31 從未發布（v31 Release NO-GO），凍結於 06f294d9（值不動；Golden tools/mcv32/golden_v31.mjs）。
+//   moba-sim.v34（候選，2026-12-20，TD-100／TD-101：雙方共用的選手能力契約 PlayerCombatProfile.v1；事前登記 review/core-td100/01_事前登記_TD100_TD101.md；
+//   未發布、沒有發布旗標）：v32 的全部行為＋career.v34／balanceTool.v34（playerStatSides "both"、可選層 masteryLoadout "drafted"）。
+//   v33 已被英雄機制候選 core/hero-mechanics-v33（374cf363，移交 Codex）使用；兩條線都從 v32 分出，整合時由後併入的一方調整登記。
+//   v20～v32 的規則集沒有 masteryLoadout ⇒ setup 與比賽結果逐位元不變。v32 凍結於 FI v2 共同基準 fccbf682（src tree 92bf0322；值不動）。
+//   moba-sim.v35（候選，2026-12-20，Tactical AI v35／TD-102：戰鬥決策共用接口 CombatDecision.v1；事前登記 review/core-tactical-ai-v35/01_事前登記_戰鬥決策共用接口v1.md；
+//   未發布、沒有發布旗標）：v34 的全部行為＋可選層 combatDecision（career.v35／balanceTool.v35＝"v1"；balanceTool.v35.cdBlue／cdRed＝單方，量測用）。
+//   v20～v34 的規則集沒有 combatDecision ⇒ 組裝呼叫序列、引擎欄位與比賽結果逐位元不變。v34 凍結於 d7fb64e1（src tree fab3c4ff；值不動）。
+export const MOBA_SIMULATION_VERSION = "moba-sim.v35";
 
 /** 已知版本。歷史 Challenge 帶的版本若不在其中 ⇒ 不明版本，一律不可重播。 */
 //  ⚠ 舊版本**留著不刪**：它是歷史挑戰「當初用哪一版跑的」的憑據。
-export const KNOWN_SIMULATION_VERSIONS = Object.freeze(["moba-sim.v1", "moba-sim.v2", "moba-sim.v3", "moba-sim.v4", "moba-sim.v5", "moba-sim.v6", "moba-sim.v7", "moba-sim.v8", "moba-sim.v9", "moba-sim.v10", "moba-sim.v11", "moba-sim.v12", "moba-sim.v13", "moba-sim.v14", "moba-sim.v15", "moba-sim.v16", "moba-sim.v17", "moba-sim.v18", "moba-sim.v19", "moba-sim.v20", "moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", "moba-sim.v26", "moba-sim.v27", "moba-sim.v29", MOBA_SIMULATION_VERSION]);
+export const KNOWN_SIMULATION_VERSIONS = Object.freeze(["moba-sim.v1", "moba-sim.v2", "moba-sim.v3", "moba-sim.v4", "moba-sim.v5", "moba-sim.v6", "moba-sim.v7", "moba-sim.v8", "moba-sim.v9", "moba-sim.v10", "moba-sim.v11", "moba-sim.v12", "moba-sim.v13", "moba-sim.v14", "moba-sim.v15", "moba-sim.v16", "moba-sim.v17", "moba-sim.v18", "moba-sim.v19", "moba-sim.v20", "moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", "moba-sim.v26", "moba-sim.v27", "moba-sim.v29", "moba-sim.v30", "moba-sim.v31", "moba-sim.v32", "moba-sim.v34", MOBA_SIMULATION_VERSION]);
 
 /**
  * **決定模擬語意的檔案清單**（Slice 2 的版本閘門）。
@@ -294,6 +308,10 @@ export const SIMULATION_SEMANTICS_FILES = Object.freeze([
   "src/battle/moba/sim/detMath.js",
   "src/battle/moba/sim/detHypot.js",
   "src/battle/moba/sim/simMathContext.js",
+  //  2026-12-20（moba-sim.v34 候選）：PlayerCombatProfile.v1。只在 masteryLoadout "drafted" 的規則集由 liveMatchSetup 呼叫。
+  "src/battle/moba/playerCombatProfile.js",
+  //  2026-12-20（moba-sim.v35 候選）：CombatDecision.v1。只在 combatDecision 層開啟時由引擎的施放迴圈呼叫。
+  "src/battle/moba/ai/combatDecisionV1.js",
 ]);
 
 /**
@@ -760,8 +778,20 @@ export const SIMULATION_SEMANTICS_FINGERPRINTS = Object.freeze({
   "moba-sim.v27": "91cef71dfc621472",
   //  v29（2026-12-05，Modular Feature Recovery）：★ 2026-12-06 起凍結於 23266eb4（B/D 發布 main fe211c53＋MFR 的合併點）。這一行的值不得再改。
   "moba-sim.v29": "efc881e6d247816f",
-  //  v30 候選（2026-12-06，Hero Revive v2）：未凍結；凍結時在這裡記下 commit。
+  //  v30（2026-12-06，Hero Revive v2）：★ 2026-12-07 正式發布，凍結於 main ac066b9a（Golden tools/mcu/golden_v30.mjs）。這一行的值不得再改。
   "moba-sim.v30": "9f09fddf391df1ff",
+  //  v31（2026-12-08，MOBA Core Unification）：★ 從未發布（v31 Release NO-GO，K4R K2＝1），2026-12-10 凍結於 06f294d9（src tree fde8e9eb；
+  //  Golden tools/mcv32/golden_v31.mjs）。這一行的值不得再改。
+  //  同版號重新登記（TD-TAC-73，逐位元等價）：mobaNavigation.js／mobaTowerPlacement.js 新增 det.v2 幾何的 export／adopt（Web Worker 預熱用，
+  //  nav()／buildTowerPlacement 本身不變；證明 tools/mcu/check_det_worker_equiv.mjs）。上一個值 d93d2e878ab6fc1b＝F0（TD-87＋v31 規則集）。
+  "moba-sim.v31": "ccde958343bed385",
+  //  v32 候選（2026-12-10，MOBA Core v32 Finalization，TD-91 heroRevive v3）：未凍結。
+  //  F1 重新登記（E1b：組裝器對 heroRevive "v3" 也要求引擎宣告 v2；只多一個建引擎前的拒絕，可組裝的比賽不變）。F0＝e75f06c6276042c1。
+  "moba-sim.v32": "96d29d606467b9df",
+  //  v34 候選（2026-12-20，TD-100／TD-101）：未凍結。v32 那一行的值不得再改（凍結於 fccbf682）。
+  "moba-sim.v34": "bf4b4fbb806f0f0e",
+  //  v35 候選（2026-12-20，Tactical AI v35／TD-102）：未凍結。v34 那一行的值不得再改（凍結於 d7fb64e1）。
+  "moba-sim.v35": "73145474abcd0f80",
 });
 
 export const isKnownSimulationVersion = (v) =>

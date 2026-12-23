@@ -22,9 +22,11 @@ OVERLAY = {
     'tools/pages-release/route.py', 'tools/pages-release/check_channel.py',
 }
 GATES = {
-    'build', 'fi-v1-contract', 'fi-v1-legacy-skill-boundary-v2', 'fi-v1-save-b1c',
-    'fi-v1-td105', 'fi-v1-regression', 'fi-v1-shared', 'fi-v1-production-deps',
-    'fi-v1-package', 'fi-v1-replay-capacity', 'fi-v1-local',
+    'build', 'fiv2p-production', 'fiv2p-product-contract', 'fiv2p-pe01-v23', 'fiv2p-td98', 'fiv2p-production-deps',
+    'fiv2p-v35-core', 'fiv2p-golden-v21a', 'fiv2p-fairness-carryover', 'fiv2p-cs-unit', 'fiv2p-save',
+    'fiv2p-replay-capacity', 'fiv2p-regression', 'fiv2p-shared', 'fiv2p-premium-cues', 'fiv2p-management',
+    'fiv2p-package', 'fiv2p-public', 'fiv2p-td105', 'fiv2p-local', 'fiv2p-cs-flow', 'fiv2p-browser', 'fiv2p-extra',
+    'fiv2p-portraits-private', 'fiv2p-cs-replay-cancel', 'fiv2p-v35-preview',
 }
 SAFE_EXTENSIONS = {'css','glb','html','jpg','js','json','md','mp3','ogg','png','svg','wav'}
 BLOCKED = {'_hero-combat','heroes','owner4g','debug','artifacts','node_modules','owner-review.html'}
@@ -135,13 +137,20 @@ def verify_source(root, policy, head):
             'main source differs from the approved public root')
 
 
+# Only the two reviewed static paintings. No wildcard WebP admission.
+CS_COVERS = {
+    'cs-venues-111.webp': '51c235e518c0fbee4a6097887deef3feb237b7dac30926fdc08513016607de9f',
+    'cs-arena-111.webp': 'fb95f0e79c7adf5b18ae3a5658e4c7d92cff9feabd5081eef597fd59c46096f4',
+}
+
+
 def accepted_path(path):
     parts = path.split('/')
     require(all(re.fullmatch(r'[a-zA-Z0-9_+.,() -]+', p) and not p.startswith('.') and
                 not p.endswith((' ', '.')) and p.casefold() not in BLOCKED and p.split('.',1)[0].casefold() not in WINDOWS_DEVICES for p in parts),
             'blocked asset path')
     extension = path.rsplit('.', 1)[-1]
-    require(extension in SAFE_EXTENSIONS, 'unsupported public file type')
+    require(extension in SAFE_EXTENSIONS or path in CS_COVERS, 'unsupported public file type')
     return extension
 
 
@@ -199,6 +208,8 @@ def verify_zip(archive, manifest_bytes, deny_bytes, policy, site=None):
             data = package.read(entry)
             hashed = sha(data)
             require(hashed == manifest[entry.filename], 'ZIP member differs from manifest')
+            if extension == 'webp':
+                require(CS_COVERS.get(entry.filename) == hashed, 'unreviewed CS cover')
             check_payload(extension, data, hashed, restricted)
         if site is not None:
             site.mkdir(exist_ok=False)

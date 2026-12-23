@@ -176,6 +176,26 @@ export const FEATURE_FLAGS = Object.freeze({
    * 對手預計戰術、戰術說明）。純畫面，不改任何戰術或引擎值、不進 setup 雜湊，不參與規則集解析。
    */
   mobaCoachAdviceV29: true,
+  /**
+   * MOBA Core Unification（2026-12-08，moba-sim.v31 候選；**未核准發布，預設關閉**，只有 Owner 能決定打開）。
+   * 只在 v21 戰術旗標關閉、mobaHeroReviveV30 開著時有意義：
+   *  · mobaCoreV31       ⇒ career.v31＝career.v30 原樣＋TD-87（復活層不再依賴藍方戰術）；
+   *  · ＋mobaDetMathV31   ⇒ career.v31d＝career.v31＋決定性數學核心 det.v2（不帶 v21～v27 戰術層）；
+   *  · ＋mobaPushCommitV31 ⇒ career.v31p＝career.v31＋推進承諾 v19push（不帶 v21～v27 戰術層）。兩個都開 ⇒ career.v31d。
+   */
+  mobaCoreV31: false,
+  mobaDetMathV31: false,
+  mobaPushCommitV31: false,
+  /**
+   * MOBA Core v32 Finalization（2026-12-10，moba-sim.v32；**Owner 2026-12-10 核准正式發布推進候選 v32p**：K4D／CR／P3R PASS，
+   * 推進適用性經 Owner 認可——review/moba-core-v32/03_執行紀錄與判定.md §2～§5）。
+   * 只在 v21 戰術旗標關閉、mobaHeroReviveV30 開著時有意義；開著時 v31 的三個旗標不參與解析（v31 從未發布）：
+   *  · mobaCoreV32       ⇒ career.v32 ＝career.v30＋TD-87＋復活 v3（TD-91：執行時重新確認射程／時間窗／目標／施放者）。可單獨發布。
+   *  · ＋mobaPushCommitV32 ⇒ career.v32p＝career.v32＋推進承諾 v19push。只開 mobaPushCommitV32 沒有任何效果。
+   * 已落盤的 career.v20／career.v30 比賽恢復時維持原規則集（不升級；check_v32_release_contract R6）。
+   */
+  mobaCoreV32: true,
+  mobaPushCommitV32: true,
 });
 
 /** 單一查詢出口（呼叫端不直接讀物件，日後要改成遠端旗標也只動這裡）。 */

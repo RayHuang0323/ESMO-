@@ -1076,7 +1076,7 @@ function normalizeCsTacticalLayout(input,library,fallback){
   return{version:1,openness,postPlantMode,phases};
 }
 // Presentation only. Return detached geometry, never the mutable simulation tables.
-function csPlanView(mapKey, sceneVersion, phase, side, choice, opening) {
+function csPlanView(mapKey, sceneVersion, phase, side, choice, opening, preview) {
   const map = fpsSceneMap(mapKey, sceneVersion, MAPS, FPS_LEGACY_MAPS);
   const field = {
     walls: c5a2SolidObstacles(map).map(({ x, y, w, h }) => ({ x, y, w, h })),
@@ -1088,7 +1088,11 @@ function csPlanView(mapKey, sceneVersion, phase, side, choice, opening) {
   const base = library.find(t => t.type === opening.type) ?? library[0];
   const plan = normalizeCsTacticalLayout({ phases: { [phase]: choice } }, library, base);
   const projected = projectCsTacticToSide(plan.phases[phase].tactic, { mapKey, side, phase });
-  const tactic = fpsSceneTactic(projected, side, sceneVersion);
+  // Only this presentation adapter can request a comparison template.
+  const templates = TACTICS_DB[mapKey][side];
+  const selected = preview?.template ? templates.find(t=>t.id===preview.template) : projected;
+  if (!selected) return null;
+  const tactic = fpsSceneTactic(selected, side, sceneVersion);
   const memo = new Map();
   const routes = {};
   for (const [role, keys] of Object.entries(tactic.routes)) {
@@ -1097,7 +1101,15 @@ function csPlanView(mapKey, sceneVersion, phase, side, choice, opening) {
       routes[role] = buildNavigableRoute(points, c5a2SolidObstacles(map), PLAYER_R, memo).map(({ x, y }) => [x, y]);
     }
   }
-  return { ...field, routes, id: tactic.id, type: tactic.type };
+  const actors = (preview?.actors ?? []).map(a=>({...a,side}));
+  const assignments = actors.map(actor=>{
+    const keys = leadershipRouteKeys(actor,tactic,tactic.routes,
+      {igl:"rifler",support:"rifler",lurker:"rifler",awp:"rifler",rifler:"entry",entry:"rifler"},actors);
+    const role = Object.keys(routes).find(k=>tactic.routes[k]===keys);
+    return {name:actor.name, role:actor.role, route:role};
+  });
+  return { ...field, routes, id: tactic.id, type: tactic.type, site:tactic.site, assignments,
+    templates:templates.map(t=>t.id) };
 }
 
 function tacticalControlSnapshot(players,side,N){

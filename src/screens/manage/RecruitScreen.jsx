@@ -15,6 +15,7 @@ import { useProfileStore } from "../../platform/profileStore.js";
 import { recruitmentCenterView } from "../../platform/recruit/managementCenter.js";
 import { DAYS_PER_WEEK } from "../../platform/economy/timeline.js";
 import { GC } from "../../ui/theme.js";
+import Jersey from './PlayerJersey.jsx';
 import ManageFrame from "./ManageFrame.jsx";
 import {
   cash,
@@ -332,7 +333,8 @@ function Market({
             data-player-id={r.id ?? r.key}
             onClick={() => open(r.key)}
           >
-            <span className="rc-id">
+            <span className="rc-id rc-shirt">
+              <Jersey player={r} size={32}/>
               <b>{r.name}</b>
               <small>
                 {r.role} · {r.age} 歲 · {r.source}
@@ -407,7 +409,7 @@ function Contracts({ view, open }) {
           .sort((a, b) => (a.days ?? Infinity) - (b.days ?? Infinity))
           .map((c) => (
             <button key={c.key} className="rc-line" onClick={() => open(c.key)}>
-              <span>
+              <span className="rc-shirt"><Jersey player={c} size={32}/>
                 <b>{c.name}</b>
                 <small>
                   {c.role} · 週薪 {cash(c.wage)}

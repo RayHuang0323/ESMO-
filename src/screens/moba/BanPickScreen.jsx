@@ -1,3 +1,4 @@
+import '../moba/premiumRift.css';
 // ============================================================================
 //  screens/moba/BanPickScreen.jsx — Legacy DraftModule 完整恢復（Sprint18【A】）
 //  Presentation：逐字對齊 Legacy DraftModule（line 7147–7348）——
@@ -140,6 +141,7 @@ function DraftPlanPanel({ plan, loadout, open, onToggle, needs, laneByHero = {},
 }
 import { CHAMPIONS_100, heroById } from "../../data/heroDatabase.js";
 import HeroCodexDetail from "./HeroCodexDetail.jsx";
+import "./matchBrief.css";
 import HeroPortrait from "../../ui/HeroPortrait.jsx";
 
 const GC2 = { bg: "#0a0b0f", card: "#13151c", card2: "#1a1d26", gray: "#71717a", gold: "#fbbf24", green: "#34d399", red: "#ef4444", blue: "#3b82f6", purp: "#a78bfa" };
@@ -353,6 +355,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = fal
   //  Hotfix2：畫面上實際列出的英雄 ＝ 定位頁籤 ∩ 關鍵字。
   //    關鍵字比對中文名、英文名、id、稱號與預設路線——玩家記得哪個就打哪個。
   const query = pickQuery.trim().toLowerCase();
+  const [inspected,inspect]=useState(null);
   const shownPool = pool.filter((c) =>
     (pickFilter === "全部" || heroTags(c).includes(pickFilter))
     && (!lane || c.lane === lane)
@@ -489,7 +492,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = fal
 
         修法不是把頁面拉高，也不是把上方面板砍掉，而是讓根元素真的被高度框住
         （`height:100%` ＋ flex column），把捲動責任交給一個**明確的**捲動區。 */
-    <div style={{
+    <div className="rift-draft" style={{
       height: "100%", boxSizing: "border-box", background: GC2.bg, fontFamily: "system-ui",
       display: "flex", flexDirection: "column", overflow: "hidden",
     }}>
@@ -505,7 +508,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = fal
           <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
             {onBack && <button onClick={onBack} style={{ background: "none", border: "none", color: GC2.gray, fontSize: 14, cursor: "pointer", padding: 0, flexShrink: 0 }}>←</button>}
             <div style={{ minWidth: 0 }}>
-              <h2 style={{ color: "white", fontSize: 17, fontWeight: 900, margin: 0 }}>選角階段</h2>
+              <h2 style={{ color: "white", fontSize: 17, fontWeight: 900, margin: 0 }}>選角階段 <small className="draft-tally">我方 {effPicks.blue.length}　／　對手 {effPicks.red.length}</small></h2>
               {/*  Q3.5-fix：對手是誰要**全程看得到**，不能只在「換對手行動」時才出現
                    ——玩家從賽事頁一路走過來，這裡斷名字就等於斷了脈絡。
                    長隊名以 ellipsis 收掉，不把右側的圖鑑／狀態擠出畫面。 */}
@@ -517,14 +520,18 @@ export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = fal
             </div>
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            {onCodex && <button onClick={onCodex} style={{ background: "rgba(255,255,255,0.06)", border: "none", borderRadius: 8, padding: "4px 10px", color: "#e5e7eb", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>📖 圖鑑</button>}
+            {onCodex && <button onClick={onCodex} style={{ background: "rgba(255,255,255,0.06)", border: "none", borderRadius: 8, padding: "4px 10px", color: "#e5e7eb", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>英雄圖鑑</button>}
             <span style={{ background: done ? "rgba(52,211,153,0.15)" : isMyTurn ? "rgba(59,130,246,0.15)" : "rgba(239,68,68,0.15)", color: done ? GC2.green : isMyTurn ? GC2.blue : GC2.red, fontSize: 11, fontWeight: 800, borderRadius: 8, padding: "4px 10px" }}>{done ? "完成" : isMyTurn ? "輪到你" : "對手選擇中…"}</span>
           </div>
         </div>
 
         {cur && <div className="draft-turn" style={{ "--draft-accent": cur.team === "blue" ? GC2.blue : GC2.red }} data-testid="draft-turn" data-step={effStep} data-team={cur.team} data-act={cur.act}>
           <div><strong>{cur.phase ?? (cur.act === "ban" ? "禁用英雄" : "選擇英雄")}</strong>
-            <span>{sideLabel(cur.team)} · 第 {effStep + 1}／{SEQ_ACTIVE.length} 手</span></div>
+            <span>{sideLabel(cur.team)} · 第 {effStep + 1}／{SEQ_ACTIVE.length} 手</span>
+            <div className="rift-order" aria-hidden="true">{SEQ_ACTIVE.map((s,i)=>
+              <i key={i} data-team={s.team} data-kind={s.act} data-current={i===effStep} data-done={i<effStep}/>)}</div>
+            {SEQ_ACTIVE[effStep+1] && <small>下一手 · {sideLabel(SEQ_ACTIVE[effStep+1].team)}{SEQ_ACTIVE[effStep+1].act==='ban'?'禁用':'選擇'}</small>}
+          </div>
           {!challengeDraft && <div>
             <b role="timer">{isMyTurn ? (quickMode ? "不限時" : `${clock} 秒`) : "對手思考中"}</b>
             {isDebugMode() && <label><input type="checkbox" checked={quickMode} onChange={(e) => setQuickMode(e.target.checked)} />快速模式</label>}
@@ -557,7 +564,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = fal
                   return (
                     <button key={c.id} onClick={() => setDetailId(c.id)}
                       data-testid={t === "blue" ? "pick-avatar" : undefined}
-                      data-hero={c.id} data-code={at?.code ?? ""} data-lane={at?.lane ?? ""} data-lowfit={at?.lowFit ? "1" : "0"}
+                      aria-label={c.zh+' · 查看英雄詳情'} data-hero={c.id} data-code={at?.code ?? ""} data-lane={at?.lane ?? ""} data-lowfit={at?.lowFit ? "1" : "0"}
                       title={at ? `${at.lane}（適性 ${Math.round(at.fit * 100)}%）${at.conflict ? `／${at.conflict}` : ""}` : undefined}
                       style={{ position: "relative", width: 34, height: t === "blue" ? 45 : 34, borderRadius: 8, padding: 0, background: "none", border: "none", cursor: "pointer", flexShrink: 0 }}>
                       <div style={{ width: 34, height: 34, borderRadius: 8, overflow: "hidden", border: `1px solid ${ARCH_DIM[c.arch] ?? "rgba(255,255,255,0.18)"}`, boxSizing: "border-box" }}>
@@ -606,6 +613,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = fal
         <DraftPlanPanel plan={draftPlan} loadout={planLoadout}
           open={planOpen} onToggle={() => setPlanOpen((v) => !v)} needs={compNeeds} laneByHero={laneByHero} picks={effPicks.blue} />
 
+        {!mobile && shownPool.length>0 && <DraftSpotlight hero={shownPool.find(h=>h.id===inspected)??shownPool[0]} onOpen={setDetailId}/>}
         {developmentEffects.unlocks.mobaMatchOverview && (
           <MatchOverviewPanel testId="moba-match-overview"
             note="對手選角與本場陣容"
@@ -690,8 +698,8 @@ export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = fal
                 }}>
                 <div data-testid="hero-grid" style={{ display: "grid", gridTemplateColumns: mobile ? "repeat(5,minmax(0,1fr))" : "repeat(auto-fill,minmax(72px,1fr))", gap: 6, alignContent: "start" }}>
                   {shownPool.map((c) => (
-                    <div key={c.id} data-testid="hero-card" data-hero={c.id} style={{ background: GC2.card2, border: "1px solid rgba(255,255,255,0.05)", borderRadius: 8, padding: "6px 3px", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, position: "relative" }}>
-                      <button onClick={() => { if (isRealTap()) setDetailId(c.id); }} style={{ position: "absolute", top: 2, right: 2, width: 15, height: 15, borderRadius: "50%", background: "rgba(0,0,0,0.5)", border: "none", cursor: "pointer", color: "#a1a1aa", fontSize: 9, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}>ⓘ</button>
+                    <div key={c.id} data-testid="hero-card" onPointerEnter={e=>{if(e.pointerType==="mouse")inspect(c.id)}} onFocus={()=>inspect(c.id)} data-hero={c.id} style={{ background: GC2.card2, border: "1px solid rgba(255,255,255,0.05)", borderRadius: 8, padding: "6px 3px", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, position: "relative" }}>
+                      <button aria-label={`查看${c.zh}技能`} className="rift-info" onClick={() => { if (isRealTap()) setDetailId(c.id); }} style={{ position: "absolute", top: 2, right: 2, width: 15, height: 15, borderRadius: "50%", background: "rgba(0,0,0,0.5)", border: "none", cursor: "pointer", color: "#a1a1aa", fontSize: 9, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2 }}>ⓘ</button>
                       <button data-testid="hero-choose" data-hero={c.id} onClick={() => { if (isRealTap()) playerChoose(c); }} style={{ background: "transparent", border: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, width: "100%", padding: 0 }}>
                         <ChampFace champ={c} size={34} />
                         <span style={{ color: "white", fontSize: mobile ? 10 : 12, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{c.zh}</span>
@@ -768,4 +776,11 @@ export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = fal
       `}</style>
     </div>
   );
+}
+
+function DraftSpotlight({hero,onOpen}) {
+  return <button type="button" className="pick-feature" onClick={()=>onOpen(hero.id)}>
+    <HeroPortrait key={hero.id} heroId={hero.id} size={114} radius={0} alt="" />
+    <span><small>英雄預覽　／　{hero.lane}</small><strong>{hero.zh}</strong>{hero.arch}　·　查看技能 ↗</span>
+  </button>
 }

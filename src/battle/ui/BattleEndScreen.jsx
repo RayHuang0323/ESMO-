@@ -1,3 +1,4 @@
+import '../../screens/moba/premiumRift.css';
 // ============================================================================
 //  battle/ui/BattleEndScreen.jsx — 終局畫面 v2（Sprint07【G】【H】）
 //  Victory/Defeat Banner 掃光動畫、MVP 動畫卡、六榜（擊殺/傷害/治療/參團/推塔/金）、
@@ -129,6 +130,8 @@ export default function BattleEndScreen({ roster = null, homeSide = "blue", onCo
   const mvp = result.players.find((p) => p.mvp) ?? null;
   const homeWin = win === homeSide;
 
+  const squad = mvp ? result.players.filter(p=>p.side===mvp.side) : [];
+  const totalDamage = squad.reduce((n,p)=>n+p.dmg,0);
   const mvpName = mvp ? (roster?.[mvp.id]?.player ?? mvp.id.toUpperCase()) : "—";
   // Sprint20【D/E】英雄身分只讀 BattleResult.players[].heroId（Ban/Pick 實際選角，
   //   由 useBattleFeed 寫入），名稱/圖片再由 heroDatabase 推導 → 與 Loading / Battle 一致。
@@ -161,7 +164,7 @@ export default function BattleEndScreen({ roster = null, homeSide = "blue", onCo
           {/* 左欄：MVP + 六榜 */}
           {tab === "overview" && <div className="moba-report-column">
             {mvp && (
-              <div style={{ background: "linear-gradient(160deg,rgba(250,204,21,0.18),rgba(8,14,24,0.92))", border: "1px solid rgba(250,204,21,0.55)", borderRadius: 12, padding: "11px 14px", textAlign: "center" }}>
+              <div className="rift-mvp" style={{ background: "linear-gradient(160deg,rgba(250,204,21,0.18),rgba(8,14,24,0.92))", border: "1px solid rgba(250,204,21,0.55)", borderRadius: 12, padding: "11px 14px", textAlign: "center" }}>
                 <div style={{ fontSize: 10, letterSpacing: "0.3em", color: "#fde047", fontWeight: 900 }}>★ MVP</div>
                 {/* Sprint20：MVP 英雄圖（Legacy HERO_IMG，經 heroDatabase）；缺圖 → 不顯示圖，版面不破 */}
                 <div style={{ display: "flex", justifyContent: "center", margin: "6px 0 4px" }}>
@@ -171,6 +174,10 @@ export default function BattleEndScreen({ roster = null, homeSide = "blue", onCo
                 <div style={{ fontSize: 10.5, color: "rgba(255,255,255,0.55)" }}>{mvpHeroName}</div>
                 <div style={{ fontFamily: MONO, fontSize: 16, fontWeight: 900, color: "#fff", marginTop: 3 }}>{mvp.k}/{mvp.d}/{mvp.a}</div>
                 <div style={{ fontSize: 10, color: "#fde047", marginTop: 2, fontFamily: MONO }}>評分 {mvp.rating.toFixed(0)} · 傷害 {(mvp.dmg / 1000).toFixed(1)}k</div>
+                {totalDamage>0 && <div className="rift-share">
+                  <span>隊內傷害占比</span><strong>{Math.round(mvp.dmg/totalDamage*100)}%</strong>
+                  <div aria-hidden="true">{squad.map(p=><i key={p.id} style={{flex:p.dmg}} data-mvp={p.id===mvp.id}/>)}</div>
+                </div>}
               </div>
             )}
             <Panel title="地圖目標">

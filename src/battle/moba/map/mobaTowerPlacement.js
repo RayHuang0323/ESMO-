@@ -108,6 +108,19 @@ export function buildTowerPlacement() {
   return built;
 }
 
+//  moba-sim.v31（MOBA Core Unification，TD-TAC-73）：det.v2 塔位改在 Web Worker 建（battle/moba/sim/detGeometryTransfer.js）。
+//  export：worker 裡、det 核心下呼叫 buildTowerPlacement() 原樣建好；adopt：主執行緒把同一份資料放進同一個快取欄位（已有就略過、回傳 false）。
+export function exportTowerPlacementForTransfer() {
+  if (!isDetSimKernel()) throw new Error("exportTowerPlacementForTransfer: det kernel only");
+  return { kernel: simKernelId(), placement: buildTowerPlacement() };
+}
+export function adoptTowerPlacementCache(p) {
+  if (!isDetSimKernel()) throw new Error("adoptTowerPlacementCache: det kernel only");
+  if (!p || p.kernel !== simKernelId() || !p.placement?.byId || _caches.has(simKernelId())) return false;
+  _caches.set(simKernelId(), p.placement);
+  return true;
+}
+
 /** 引擎建塔用：id → { x, y, t }。 */
 export function towerPlacementById(id) {
   return buildTowerPlacement().byId[id] ?? null;

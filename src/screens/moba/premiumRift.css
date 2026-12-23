@@ -1,0 +1,105 @@
+/* GC ink / blue / red / gold. The opposing lane edges carry team identity. */
+.rift-index{display:flex;align-items:end;gap:10px;margin-bottom:10px}
+.rift-index label{flex:1;min-width:0;font-size:11px;color:#a78bfa;font-weight:800}
+.rift-index input{display:block;margin:5px 0 0!important;min-height:44px}
+.rift-index output{font:bold 24px/44px system-ui;color:white;white-space:nowrap}
+.rift-index small{font-size:11px;color:#aaa}
+.rift-index button{background:#1a1d26;border:1px solid #ffffff30;color:white;border-radius:6px;min-height:44px;min-width:48px}
+.rift-index button:disabled{opacity:.5}
+.rift-index+div button,.rift-book [data-testid=codex-tabs] button{min-height:36px}
+.rift-book .rift-hero,.rift-draft [data-testid=hero-card]{background-image:linear-gradient(155deg,#a78bfa17,transparent 64%)!important;border-radius:4px 12px 4px 4px!important}
+.rift-hero img{object-fit:cover}
+.rift-hero>span{font-size:12px!important}
+.rift-hero:hover,.rift-draft [data-testid=hero-card]:hover{box-shadow:inset 0 -2px #a78bfa}
+:is(.rift-book,.rift-draft,.rift-hub) :focus-visible{outline:2px solid #fbbf24!important;outline-offset:-2px}
+.rift-draft .draft-turn{background-image:linear-gradient(100deg,#ffffff09,transparent)!important;border-left:4px solid var(--draft-accent)}
+.rift-draft .draft-turn small{font:600 11px/1.3 system-ui;color:#d5d8df}
+.rift-order{display:flex;gap:2px;margin:6px 0 3px}
+.rift-order i{height:5px;flex:1;min-width:3px;background:#3b82f6;opacity:.45}
+.rift-order [data-team=red]{background:#ef4444}
+.rift-order [data-kind=ban]{transform:skew(-24deg);border-radius:0}
+.rift-order [data-done=true]{opacity:1}
+.rift-order [data-current=true]{outline:1px solid white;background:#fbbf24;opacity:1}
+.rift-draft .rift-info{width:24px!important;height:24px!important;font-size:14px!important;top:0!important;right:0!important;color:white!important}
+.rift-draft [data-testid=hero-choose] span{line-height:1.35}
+.rift-intro{overflow:auto;box-sizing:border-box;background-image:linear-gradient(108deg,#3b82f622,transparent 47%,#ef44441c)!important}
+.rift-intro>*{width:min(100%,1060px);margin-inline:auto}
+.rift-rosters{align-items:center;position:relative}
+.rift-rosters>div{display:grid;gap:clamp(3px,1vh,9px)}
+.rift-starter{--team:#3b82f6;position:relative;isolation:isolate;border-left:3px solid var(--team);padding:8px 16px;margin:0!important;min-height:clamp(44px,7.6vh,84px);box-sizing:border-box;background:linear-gradient(95deg,#3b82f627,#13151c 65%);box-shadow:inset 0 1px #ffffff13}
+.rift-starter[data-side=red]{--team:#ef4444;border-left:0;border-right:3px solid var(--team);background:linear-gradient(-95deg,#ef444427,#13151c 65%)}
+.rift-starter img{width:clamp(40px,6vh,65px)!important;height:clamp(40px,6vh,65px)!important;object-fit:cover}
+.rift-starter>div:last-child>div:first-child{font-size:clamp(13px,1.8vh,20px)!important}
+.rift-starter>div:last-child>div:nth-child(2){font-size:13px!important}
+.rift-starter [data-testid=loading-spells]{flex-wrap:wrap}
+.rift-hub[data-mode=moba]{background:linear-gradient(105deg,#a78bfa24,#13151c);box-shadow:inset 4px 0 #a78bfa}
+.rift-hub button{min-height:44px}
+.rift-hub [aria-selected=true]{box-shadow:inset 0 -2px #fbbf24}
+.moba-match-report .rift-mvp{position:relative;isolation:isolate;overflow:hidden}
+.rift-mvp:before{content:"MVP";position:absolute;inset:0;display:grid;place-content:center;font:1000 italic 110px/1 system-ui;letter-spacing:-.09em;color:#fbbf2414;z-index:-1;pointer-events:none}
+.moba-match-report .moba-report-head h1{letter-spacing:.08em}
+@media(max-width:620px){
+ .rift-intro{padding:12px 7px!important}
+ .rift-rosters{gap:6px!important}
+ .rift-starter{padding:6px 3px;gap:4px!important}
+ .rift-starter img{width:36px!important;height:36px!important}
+ .rift-starter>div:last-child>div:nth-child(2){font-size:11px!important}
+ .rift-index{gap:5px}
+ .rift-index output{font-size:18px}
+ .rift-index small{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .rift-mvp{animation:rift-entry .32s ease-out both}
+ @keyframes rift-entry{from{opacity:.4;transform:translateY(9px)}}
+}
+@media(prefers-reduced-motion:reduce){.rift-intro *,.rift-book *,.rift-draft .rift-order *{transition:none!important}}
+
+.rift-reading{border-left:3px solid #a78bfa;padding:7px 10px;margin-top:8px;background:#a78bfa12;font:12px/1.6 system-ui;color:white}
+.rift-reading b{color:#c4b5fd}
+
+.rift-share{display:grid;grid-template-columns:1fr auto;gap:5px;max-width:320px;margin:10px auto 0;text-align:left;font:12px system-ui;color:white}
+.rift-share>div{grid-column:1/-1;display:flex;gap:2px}
+.rift-share i{height:5px;background:#ffffff42}
+.rift-share [data-mvp=true]{background:#fbbf24}
+@media(max-width:620px) and (min-height:710px){
+ .rift-starter{min-height:clamp(58px,10vh,90px)}
+ .rift-starter [data-testid=loading-spells] span{font-size:10px!important}
+ .rift-starter>div:last-child>div:nth-child(2){margin:3px 0}
+}
+
+.rift-kit{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;gap:4px;width:100%;color:white;border:none;padding:0;margin:0 0 10px;background:none;cursor:pointer}
+.rift-kit>span{display:grid;justify-items:center;gap:4px;padding:8px 2px;background:#1a1d26;border-top:2px solid #a78bfa;font:12px/1.4 system-ui;height:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.rift-kit>span:last-child{border-color:#fbbf24}
+.rift-kit:hover>span{background:#a78bfa33}
+.rift-kit b{color:#c4b5fd}
+
+/* 紫金選角席與雙方登場，沿用陣營色與英雄資料庫肖像。 */
+.pick-feature{display:flex;align-items:center;gap:18px;text-align:left;width:100%;color:#d5d6ef;border:1px solid #ffffff20;border-left:3px solid #c1a3ff;background:#1c1931;padding:0;margin:12px 0;min-height:114px;cursor:pointer;font:600 13px system-ui}
+.pick-feature>div{mask-image:linear-gradient(105deg,black 72%,transparent)}
+.pick-feature span{padding:9px}.pick-feature small{color:#e1c681}.pick-feature strong{display:block;font-size:23px;letter-spacing:.06em;color:white;margin:6px 0}
+.rift-draft [data-testid=hero-card]:is(:focus-within,:hover){border-color:#c1a3ff!important}
+.rift-intro.rift-intro{background-image:linear-gradient(90deg,#101538db,#0b0a17d9 50%,#321425db),url('/cs-arena-111.webp')!important;background-size:cover!important;background-position:center!important}
+.rift-intro .rift-starter>div:first-child img{height:100%!important;width:100%!important}
+.rift-intro>div:first-child>div{min-width:0}
+@media(min-width:760px) and (min-height:570px){
+ .rift-intro .rift-rosters{flex-direction:column;justify-content:center!important;gap:clamp(10px,2vh,22px)!important}
+ .rift-intro .rift-rosters>div{grid-template-columns:repeat(5,minmax(0,1fr));width:100%;flex:none!important}
+ .rift-intro .rift-rosters .rift-starter{min-width:0;height:clamp(151px,30vh,325px);padding:10px;align-items:flex-end!important;background:#101123;border:0;border-bottom:3px solid var(--team);overflow:hidden}
+ .rift-intro .rift-starter>div:first-child{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:-1;border:0!important;border-radius:0!important;mask-image:linear-gradient(black 34%,#0006 69%,transparent)}
+ .rift-intro .rift-starter>div:last-child{text-shadow:0 1px 4px #000;width:100%}
+ .rift-intro .rift-starter>div:last-child>div:nth-child(2){color:white!important;font-size:12px!important}
+ .rift-intro .rift-starter [data-testid=loading-spells] span{font-size:11px!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pick-feature img,.rift-draft [data-code][data-hero]{animation:pick-lock .27s ease-out}
+ .rift-draft [data-testid=hero-choose] img{transition:transform .18s}
+ .rift-draft [data-testid=hero-choose]:hover img{transform:scale(1.12)}
+ @keyframes pick-lock{from{opacity:.6;transform:scale(.93)}}
+}
+
+.rift-intro .rift-starter{overflow:hidden}
+.intro-sweep{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(115deg,transparent 32%,#ffffff12 39%,#fff7 48%,#ffffff12 49%,transparent 68%)}
+.intro-versus{display:flex;align-items:center;justify-content:center;gap:10px;font-style:italic}
+.intro-rods{width:clamp(16px,11vw,148px);height:2px;transform-origin:right;background:linear-gradient(90deg,transparent,#c1a3ff 88%,#fbbf24)}
+.intro-rods:last-child{transform-origin:left;background:linear-gradient(90deg,#fbbf24,#fca5a5 12%,transparent)}
+@media(max-width:600px){.intro-rods{width:16px}.intro-versus{gap:4px}}

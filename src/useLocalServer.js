@@ -17,7 +17,9 @@ import { useRef, useState, useCallback, useEffect } from "react";
 import { useGameStore } from "./useGameStore.js";
 import { useHeroProgressStore } from "./hero/heroProgressStore.js";
 import { useProfileStore } from "./platform/profileStore.js";
-import { aiTeamById } from "./platform/competition/aiTeams.js";
+import { aiTeamById, aiRosterAt } from "./platform/competition/aiTeams.js";
+import { careerYearOf } from "./platform/time/worldClock.js";
+import { HERO_ASSIGN } from "./data/roster.js";
 import { beginReplayCapture } from "./battle/moba/replay/replayBuffer.js";
 import { assembleMatch } from "./battle/moba/matchAssembler.js";
 import { sharedMatchAssemblerDeps } from "./battle/moba/matchAssemblerDeps.js";
@@ -28,7 +30,7 @@ import { resumeRulesetVerdict } from "./battle/moba/resumeRulesetGuard.js";
 import { finishDetGeometryPrewarm } from "./battle/moba/sim/prewarmDetGeometry.js";
 //  Phase 3a-B（Owner 2026-10-25 Review 決策 4）：恢復時沿用的 binding 若含目前不提供的選擇 ⇒ 只提示，不改寫。
 import { keptUnofferedChoices } from "./screens/moba/tacticBook/tacticBookOptions.js";
-import { tacticalDirectorModeOf, templateBalanceOf } from "./platform/contracts/matchRuleset.js";
+import { rulesetById, tacticalDirectorModeOf, templateBalanceOf } from "./platform/contracts/matchRuleset.js";
 import { matchSetupHash } from "./platform/contracts/matchSetup.js";
 //  旗標只在開局時讀一次（resolveLiveRuleset → resolveRulesetForMode），結果隨本場設定落盤。
 import { FEATURE_FLAGS } from "./featureFlags.js";
@@ -210,7 +212,19 @@ export function useLocalServer() {
     const devSwitches = import.meta.env.DEV
       ? { heroSkills: new URLSearchParams(window.location.search).get("heroSkillsDev") === "1", items: itemsDevRequested() }
       : null;
-    const resolvedRuleset = resolveLiveRuleset({
+    //  TD-100／TD-101（Owner 2026-12-20）：DEV 專用的 moba-sim.v34 對戰預覽（career.v34）。三個條件同時成立才生效：
+    //  ① DEV build（正式 build 的 import.meta.env.DEV 是常數 false ⇒ 整段被移除，tools/core-td100/check_v34_dev_preview.mjs 掃 bundle）；
+    //  ② 網址帶 ?v34Dev=1；③ 這一場是「快速練習」（零永久影響：不寫戰績、不給成長、不進賽季帳本）。
+    //  恢復進行中場次一律沿用落盤規則集（不在這裡改）。不碰 resolveLiveRuleset、不加旗標 ⇒ 正式規則集與解析器不變。
+    const v34DevRequested = import.meta.env.DEV === true && new URLSearchParams(window.location.search).get("v34Dev") === "1";
+    const v34DevPreview = v34DevRequested && !persisted?.ruleset && profileState.matchPracticeContext?.().activePractice === true;
+    if (v34DevRequested && !v34DevPreview) console.info("[useLocalServer] ?v34Dev=1 ignored: the v34 preview only runs in a quick-practice match that is not being resumed");
+    //  Tactical AI v35（Owner 核准 v34／v35 DEV 對照預覽）：同樣三個條件，網址改帶 ?v35Dev=1 ⇒ career.v35（v34 全部行為＋CombatDecision.v1）。
+    //  兩個開關同時帶 ⇒ 用 v35。守門：tools/core-v35-release/check_v35_dev_static.mjs（含 bundle 掃描）。
+    const v35DevRequested = import.meta.env.DEV === true && new URLSearchParams(window.location.search).get("v35Dev") === "1";
+    const v35DevPreview = v35DevRequested && !persisted?.ruleset && profileState.matchPracticeContext?.().activePractice === true;
+    if (v35DevRequested && !v35DevPreview) console.info("[useLocalServer] ?v35Dev=1 ignored: the v35 preview only runs in a quick-practice match that is not being resumed");
+    const resolvedRuleset = v35DevPreview ? { ruleset: rulesetById("career.v35"), source: "dev" } : v34DevPreview ? { ruleset: rulesetById("career.v34"), source: "dev" } : resolveLiveRuleset({
       flags: FEATURE_FLAGS, persisted: persisted?.ruleset ?? null, dev: devSwitches, allowTool: import.meta.env.DEV === true,
     });
     const { ruleset } = resolvedRuleset;
@@ -235,8 +249,13 @@ export function useLocalServer() {
     const liveInputs = {
       opts, ruleset, seed: rawSeed, seedSource: authoritative ? "session" : "local",
       profile: { players: profileState.players ?? [], lineup: profileState.lineup ?? null },
-      heroProgress: { loadout: useHeroProgressStore.getState().getLoadout() },
+      heroProgress: { loadout: useHeroProgressStore.getState().getLoadout(), progress: useHeroProgressStore.getState().progress },
       opponentTeam: opts.opponentId ? aiTeamById(opts.opponentId) : null,
+      //  moba-sim.v34（TD-100）：紅方選手＝對手當年的名單（與 seasonState.rostersFor 同一個來源；決定性、不落盤）。
+      //  只有 masteryLoadout "drafted" 的規則集會讀這兩項；career.v32p 以前完全不讀。
+      opponentRoster: opts.opponentId && aiTeamById(opts.opponentId)
+        ? aiRosterAt(aiTeamById(opts.opponentId), careerYearOf(profileState.meta?.days ?? 0).year) : null,
+      defaultHeroAssign: HERO_ASSIGN,
     };
     finishDetGeometryPrewarm();
     const prepared = prepareLiveMatch(liveInputs);

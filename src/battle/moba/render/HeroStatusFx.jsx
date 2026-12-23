@@ -118,7 +118,7 @@ function instanced(geometry, material, cap, withCell) {
   return mesh;
 }
 
-export default function HeroStatusFx({ frameRef, quality = "high" }) {
+export default function HeroStatusFx({ frameRef, groundRef, quality = "high" }) {
   const reduced = useReducedBattleMotion();
   const caps = CAPS[quality === "mid" ? "medium" : quality] ?? CAPS.high;
   const res = useMemo(() => {
@@ -157,7 +157,8 @@ export default function HeroStatusFx({ frameRef, quality = "high" }) {
   useFrame(({ camera, clock }) => {
     const { o, c, counts } = scratch;
     for (const k in counts) counts[k] = 0;
-    const now = reduced ? 0 : clock.elapsedTime;
+    const clockNow = frameRef.current?.ts ?? clock.elapsedTime;
+    const now = reduced ? 0 : clockNow;
     const put = (pool, x, y, z, sx, sy, sz, hex, alpha, opts = {}) => {
       const mesh = res.meshes[pool];
       if (counts[pool] >= caps[pool]) return;
@@ -177,11 +178,18 @@ export default function HeroStatusFx({ frameRef, quality = "high" }) {
     const heroes = frameRef?.current?.heroes ?? [];
     const ts = frameRef?.current?.ts ?? null;
     const rewound = ts !== null && scratch.lastTs !== null && ts < scratch.lastTs - 1e-6;
+    const discontinuity = rewound || (ts != null && scratch.lastTs != null && ts-scratch.lastTs > 1);
     scratch.lastTs = ts;
-    const clockNow = clock.elapsedTime;
+    // Seek and fog transitions are not hits or early shield breaks.
+    if (discontinuity || reduced) { scratch.prev.clear(); scratch.onsets.length = 0; }
     for (const h of heroes) {
+      if (!h.alive || h.fogHidden) {
+        scratch.prev.delete(h.id);
+        if (scratch.onsets.length) scratch.onsets=scratch.onsets.filter(s=>s.hid!==h.id);
+        continue;
+      }
       const cur = new Map();
-      if (h.alive && !h.fogHidden) for (const e of h.statusEffects ?? []) cur.set(e.id, e.remaining ?? 0);
+      for (const e of h.statusEffects ?? []) if (e.remaining>0) cur.set(e.id, e.remaining);
       const before = scratch.prev.get(h.id);
       if (before && !rewound && h.alive && h.world && !reduced) {
         for (const [id] of cur) if (!before.has(id) && scratch.onsets.length < 24) scratch.onsets.push({ hid: h.id, id, t0: clockNow });
@@ -203,7 +211,7 @@ export default function HeroStatusFx({ frameRef, quality = "high" }) {
       if (!h?.world || !h.alive || h.fogHidden) continue;
       if (!s.counted) { s.counted = true; scratch.seen[`onset:${s.id}`] = (scratch.seen[`onset:${s.id}`] ?? 0) + 1; }
       const k = Math.min(1, (clockNow - s.t0) / 0.55), fadeK = 1 - k;
-      const x = h.world.x, z = h.world.z, y0 = GROUND_Y;
+      const x = h.world.x, z = h.world.z, y0 = groundRef?.current?.(x,z) ?? GROUND_Y;
       const meta = statusMetaOf(s.id === "shield-break" ? "shield" : s.id);
       const col = meta.color;
       if (s.id === "shield-break") {
@@ -231,7 +239,7 @@ export default function HeroStatusFx({ frameRef, quality = "high" }) {
 
     for (const h of heroes) {
       if (!h.alive || h.fogHidden || !h.world || !(h.statusEffects?.length)) continue;
-      const x = h.world.x, z = h.world.z, y0 = GROUND_Y;
+      const x = h.world.x, z = h.world.z, y0 = groundRef?.current?.(x,z) ?? GROUND_Y;
       const list = sortedStatuses(h.statusEffects);
       const fade = (e) => Math.min(1, Math.max(0.25, (e.remaining ?? 1) / 0.5));   // 最後 0.5 秒淡出
       const seen = new Set();
@@ -243,6 +251,13 @@ export default function HeroStatusFx({ frameRef, quality = "high" }) {
         seen.add(meta.fx);
         scratch.seen[`${meta.cat}:${meta.fx}`] = (scratch.seen[`${meta.cat}:${meta.fx}`] ?? 0) + 1;
         const a = fade(e), col = meta.color;
+        // One visible countdown per recipient. Three marks = final 1.5s,
+        // one mark = final half-second. Driven by the recorded duration.
+        if (e===list[0] && e.remaining>0 && e.remaining<=1.5) {
+          for(let j=0;j<Math.ceil(e.remaining*2);j++){
+            put("bill",x+(j-1)*HERO_R*.6,y0+HERO_H*1.4,z,.44*S,.44*S,1,col,.95,{billboard:true,cell:CELL.dot});
+          }
+        }
         switch (meta.fx) {
           case "bubble": {
             const pulse = 1 + Math.sin(now * 3.2) * 0.035;
