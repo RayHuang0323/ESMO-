@@ -49,11 +49,11 @@ export const HERO_FOCUS_MS = 4000;   // 點英雄聚焦時長（任務單：3–
  *   ⇒ 舊下限讓手機**物理上不可能綜觀全圖**（桌機 1600×1000 需要 377，同樣差一點）。
  *   1.06 = 595 / 560，剛好對到相機既有的最遠距離：**放寬的是 zoom 下限，
  *   不是相機的設計包絡**，也沒有動 pitch / fov / near / far。
- *   ZOOM_MAX 維持 9（近距離視角不變）。
+ *   ZOOM_MAX 24，正交放大不縮短相機距離。
  */
 // 330-unit orthographic map must also fit in a 320px viewport (with margins).
 export const ZOOM_MIN = 0.35;
-export const ZOOM_MAX = 9;
+export const ZOOM_MAX = 24;
 
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -81,7 +81,7 @@ export function clampZoom(z) {
 const CENTER = { x: WORLD_BOUNDS.centerX, y: WORLD_BOUNDS.centerY };
 
 export const useCameraStore = create((set) => ({
-  mode: "director",
+  mode: "director", fullMap:false,
   heroId: null,          // heroFocus 目標（引擎 id：b1–b5 / r1–r5）
   focusUntil: 0,         // heroFocus 到期（performance.now() 毫秒）
   savedFreeView: null,   // 自動導播開啟前的自由視角；關閉時精確恢復
@@ -98,14 +98,19 @@ export const useCameraStore = create((set) => ({
   setBeat: (beat) => set((s) => (s.beat === beat ? s : { beat })),
   toggleFog: () => set((s) => ({ fogOn: !s.fogOn })),
   setMode: (mode) => set((s) => (s.mode === mode ? s : { mode, ...(mode !== "heroFocus" ? { heroId: null } : {}) })),
+  names:true,
+  toggleNames:()=>set(s=>({names:!s.names})),
+  standardView:()=>set({mode:"director",heroId:null,fullMap:false,focusUntil:0,shot:"tactical",savedFreeView:null}),
+  overview:()=>set({mode:"free",fullMap:true,heroId:null,focusUntil:0,pan:{...CENTER}}),
+  pinHero:(heroId,focusZoom=18)=>set({mode:"heroFocus",heroId,focusZoom,fullMap:false,focusUntil:Infinity}),
   focusHero: (heroId, ms = HERO_FOCUS_MS) =>
-    set({ mode: "heroFocus", heroId, focusUntil: performance.now() + ms }),
+    set({ mode: "heroFocus", fullMap:false, heroId, focusUntil: performance.now() + ms }),
   backToDirector: () => set((s) => ({
-    mode: "director", heroId: null, focusUntil: 0,
+    mode: "director", fullMap:false, heroId: null, focusUntil: 0,
     savedFreeView: s.mode === "free" ? { pan: { ...s.pan }, zoom: s.zoom } : s.savedFreeView,
   })),
   disableDirector: () => set((s) => ({
-    mode: "free", heroId: null, focusUntil: 0,
+    mode: "free", fullMap:false, heroId: null, focusUntil: 0,
     pan: s.savedFreeView?.pan ? { ...s.savedFreeView.pan } : s.pan,
     zoom: s.savedFreeView?.zoom ?? s.zoom,
   })),
@@ -113,13 +118,13 @@ export const useCameraStore = create((set) => ({
     const auto = s.mode !== "free";
     if (auto) {
       return {
-        mode: "free", heroId: null, focusUntil: 0,
+        mode: "free", fullMap:false, heroId: null, focusUntil: 0,
         pan: s.savedFreeView?.pan ? { ...s.savedFreeView.pan } : s.pan,
         zoom: s.savedFreeView?.zoom ?? s.zoom,
       };
     }
     return {
-      mode: "director", heroId: null, focusUntil: 0,
+      mode: "director", fullMap:false, heroId: null, focusUntil: 0,
       savedFreeView: { pan: { ...s.pan }, zoom: s.zoom },
     };
   }),
@@ -135,7 +140,7 @@ export const useCameraStore = create((set) => ({
   /** 使用者手動平移（拖曳）⇒ **一律進 free mode**（任務單 A-4）；pan 夾於 WORLD_BOUNDS。 */
   userPanTo: (x, y) => set(() => {
     const pan = clampPan(x, y);
-    return { mode: "free", heroId: null, focusUntil: 0, pan, savedFreeView: { pan: { ...pan } } };
+    return { mode: "free", fullMap:false, heroId: null, focusUntil: 0, pan, savedFreeView: { pan: { ...pan } } };
   }),
 
   /**
@@ -148,7 +153,7 @@ export const useCameraStore = create((set) => ({
     const pan = clampPan(x ?? s.pan.x, y ?? s.pan.y);
     const zoom = clampZoom(z ?? s.zoom);
     return {
-      mode: "free", heroId: null, focusUntil: 0, pan, zoom,
+      mode: "free", fullMap:false, heroId: null, focusUntil: 0, pan, zoom,
       savedFreeView: { pan: { ...pan }, zoom },
     };
   }),
@@ -157,7 +162,7 @@ export const useCameraStore = create((set) => ({
   userZoomTo: (z) => set((s) => {
     const zoom = clampZoom(z);
     return {
-      mode: "free", heroId: null, focusUntil: 0, zoom,
+      mode: "free", fullMap:false, heroId: null, focusUntil: 0, zoom,
       savedFreeView: { pan: { ...s.pan }, zoom },
     };
   }),

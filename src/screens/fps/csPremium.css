@@ -252,7 +252,9 @@
 .cs-hub-v2 [data-testid=cs-hub-league],.cs-hub-v2 [data-testid=cs-hub-major-pending] {background:#0b101bea;padding:14px}
 .cs-hub-v2 [data-testid=cs-hub-today] button {background:var(--cs-amber)!important;color:#121317!important;border-radius:1px!important;font-size:15px!important;font-weight:900!important}
 .cs-hub-v2 .cs-line {display:flex;gap:4px}
-.cs-hub-v2 .cs-line span {flex:1;min-width:0;text-align:center;background:#263140;padding:10px 0;border-bottom:3px solid #59697e;color:#e6edf5;font-weight:800}
+.cs-hub-v2 .cs-rank-detail {display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0;overflow-wrap:anywhere}
+.cs-hub-v2 .cs-line button[aria-pressed=true] {outline:2px solid currentColor;outline-offset:-5px}
+.cs-hub-v2 .cs-line button {font:inherit;cursor:pointer;min-height:44px;border:0;flex:1;min-width:0;text-align:center;background:#263140;padding:10px 0;border-bottom:3px solid #59697e;color:#e6edf5;font-weight:800}
 .cs-hub-v2 .cs-line .inside {border-color:#34d399}
 .cs-hub-v2 .cs-line .mine {background:var(--cs-amber);color:#121317}
 .cs-desk .cs-season-finish {align-items:center;justify-content:space-evenly;background:#10141ed9;color:#f4f6fb;text-align:center;font-size:16px}

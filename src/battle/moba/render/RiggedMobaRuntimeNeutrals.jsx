@@ -9,7 +9,7 @@ import { buildMobaLayout } from '../map/mobaMapLayout.js';
 import { buildCampPlan } from '../map/mapCampLayout.js';
 import { buildMonsters } from '../map/mapMonsterShapes.js';
 import { LAYER_Y } from '../map/mapVisualStyle.js';
-import { NEUTRAL_ASSETS, sampleNeutralAnimation } from './neutralAnimationPolicy.js';
+import { NEUTRAL_ASSETS, sampleNeutralAnimation, turnNeutral } from './neutralAnimationPolicy.js';
 import LegacyNeutrals from './MobaRuntimeNeutrals.jsx';
 import { useReducedBattleMotion } from './useReducedBattleMotion.js';
 
@@ -75,7 +75,7 @@ function NeutralGroup({ objective, asset, frameRef, gltf, shadow }) {
     label.current.style.display = respawning || buff || engaged ? 'inline-block' : 'none';
     label.current.textContent = respawning
       ? `${live.respawnState === 'unspawned' ? '首次刷新' : '重生'} ${Math.ceil(live.respawnIn)}s`
-      : engaged ? `${asset.label} · 攻擊中` : asset.label;
+      : engaged ? `${asset.label} · ${live.state==='chase'?'追擊中':'交戰中'}` : asset.label;
   });
   return <group userData={{ objectiveId: objective.id, part: boss ? 'dynamic-boss' : 'dynamic-neutral' }}>
     {entities.map((member, index) => <NeutralCreature key={member?.id ?? objective.id}
@@ -133,15 +133,20 @@ function NeutralCreature({ objective, memberId, index, asset, gltf, frameRef, sh
     if (!entity || !root.current) { if (root.current) root.current.visible = false; return; }
     const ts = frame?.ts ?? 0, p = entity.world ?? live.world, prev = previous.current;
     const dt = prev ? ts - prev.ts : 0;
-    const dx = prev ? p.x - prev.x : 0, dz = prev ? p.z - prev.z : 0;
-    const moving = dt > 0 && dt < 2 && Math.hypot(dx, dz) > .01;
-    const pose = sampleNeutralAnimation(entity, ts, moving);
+    const moving = Number.isFinite(entity.travel);
+    const pose = sampleNeutralAnimation(entity,ts,moving);
     root.current.visible = pose.visible;
-    root.current.position.set(p.x, GROUND_Y, p.z);
-    if (moving) visual.current.rotation.y = Math.atan2(dx, dz);
-    const target = frame?.heroes?.find(h => h.id === entity.targetId);
-    if (target?.world && entity.alive) visual.current.rotation.y = Math.atan2(target.world.x - p.x, target.world.z - p.z);
-    previous.current = { ts, x: p.x, z: p.z };
+    root.current.position.set(p.x,GROUND_Y,p.z);
+    const target=entity.alive&&live.state!=='return'&&frame?.heroes?.find(h=>h.alive&&!h.fogHidden&&h.id===entity.targetId);
+    const aim=target?.world;
+    const bearing=aim&&Math.hypot(aim.x-p.x,aim.z-p.z)>.35?
+      Math.atan2(aim.x-p.x,aim.z-p.z):entity.travel;
+    if(!prev||!prev.alive&&entity.alive||dt<0||dt>1){
+      visual.current.rotation.y=bearing??-(member?.rot??0);
+    }else if(entity.alive){
+      visual.current.rotation.y=turnNeutral(visual.current.rotation.y,bearing,dt);
+    }
+    previous.current={ts,alive:entity.alive};
     const shown = shownHp.current, target01 = entity.alive ? Math.max(0, Math.min(1, entity.hpRatio ?? 0)) : 0;
     if (entity.alive && !shown.alive) shown.drainLeft = 0;
     else if (!entity.alive && shown.alive) shown.drainLeft = .45;
@@ -164,7 +169,18 @@ function NeutralCreature({ objective, memberId, index, asset, gltf, frameRef, sh
     hp.current.position.x = -barWidth * (1 - target01) / 2;
     if (!pose.visible) return;
     const hitWeight = pose.hit === null ? 0 : .38 * Math.sin(Math.PI * pose.hit / (10 / 24));
+    // Idle and Move overlap briefly. Keep phase continuous across small tick-boundary stalls.
+    const gait=prev&&dt>=0&&dt<1?(prev.gait??0)+(Number(moving)-(prev.gait??0))*(1-Math.exp(-12*dt)):Number(moving);
+    previous.current.gait=gait;
+    const loop=pose.clip==='Move'||pose.clip==='Idle';
     for (const [name, action] of model.actions) {
+      if(loop&&(name==='Idle'||name==='Move')){
+        const weight=name==='Move'?gait:1-gait;
+        action.enabled=weight>.001;
+        action.setEffectiveWeight(weight*(1-hitWeight));
+        action.time=reducedMotion?0:(ts+index*.31)%action.getClip().duration;
+        continue;
+      }
       const active = name === pose.clip, hit = name === 'Hit' && hitWeight > 0;
       action.enabled = active || hit;
       action.setEffectiveWeight(active ? 1 - hitWeight : hit ? hitWeight : 0);

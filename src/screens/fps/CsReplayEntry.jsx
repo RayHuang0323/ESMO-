@@ -24,6 +24,10 @@ function FileHeader({ close, controls }) {
         {controls.playing?'暫停':'播放'}
       </button>
       <button type="button" onClick={()=>controls.skip(10)} aria-label="重播快進 10 秒">+10s</button>
+      {controls.rounds?.size>1&&<select aria-label="跳到回合開局" value={controls.round-1}
+        onChange={e=>controls.jumpRound(Number(e.target.value))}>
+        {Array.from(controls.rounds.keys(),n=><option key={n} value={n}>R{n+1}</option>)}
+      </select>}
       <button type="button" onClick={controls.analyze} aria-label="展開當局分析">R{controls.round} 分析</button>
     </div>}
     <span>本機檔案 · 不影響比賽進度</span>

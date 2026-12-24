@@ -1,3 +1,4 @@
+import {neutralSegment} from './neutralAnimationPolicy.js';
 // ============================================================================
 //  battle/moba/render/MobaRuntimeView3D.jsx — 正式戰鬥的新地圖畫面（Milestone H.1）
 //
@@ -204,9 +205,10 @@ function RuntimeCameraInput({ ctrl }) {
       el.releasePointerCapture?.(e.pointerId);
     };
     const onWheel = (e) => {
+      if(!e.deltaY)return;
       e.preventDefault();
       const cam = useCameraStore.getState();
-      cam.userZoomTo(cam.zoom / (1 + Math.sign(e.deltaY) * 0.12));
+      cam.userZoomTo(cam.zoom * Math.exp(-Math.max(-160,Math.min(160,e.deltaY*(e.deltaMode===1?20:e.deltaMode===2?120:1)))*.0018));
     };
     //  手機雙指縮放 + 雙指平移（以兩指中心移動帶動視角）
     const touches = new Map();
@@ -241,7 +243,6 @@ function RuntimeCameraInput({ ctrl }) {
         //  Milestone G：雙指同時也能平移。舊版只縮放 ⇒ 想「縮小再看別的地方」
         //  必須縮放、放開、再單指拖一次，操作被切成兩段。
         const c = centroid();
-        const distance = RUNTIME_CAMERA.distDefault * RUNTIME_CAMERA.zoomDefault / zoom;
         const k = (camera.right - camera.left) / camera.zoom / el.clientWidth / S;
         cam.userViewTo(st.pinch.panX - (c.x - st.pinch.c.x) * k,
           st.pinch.panY - (c.y - st.pinch.c.y) * (k / PITCH_SIN), zoom);
@@ -268,6 +269,7 @@ function RuntimeCameraInput({ ctrl }) {
     el.addEventListener("touchstart", onTouchStart, { passive: false });
     el.addEventListener("touchmove", onTouchMove, { passive: false });
     el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("touchcancel", onTouchEnd);
     return () => {
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onMove);
@@ -277,6 +279,7 @@ function RuntimeCameraInput({ ctrl }) {
       el.removeEventListener("touchstart", onTouchStart);
       el.removeEventListener("touchmove", onTouchMove);
       el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
       el.removeEventListener("contextmenu", onMenu);
     };
   }, [gl, camera]);
@@ -322,6 +325,7 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
     const blended = {
       ...snap,
       ts: numLerp(prev?.ts, snap.ts, a),
+      objectives: neutralSegment(prev,snap,a),
       players: (snap.players ?? []).map((p) => {
         const q = prevById.get(p.id);
         if (!q) return p;
@@ -360,7 +364,7 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
     };
     const effectTime = source ? blended.ts : extrapolateLiveEffectTime(prev?.ts, snap.ts, a);
     const frame = adaptRuntimeMapFrame(blended, {
-      prev, roster: roster ?? s.roster, interpolation: a,
+      prev, roster: roster ?? s.roster, interpolation: a, receivedAt:snap.ts,
       // Replay 只能在兩個已保存 frame 之間內插；live 則從最新 snapshot.ts
       // 依 subT 往下一 tick 外推。舊碼把 live 固定在 snap.ts，導致 cast 凍結、
       // travel 跨 snapshot 跳格，正式畫面肉眼只看到地環，看不到飛行彈。
@@ -450,6 +454,7 @@ export default function MobaRuntimeView3D({
   //  實際開關讀 cameraStore.fogOn（Battle／Replay 的「迷霧」按鈕）。只影響畫面，引擎與勝負完全不知道有迷霧。
   fogSide = "off",
 }) {
+  const names = useCameraStore(s=>s.names);
   const fogOn = useCameraStore((s) => s.fogOn);
   const multisampling = combatMultisampling(quality);
   const socketRegistry = useMemo(() => combatSocket ? new Map() : null, []);
@@ -508,7 +513,7 @@ export default function MobaRuntimeView3D({
       />
       <MobaRuntimeMinions frameRef={frameRef} />
       <MobaRuntimeNeutrals objectives={frame.objectives} frameRef={frameRef} />
-      <MobaRuntimeEffects frameRef={frameRef} />
+      <MobaRuntimeEffects frameRef={frameRef} towerAnchors={towerAnchors} />
       {/* CombatState.v1：持續領域／牆（只讀引擎權威狀態；Replay 由區間表還原） */}
       <CombatZones frameRef={frameRef} />
       <SpecialMechanicOverlay source={cueSource} frameRef={frameRef} groundRef={groundRef}/>
@@ -532,7 +537,7 @@ export default function MobaRuntimeView3D({
       <MobaRuntimeHeroes
         heroes={frame.heroes}
         frameRef={frameRef}
-        showLabels={heroNameplates}
+        showLabels={heroNameplates&&names}
         groundRef={groundRef}
         compactLabels={compactLabels}
         quality={quality}
@@ -547,7 +552,7 @@ export default function MobaRuntimeView3D({
       <CombatFeedbackRuntime frameRef={frameRef} source={source} candidateSpacing={combatModels} />
 
       <RuntimeFrameFeeder frameRef={frameRef} onShapeChange={onShapeChange} lockHeroId={lockHeroId} lockTarget={lockTarget} source={source} roster={roster} playbackRateRef={playbackRateRef} fogRef={fogRef} />
-      <BattleCameraController source={source} perspective={RUNTIME_CAMERA} />
+      <BattleCameraController subjects={frameRef} source={source} perspective={RUNTIME_CAMERA} />
       <RuntimeCameraInput ctrl={ctrl} />
       {/*  Lag P0：平面半透明材質單次繪製＋著色器預熱（不新增物件、不改畫面；見該檔檔頭）。 */}
       <MobaRenderPrewarm />

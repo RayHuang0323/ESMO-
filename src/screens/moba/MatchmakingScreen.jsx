@@ -17,9 +17,9 @@ export default function MatchmakingScreen({ onDone, onBack }) {
   //  首頁不做。分段執行、段與段之間讓出主執行緒；離開本頁也會繼續（配對 → Ban/Pick → 戰術）。開戰時 useLocalServer 會同步完成剩下的段。
   //  模組用動態 import，本頁的載入內容不變；預熱只把同一份純函式結果提早算好，不改任何模擬輸出。
   useEffect(() => {
-    Promise.all([import("../../featureFlags.js"), import("../../platform/contracts/matchRuleset.js"), import("../../battle/moba/liveMatchSetup.js"), import("../../battle/moba/sim/prewarmDetGeometry.js")])
-      .then(([FF, RS, LMS, PW]) => {
-        const ruleset = RS.resolveRulesetForMode({ mode: LMS.LIVE_RULESET_MODE, flags: FF.FEATURE_FLAGS });
+    Promise.all([import("../../featureFlags.js"), import("../../battle/moba/careerRuleset.js"), import("../../battle/moba/sim/prewarmDetGeometry.js")])
+      .then(([FF, CR, PW]) => {
+        const ruleset = CR.resolveCareerRuleset({ flags: FF.FEATURE_FLAGS }).ruleset;
         //  MOBA Core Unification（TD-TAC-73）：moba-sim.v31 以後的 det 規則集改在 Web Worker 建幾何（prewarmOptionsFor；v26／v27 照舊分段）。
         if (PW.rulesetNeedsDetPrewarm(ruleset)) PW.startDetGeometryPrewarm(PW.prewarmOptionsFor(ruleset));
       })

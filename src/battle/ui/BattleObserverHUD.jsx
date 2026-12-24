@@ -128,7 +128,7 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
   const itemsPlayerView = itemsSheet && mine ? selectPlayerItemsView(snapshot, p.id) : null;
   const onRailHover = (itemId, rect) => setHoverItem(itemId && rect ? { itemId, x: rect.right + 8, y: rect.top } : null);
   const toggleItemsSheet = () => { setItemsSheet(v => !v); if (chipHint) { setChipHint(false); writeHintSeen(); } };
-  const pick = id => { setSelected(id); setSkill(null); setHoverSkill(null); setTeamOpen(false); setBoardOpen(false); useCameraStore.getState().focusHero(id); };
+  const pick = id => { setSelected(id); setSkill(null); setHoverSkill(null); setTeamOpen(false); setBoardOpen(false); useCameraStore.getState().pinHero(id); };
   const stripOn = mobile && !replay;
   for (const x of players) {
     if (!Number.isFinite(x.mlv)) continue;
@@ -159,7 +159,9 @@ export function ObserverPanel({ snapshot, roster = {}, replay = false, events = 
   const hpPctNum = p.dead ? 0 : Number(pct(p.hp));
   const statuses = p.dead ? [] : sortedStatuses(p.statusEffects ?? []).slice(0, 4);
   const portrait = (x, size) => <HeroPortrait heroId={roster?.[x.id]?.heroId} size={size} radius={3}
-    alt={roster?.[x.id]?.hero ?? x.id} fallback={<span className="observer-fallback">{roster?.[x.id]?.hero?.slice(0, 1) ?? x.id}</span>} />;
+    alt={roster?.[x.id]?.hero ?? x.id} fallback={<span className="observer-fallback" style={{ width: size, height: size }}>
+      <span>{(roster?.[x.id]?.hero || x.id).slice(0, 1)}</span>
+    </span>} />;
   const rail = side => <div className={`observer-rail ${side}`} aria-label={side === 'blue' ? '藍方英雄' : '紅方英雄'}>
     {players.filter(x => x.side === side).map(x => {
       const hi = hudItems?.[x.id] ?? null;

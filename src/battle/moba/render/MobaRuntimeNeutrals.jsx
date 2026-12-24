@@ -1,3 +1,4 @@
+import { turnNeutral } from './neutralAnimationPolicy.js';
 // ============================================================================
 //  MobaRuntimeNeutrals.jsx — Milestone C-fix 可互動野區營地
 //
@@ -257,7 +258,10 @@ export default function MobaRuntimeNeutrals({ objectives = [], frameRef = null }
         const wx = member.world?.x ?? objective.world.x;
         const wz = member.world?.z ?? objective.world.z;
         const dx = wx - memberNode.lastX, dz = wz - memberNode.lastZ;
-        if (Math.hypot(dx, dz) > 0.001) memberNode.root.rotation.y = Math.atan2(dx, dz);
+        const aim=frameRef.current.heroes?.find(h=>!h.fogHidden&&h.id===member.targetId)?.world;
+        const want=aim&&Math.hypot(aim.x-wx,aim.z-wz)>.35?Math.atan2(aim.x-wx,aim.z-wz):member.travel;
+        memberNode.root.rotation.y=turnNeutral(memberNode.root.rotation.y,want,ts-(memberNode.lastTs??ts));
+        memberNode.lastTs=ts;
         memberNode.lastX = wx; memberNode.lastZ = wz;
 
         const hit = Math.max(0, 1 - (ts - (member.hitAt ?? -Infinity)) / 0.24);

@@ -1,3 +1,4 @@
+import { diagnosticsEnabled } from "./runtimeDiagnostics.js";
 // ============================================================================
 //  battle/moba/render/MobaRuntimeHeroes.jsx — 正式 Runtime 的英雄呈現（H.1）
 //
@@ -93,8 +94,8 @@ const HERO = {
   radius: 1.15 * S,
   height: 2.6 * S,
   ringR: 1.9 * S,
-  barW: 3.4 * S,
-  barH: 0.42 * S,
+  barW: 4.6 * S,
+  barH: 0.39 * S,
   barY: 5.0 * S,
 };
 const NAMEPLATE = Object.freeze({
@@ -231,8 +232,8 @@ export default function MobaRuntimeHeroes({
       //  ⇒ 填色先畫、深色背板後畫**蓋在上面** ⇒ 滿血血條看起來是一條全黑的空槽
       //  （H.1-close 在 05 近景截圖實測到）。全部放進透明佇列，renderOrder 20/21 才生效。
       barBg: new THREE.MeshBasicMaterial({ color: 0x0b1118, transparent: true, opacity: 0.82, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
-      barBlue: new THREE.MeshBasicMaterial({ color: 0x59d97a, transparent: true, opacity: 1, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
-      barRed: new THREE.MeshBasicMaterial({ color: 0xe2604f, transparent: true, opacity: 1, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
+      barBlue: new THREE.MeshBasicMaterial({ color: 0x54ceff, transparent: true, opacity: 1, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
+      barRed: new THREE.MeshBasicMaterial({ color: 0xff6659, transparent: true, opacity: 1, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
       //  護盾段：接在目前血量後面的白色段（量＝snapshot 護盾 amount ÷ 絕對最大血量）。
       barShield: new THREE.MeshBasicMaterial({ color: 0xf1f5f9, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
       markerBlue: new THREE.MeshBasicMaterial({ color: TEAM_COLOR.blue, transparent: true, opacity: 0.96, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }),
@@ -260,7 +261,11 @@ export default function MobaRuntimeHeroes({
   useFrame(({ clock, camera, size }) => {
     //  Combat Feedback Polish：頭頂血條＋名牌依鏡頭維持可讀的畫面尺寸（總覽鏡頭放大、拉近回到世界尺寸）
     const ppw = pixelsPerWorld(camera, size), compactView = isCompactViewport(size);
-    const overheadK = overheadScaleOf(HERO.barW, ppw, compactView);
+    const overheadK = Math.min(overheadScaleOf(HERO.barW, ppw, compactView), (compactView?72:100)/(HERO.barW*ppw));
+    const occupied = frameRef.current.overheads??=[];
+    const point = new THREE.Vector3();
+    const inv = new THREE.Quaternion();
+    const offset = new THREE.Vector3();
     //  ⚠ 每幀讀 frameRef（最新位置），props.heroes 只負責決定「掛了哪些英雄」
     const live = frameRef?.current?.heroes ?? heroes;
     const effects = frameRef?.current?.effects ?? [];
@@ -327,7 +332,7 @@ export default function MobaRuntimeHeroes({
         classLanguage.visible = !candidateReady && (h.alive || pose.fall < 0.76);
       }
       if (hitMarker) {
-        hitMarker.visible = h.alive && hit > 0.02;
+        hitMarker.visible = diagnosticsEnabled() && h.alive && hit > 0.02;
         if (hitMarker.visible) {
           hitMarker.position.y = HERO.height * 0.92 + Math.sin(now * 45) * 0.08 * S;
           hitMarker.position.z = HERO.radius * 1.18;
@@ -407,27 +412,48 @@ export default function MobaRuntimeHeroes({
       //  【H.1-close 修正 ②】血條是固定朝 +Z 的平面，卻掛在會隨 facing 轉動的 root 底下
       //  ⇒ 英雄背對鏡頭時血條轉成背面，MeshBasicMaterial 預設只畫正面 ⇒ **整條消失**。
       //  相機 yaw 固定為 0，所以把血條群組反轉回世界朝向就等於永遠面對鏡頭。
-      bar.parent.rotation.y = -root.rotation.y;
+      // Billboard both rows, including a vertical map view. Reserve screen slots only for visible seats.
+      inv.copy(root.quaternion).invert();
+      bar.parent.quaternion.copy(inv).multiply(camera.quaternion);
+      const w=HERO.barW*overheadK*ppw, height=HERO.barH*overheadK*ppw;
+      const platePx=Math.min(compactView?21:25, Math.max(compactView?17:19, w*.28));
+      const plateWidth=platePx*4;
+      point.copy(root.position).project(camera);
+      const x=point.x*size.width/2;
+      const baseY=point.y*size.height/2+Math.max(13,HERO.barY*ppw*.78);
+      let lift=0, withName=!!label&&h.alive&&ppw>1.25;
+      if(root.visible&&h.alive){
+        const collides=(y,wide,high)=>occupied.some(r=>Math.abs(x-r.x)<(wide+r.width)/2+2&&y<r.top+2&&y+high>r.bottom-2);
+        for(let i=0;i<7;i++){
+          if(!collides(baseY+lift,withName?plateWidth:w,height+(withName?platePx:0)+4))break;
+          if(withName){withName=false;continue;}
+          lift+=height+5;
+        }
+        occupied.push({x,width:withName?plateWidth:w,bottom:baseY+lift-height,top:baseY+lift+height+(withName?platePx:0)+4});
+      }
+      const place=(group,y)=>group.position.copy(offset.set(0,y/ppw,0).applyQuaternion(group.quaternion));
+      place(bar.parent,baseY-point.y*size.height/2+lift);
+      const resource=node.resource;
+      if(resource){
+        resource.parent.visible=Number.isFinite(h.reserve);
+        resource.scale.x=HERO.barW*(h.reserve??0);
+        resource.position.x=(resource.scale.x-HERO.barW)/2;
+      }
       bar.parent.scale.setScalar(overheadK);
       // D-fix3：名稱／等級已改為 WebGL Plane。它與血條在同一透明佇列，
       // renderOrder 明確低於血條，所以即使多人重疊也不會由 DOM 蓋住血量。
       // 陣亡仍保留低透明名牌，方便全場視角辨認倒地英雄。
       if (label) {
-        label.material.opacity = h.alive ? 0.96 : DEAD.labelOpacity;
-        label.material.color.setHex(h.alive ? 0xffffff : 0x9aa3ad);
-        label.parent.rotation.y = -root.rotation.y;
-        //  名牌跟著血條一起放大，並保持在血條正上方（間距同倍率放大，不疊到血條）
-        //  名牌有自己的畫面像素下限（字要讀得出來）；位置＝放大後血條上緣＋放大後名牌半高
-        const plateH = label.scale.y;
-        const plateK = nameplateScaleOf(plateH, ppw, compactView, overheadK);
-        label.parent.scale.setScalar(plateK);
-        label.parent.position.y = HERO.barY + HERO.barH * 0.75 * overheadK + plateH * 0.62 * plateK;
+        label.visible=withName;
+        label.parent.quaternion.copy(bar.parent.quaternion);
+        label.parent.scale.set(plateWidth/(label.scale.x*ppw),platePx/(label.scale.y*ppw),1);
+        place(label.parent,baseY-point.y*size.height/2+lift+height*.7+platePx*.55);
       }
       applyHpBarExtras(node, h);
       applyLevelUpFx(node, h, now);
       applyStealth(node, h, now, mats);
     }
-  }, -2);
+  }, -1.8);
 
   return (
     <group name="moba-runtime-heroes">
@@ -561,7 +587,7 @@ function HeroUnit({ hero, candidate, geo, mats, frameRef, groundRef, showLabel, 
   const crestRef = useRef();
   const teamBandRef = useRef();
   const hitMarkerRef = useRef();
-  const labelRef = useRef();
+  const labelRef = useRef(), resourceRef=useRef();
   const ticksSmallRef = useRef();
   const ticksBigRef = useRef();
   const shieldSegRef = useRef();
@@ -635,13 +661,13 @@ function HeroUnit({ hero, candidate, geo, mats, frameRef, groundRef, showLabel, 
       levelRing: levelRingRef.current,
       levelBeam: levelBeamRef.current,
       hitMarker: hitMarkerRef.current,
-      label: labelRef.current,
+      label: labelRef.current, resource:resourceRef.current,
       bodyAliveMaterial: bodyMaterial,
       secondaryAliveMaterial: secondaryMaterial,
       proxyReady: candidateReady, candidateReady,
     });
     return () => register(hero.id, null);
-  }, [hero.id, register, bodyMaterial, secondaryMaterial, candidateReady]);
+  }, [hero.id, register, bodyMaterial, secondaryMaterial, candidateReady, showLabel]);
 
   const resolvedVisual = visual ?? { badge: archetype.accessory, scale: archetype.bodyScale };
   const accentMaterial = mats.accentByHero?.[resolvedVisual.id] ?? mats.accent;
@@ -730,10 +756,16 @@ function HeroUnit({ hero, candidate, geo, mats, frameRef, groundRef, showLabel, 
           material={team === "blue" ? mats.barBlue : mats.barRed}
           scale={[HERO.barW, HERO.barH, 1]} position={[0, 0, 0.01]} renderOrder={71}
           frustumCulled={false} userData={{ part: "hero-hpbar" }} />
-        <mesh geometry={geo.teamMarker} material={team === "blue" ? mats.markerBlue : mats.markerRed}
+        <mesh visible={diagnosticsEnabled()} geometry={geo.teamMarker} material={team === "blue" ? mats.markerBlue : mats.markerRed}
           position={[-HERO.barW * 0.66, 0, 0.03]} rotation={[0, 0, Math.PI / 4]}
           renderOrder={72} frustumCulled={false}
           userData={{ part: "hero-team-side-marker", team }} />
+        <group visible={false} position={[0,-HERO.barH,0]}>
+          <mesh geometry={geo.bar} material={mats.barBg} scale={[HERO.barW,HERO.barH*.48,1]} renderOrder={70}/>
+          <mesh ref={resourceRef} geometry={geo.bar} scale={[1,HERO.barH*.32,1]} renderOrder={71}>
+            <meshBasicMaterial color="#f2ca76" transparent toneMapped={false} depthTest={false} depthWrite={false}/>
+          </mesh>
+        </group>
         <mesh ref={shieldSegRef} geometry={geo.bar} material={mats.barShield}
           scale={[0.001, HERO.barH, 1]} position={[0, 0, 0.015]} renderOrder={71.4} visible={false}
           frustumCulled={false} userData={{ part: "hero-hpbar-shield" }} />
@@ -787,37 +819,17 @@ export function shortHeroName(hero) {
   return raw.length > max ? `${raw.slice(0, max - 1)}…` : raw;
 }
 function makeHeroLabelTexture(shortName, level, team, compact) {
-  const aspect = compact ? NAMEPLATE.compactWidth / NAMEPLATE.compactHeight : NAMEPLATE.width / NAMEPLATE.height;
   const canvas = document.createElement("canvas");
   canvas.height = LABEL_TEX_H;
-  canvas.width = Math.round(LABEL_TEX_H * aspect);
+  canvas.width = LABEL_TEX_H*4;
   const ctx = canvas.getContext("2d");
-  const accent = team === "blue" ? "#3b82f6" : "#ef4444";
-  const W = canvas.width, H = canvas.height, r = H / 2 - 4;
-  const lv = String(Math.max(1, Number(level) || 1));
-
-  ctx.clearRect(0, 0, W, H);
-  //  名稱底：半透明深色膠囊（從徽章中心延伸到右端）
-  ctx.fillStyle = "rgba(4, 9, 16, 0.66)";
-  ctx.beginPath();
-  ctx.moveTo(H / 2, 8); ctx.lineTo(W - 10, 8); ctx.quadraticCurveTo(W - 2, 8, W - 2, H / 2);
-  ctx.quadraticCurveTo(W - 2, H - 8, W - 10, H - 8); ctx.lineTo(H / 2, H - 8); ctx.closePath(); ctx.fill();
-  //  等級徽章
-  ctx.beginPath(); ctx.arc(H / 2, H / 2, r, 0, Math.PI * 2);
-  ctx.fillStyle = accent; ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,0.92)"; ctx.stroke();
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `900 ${lv.length > 1 ? 30 : 34}px ui-sans-serif, system-ui, sans-serif`;
-  ctx.fillText(lv, H / 2, H / 2 + 2);
-  //  英雄短名
-  ctx.textAlign = "left";
-  ctx.font = `800 ${compact ? 32 : 34}px ui-sans-serif, system-ui, sans-serif`;
-  ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 4;
-  ctx.fillStyle = "#f8fafc";
-  ctx.fillText(shortName, H + 6, H / 2 + 2, W - H - 16);
-  ctx.shadowBlur = 0;
-
+  const text = String(Math.max(1,Number(level)||1))+"  "+shortName;
+  ctx.font = 'bold 43px "Microsoft JhengHei",system-ui,sans-serif';
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";
+  ctx.strokeStyle="rgba(5,10,18,.96)";ctx.lineWidth=8;
+  ctx.strokeText(text,128,33,244);
+  ctx.fillStyle=team==="blue"?"#e4f9ff":"#fff1e9";
+  ctx.fillText(text,128,33,244);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.minFilter = THREE.LinearFilter;

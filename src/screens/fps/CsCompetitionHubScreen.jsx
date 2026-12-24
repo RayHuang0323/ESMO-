@@ -80,6 +80,7 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
   //  BP-1：先發一變就要重畫（從 CS 賽前頁排好回來時，提示要消失）。
   const csLineup = useProfileStore((s) => s.csLineup);
   const [err, setErr] = useState(null);
+  const [rankChoice,inspectRank]=useState(null);
   const view = useProfileStore.getState().competitionView("cs");
   //  BP-1：能不能出戰由**既有的**出賽申請單判定（`startFixtureMatch` 用的是同一張），畫面不另訂規則。
   //  ⚠ 只讀，不存檔。⚠ 不得在這裡幫玩家填人：新局 csLineup 全空是 Milestone O1 的決定，由玩家自己按「自動填入」。
@@ -165,6 +166,7 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
   const nameOf = (id) => view.participants?.find?.((p) => p.id === id)?.name ?? id;
 
   const cutoff=rows.find(r=>r.rank===topN);
+  const compared=rows.find(r=>r.teamId===rankChoice)??cutoff;
   const majorStatus=!path.inMajor ? "未取得參賽資格"
     : major.championTeamId===myTeamId && myTeamId!=null ? "年度 Major 冠軍"
     : path.next ? `下一場 · ${path.next.nameA} vs ${path.next.nameB}`
@@ -246,7 +248,15 @@ export default function CsCompetitionHubScreen({ onBack, onRecap, onPlay, onResu
 
         {me && topN > 0 && rows.length >= topN && <div>
           <div className="cs-line" aria-label="聯賽排名與晉級線">{rows.map(row=>
-            <span key={row.teamId} title={nameOf(row.teamId)} className={[(row.rank<=topN?"inside":""),row===me?"mine":""].join(" ")}>{row.rank}</span>)}</div>
+            <button key={row.teamId} type="button" title={nameOf(row.teamId)}
+              aria-pressed={row===compared} aria-label={'第 '+row.rank+' 名 '+nameOf(row.teamId)}
+              onClick={()=>inspectRank(row.teamId)}
+              className={[(row.rank<=topN?"inside":""),row===me?"mine":""].join(" ")}>{row.rank}</button>)}</div>
+          {compared&&<p aria-live="polite" className="cs-rank-detail">
+            <b>#{compared.rank}　{nameOf(compared.teamId)}</b>
+            <span>{compared.wins} 勝 {compared.losses} 敗　{compared.points} 分</span>
+            <span>{compared.rank<=topN?'晉級線內':'晉級線外'}</span>
+          </p>}
           <div style={{fontSize:13,color:ACC}}>前 {topN} 名晉級 Major　·　{inLine ? "線內" : "線外"}
             {rows.some(r=>r.rank===topN) && <>　目前第 {topN} 名 {rows.find(r=>r.rank===topN).points} 分</>}
           </div>

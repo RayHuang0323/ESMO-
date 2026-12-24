@@ -32,7 +32,8 @@ import TacticScreen from "./screens/moba/TacticScreen.jsx";
 import TacticScreenV20 from "./screens/moba/TacticScreenV20.jsx";
 import { FEATURE_FLAGS } from "./featureFlags.js";
 import { resolveRulesetForMode, tacticalDirectorModeOf } from "./platform/contracts/matchRuleset.js";
-import { LIVE_RULESET_MODE, liveTacticDisplayOf, resolveLiveRuleset } from "./battle/moba/liveMatchSetup.js";
+import { LIVE_RULESET_MODE, liveTacticDisplayOf } from "./battle/moba/liveMatchSetup.js";
+import { resolveCareerRuleset } from "./battle/moba/careerRuleset.js";
 //  Sprint 2A Recovery §2.6：恢復前先確認落盤規則集還能沿用；不能 ⇒ 作廢本場並提示（不靜默換規則、不自動棄權）。
 import { resumeRulesetVerdict, voidUnresumableMatch } from "./battle/moba/resumeRulesetGuard.js";
 const LIVE_TACTIC_BOOK_ON = tacticalDirectorModeOf(resolveRulesetForMode({ mode: LIVE_RULESET_MODE, flags: FEATURE_FLAGS })) === "core.v1";
@@ -181,7 +182,7 @@ export default function AppShell() {
   const liveDisplayTactic = useMemo(() => {
     if (!tactic && !tacticPlanBinding) return null;
     const persisted = useProfileStore.getState().matchmaking?.session?.activeMatch?.config?.ruleset ?? null;
-    return liveTacticDisplayOf({ tactic, tacticPlanBinding, ruleset: resolveLiveRuleset({ flags: FEATURE_FLAGS, persisted }).ruleset });
+    return liveTacticDisplayOf({ tactic, tacticPlanBinding, ruleset: resolveCareerRuleset({ flags: FEATURE_FLAGS, persisted }).ruleset });
   }, [tactic, tacticPlanBinding]);
   const [buildStrategy, setBuildStrategy] = useState(null); // Item System M3d：本場出裝策略（itemsV1 開啟時才非 null；存檔在 activeMatch.config）
   const [talentSelections, setTalentSelections] = useState(null); // 本場英雄戰鬥天賦；與選手成長天賦分開。
