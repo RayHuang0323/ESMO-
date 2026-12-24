@@ -45,6 +45,17 @@ const DEFAULT_MODE = "moba";
 
 export default function CompetitionHubScreen({ onBack, onPlay, onResume, onCsRecap, onCsPrep, initialMode = DEFAULT_MODE }) {
   const [mode, setMode] = useState(initialMode);
+  const uid=React.useId();
+  function changeTab(event){
+    const steps={ArrowRight:1,ArrowLeft:-1,Home:0,End:0};
+    if(!Object.hasOwn(steps,event.key))return;
+    event.preventDefault();
+    const tabs=event.currentTarget.querySelectorAll('[role="tab"]');
+    const active=TABS.findIndex(t=>t.mode===mode);
+    const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(active+steps[event.key]+tabs.length)%tabs.length;
+    tabs[next].focus();
+    setMode(TABS[next].mode);
+  }
 
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column", minHeight: 0, background: GC.bg, fontFamily: FONT }}>
@@ -52,7 +63,7 @@ export default function CompetitionHubScreen({ onBack, onPlay, onResume, onCsRec
            兩個子畫面各自帶著自己的標題與返回鍵（`ManageFrame` / CS Hub 的頁首），
            所以這裡刻意**不再加第三層頁首**——只放一排分頁，把垂直空間留給內容。 */}
       <div
-        role="tablist"
+        role="tablist" onKeyDown={changeTab}
         aria-label="賽事項目"
         className="rift-hub" data-mode={mode} data-testid="competition-hub-tabs"
         style={{
@@ -67,18 +78,17 @@ export default function CompetitionHubScreen({ onBack, onPlay, onResume, onCsRec
           return (
             <button
               key={tab.mode}
-              role="tab"
+              role="tab" tabIndex={on?0:-1} id={uid+'-'+tab.mode} aria-controls={uid+'-body'}
               aria-selected={on}
               data-testid={`competition-hub-tab-${tab.mode}`}
               data-active={on ? "true" : "false"}
               onClick={() => setMode(tab.mode)}
               style={{
-                flexShrink: 0, minHeight: 32, padding: "6px 18px", borderRadius: 999, cursor: "pointer",
+                flexShrink: 0, minHeight: 44, padding: "6px 18px", borderRadius: 999, cursor: "pointer",
                 background: on ? `${tab.accent}22` : "rgba(255,255,255,0.04)",
                 border: `1px solid ${on ? tab.accent : GC.line}`,
                 color: on ? tab.accent : GC.gray,
                 fontSize: 12.5, fontWeight: 900, letterSpacing: "0.04em",
-                transition: "all 0.15s",
               }}
             >
               {tab.label}
@@ -90,6 +100,7 @@ export default function CompetitionHubScreen({ onBack, onPlay, onResume, onCsRec
       {/*  ⚠ `minHeight: 0` 是必要的：兩個子畫面都是 `height:100%` ＋ 自己捲，
            少了它 flex 子項不會收縮，內容會撐破 AppShell 的固定高度。 */}
       <div
+        role="tabpanel" id={uid+'-body'} aria-labelledby={uid+'-'+mode}
         data-testid="competition-hub-panel"
         data-mode={mode}
         style={{ flex: 1, minHeight: 0 }}

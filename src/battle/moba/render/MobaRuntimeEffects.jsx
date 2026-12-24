@@ -1,3 +1,4 @@
+import {simToWorld} from "../map/coordinateMapping.js";
 // ============================================================================
 //  MobaRuntimeEffects.jsx — Milestone B-fix 戰鬥可讀性 renderer
 //
@@ -36,7 +37,7 @@ const TOWER_FX_COLOR = Object.freeze({
   red: 0xff6647,
 });
 
-export default function MobaRuntimeEffects({ frameRef }) {
+export default function MobaRuntimeEffects({ frameRef, towerAnchors }) {
   const reducedMotion = useReducedBattleMotion();
   const refs = useRef({});
   const geo = useMemo(() => ({
@@ -48,7 +49,7 @@ export default function MobaRuntimeEffects({ frameRef }) {
     projectile: new THREE.OctahedronGeometry(1, 0),
     core: new THREE.IcosahedronGeometry(1, 0),
     // 塔彈使用有底、有彈頭方向的獨立炮彈輪廓，不再和英雄法球共用黑色小點。
-    towerShell: new THREE.CylinderGeometry(0.52, 0.82, 2, 10, 1, false),
+    towerShell: new THREE.ConeGeometry(0.82, 2, 8),
     slash: new THREE.TorusGeometry(1, 0.16, 4, 18, Math.PI * 1.32),
     lock: new THREE.RingGeometry(0.62, 1, 4),
   }), []);
@@ -172,13 +173,11 @@ export default function MobaRuntimeEffects({ frameRef }) {
     };
     const slashMesh = refs.current.slash;
     const lockMesh = refs.current.lock;
-    const towerLocks = { blue: refs.current.towerLockBlue, red: refs.current.towerLockRed };
     if (!lineMesh || !ringMesh || !orbMesh || !projectileMesh || !coreMesh
       || !towerBlueMesh || !towerRedMesh || Object.values(classMeshes).some((mesh) => !mesh)
-      || !slashMesh || !lockMesh || !towerLocks.blue || !towerLocks.red) return;
+      || !slashMesh || !lockMesh) return;
     let lines = 0, rings = 0, orbs = 0, projectiles = 0, cores = 0;
     let towerBlue = 0, towerRed = 0, slashes = 0, locks = 0;
-    const towerLockCounts = { blue: 0, red: 0 };
     const classCounts = {
       tank: 0, fighter: 0, assassin: 0, mage: 0, marksman: 0, support: 0,
     };
@@ -305,19 +304,6 @@ export default function MobaRuntimeEffects({ frameRef }) {
       lockMesh.setColorAt(locks, tint);
       locks++;
     };
-    // Fixed team materials, as for tower shells: instance tint can become too dark
-    // in the actual WebGL path. Keep the target glyph outside the hero footprint.
-    const addTowerLock = (world, team) => {
-      const count = towerLockCounts[team];
-      if (count >= LOCK_CAP) return;
-      pos.set(world.x, GROUND_Y + .2, world.z);
-      euler.set(-Math.PI / 2, 0, Math.PI / 4);
-      lockQuat.setFromEuler(euler);
-      scale.set(2.2 * S, 2.2 * S, 1);
-      matrix.compose(pos, lockQuat, scale);
-      towerLocks[team].setMatrixAt(count, matrix);
-      towerLockCounts[team]++;
-    };
     const addLine = (a, b, width, tint, y = GROUND_Y + 1.25 * S) => {
       if (lines >= LINE_CAP) return;
       const len = Math.hypot(b.x - a.x, b.z - a.z);
@@ -353,12 +339,14 @@ export default function MobaRuntimeEffects({ frameRef }) {
       const life = Math.max(0.02, fx.lifeRatio ?? 0);
       const phase = fx.phase ?? (life > 0.72 ? "cast" : (life > 0.22 ? "travel" : "impact"));
       const phaseProgress = Math.max(0, Math.min(1, fx.phaseProgress ?? 0));
-      const origin = currentWorld.get(String(fx.sourceId ?? "")) ?? fx.world;
+      const style = fx.style ?? fx.skillVisual?.style ?? "bolt";
+      const towerAnchor = style === 'tower' && towerAnchors?.get(fx.sourceId);
+      const origin = towerAnchor ? simToWorld(towerAnchor,0) : currentWorld.get(String(fx.sourceId ?? "")) ?? fx.world;
       const trackedTarget = currentWorld.get(String(fx.targetId ?? ""));
       const impact = trackedTarget ?? fx.targetWorld ?? fx.world;
       const hasTarget = !!(trackedTarget || fx.targetWorld);
-      const style = fx.style ?? fx.skillVisual?.style ?? "bolt";
       const isTower = style === "tower";
+      const crownY = isTower && frame.structures?.some(v=>v.id===fx.sourceId&&v.type==='nexus') ? 11.5*S : 7.2*S;
       const isMinion = style === "minionBolt" || style === "minionSlash";
       const isSkill = fx.feedback === "skill" || fx.variant === "power" || fx.type === "ult";
       const combatClass = fx.combatClass ?? null;
@@ -374,15 +362,11 @@ export default function MobaRuntimeEffects({ frameRef }) {
       coreColor.copy(color).lerp(white, 0.78);
       const visualWidth = (fx.width ?? 1) * (isSkill ? 1.5 : 1.08);
 
-      // cast：清楚前搖。技能雙圈、近戰弧、塔鎖定菱形各自有不同語彙。
       if (phase === "cast") {
         if (isTower && hasTarget) {
-          // 塔攻擊不是範圍技：塔冠先亮、目標腳下只有小型鎖定菱形，不畫音波地環。
-          addCore(origin, (0.62 + phaseProgress * 0.24) * S, coreColor,
-            GROUND_Y + 4.7 * S, 1.28);
-          addOrb(origin, (0.78 + phaseProgress * 0.2) * S, color,
-            GROUND_Y + 4.7 * S, 1.25);
-          addTowerLock(impact, towerTeam);
+          const charge = reducedMotion ? .65 : phaseProgress;
+          addCore(origin,(.38+.6*charge)*S,coreColor,crownY,1.15);
+          addOrb(origin,(.7+.56*charge)*S,color,crownY,1.04);
         } else {
           const spread = (0.72 + phaseProgress * (isSkill ? 0.88 : 0.46)) * S * visualWidth;
           addRing(origin, spread, color);
@@ -444,33 +428,22 @@ export default function MobaRuntimeEffects({ frameRef }) {
           z: az + (bz - az) * phaseProgress,
         };
         if (isTower) {
-          // Keep a stable aim marker while the recorded shot travels; no full-range danger disc.
-          addTowerLock(impact, towerTeam);
-          // MOBA 塔彈：從高塔冠飛向目標，保留明確飛行時間；不畫全長光束或震波。
-          const projectileY = GROUND_Y + (1.35 + (1 - phaseProgress) * 3.2
-            + Math.sin(Math.PI * phaseProgress) * 0.75) * S;
-          // 雙層彈體：隊色外殼 + 白色實心核心。單層 additive 在遠景會融進路面／Bloom，
-          // 這層核心讓「單顆正在飛的東西」保持 6–10px 輪廓。
-          addTowerShell(moving, impact, 0.72 * S * visualWidth, 1.72 * S * visualWidth,
-            towerTeam, projectileY);
-          // 外層 additive 曳光 + 白熱核心，炮彈本體由固定隊色 material 保證不會變黑。
-          addProjectile(moving, impact, 0.86 * S * visualWidth, 1.92 * S * visualWidth,
-            color, projectileY);
-          addProjectile(moving, impact, 0.25 * S * visualWidth, 1.42 * S * visualWidth,
-            coreColor, projectileY + 0.03 * S);
-          addCore(moving, 0.4 * S * visualWidth, white, projectileY, 1.3);
-          addOrb(moving, 1.02 * S * visualWidth, color, projectileY, 1.48);
-          const tailP = Math.max(0, phaseProgress - 0.08);
-          addOrb({
-            x: ax + (bx - ax) * tailP,
-            z: az + (bz - az) * tailP,
-          }, 0.3 * S * visualWidth, color, projectileY + 0.08 * S, 1.35);
-          // 短尾跡只黏著單顆彈體，不再讓目標腳下的舊白色鎖定圈主導畫面。
-          const tail = {
-            x: ax + (bx - ax) * Math.max(0, phaseProgress - 0.14),
-            z: az + (bz - az) * Math.max(0, phaseProgress - 0.14),
-          };
-          addLine(tail, moving, 0.34 * S * visualWidth, color, projectileY);
+          // Same recorded phase as the hit. The lance and tapered wake follow a 3D arc.
+          const u=phaseProgress, targetY=GROUND_Y+1.25*S;
+          const arc=t=>crownY+(targetY-crownY)*t+Math.sin(Math.PI*t)*.55*S;
+          const y=arc(u), head={...impact,y:targetY};
+          addTowerShell(moving,head,.46*S,1.05*S,towerTeam,y);
+          addCore(moving,.32*S,white,y,1.03);
+          if(!reducedMotion){
+            const length=Math.hypot(bx-ax,bz-az,targetY-crownY);
+            const step=Math.min(.065,1.1*S/Math.max(length,.01));
+            for(let i=0;i<4;i++){
+              const t=u-step*(i+.6);
+              if(t<0)break;
+              addTowerShell({x:ax+(bx-ax)*t,z:az+(bz-az)*t},head,
+                (.32-.07*i)*S,step*length*.68,towerTeam,arc(t));
+            }
+          }
         } else if (isSkill && combatClass === "mage") {
           // 法師：大法球 + 白熱核心 + 雙衛星，青藍圓形輪廓。
           const trailP = Math.max(0, phaseProgress - 0.18);
@@ -575,12 +548,10 @@ export default function MobaRuntimeEffects({ frameRef }) {
       if (phase === "impact") {
         if (isTower) {
           // 小型點狀爆光 + 十字感斬弧；塔彈命中不再產生大面積同心圓。
-          const strength = Math.max(0.45, 1 - phaseProgress * 0.5);
-          addCore(impact, 0.78 * S * visualWidth * strength, coreColor,
-            GROUND_Y + 1.3 * S, 1.22);
-          addOrb(impact, 1.08 * S * visualWidth * strength, color, GROUND_Y + 1.25 * S);
-          addSlash(impact, 0.72 * S * visualWidth, color, phaseProgress * 1.6);
-          addSlash(impact, 0.56 * S * visualWidth, color, Math.PI / 2 + phaseProgress * 1.6);
+          const fade=1-phaseProgress;
+          addCore(impact,.68*S*fade,coreColor,GROUND_Y+1.3*S,1.1);
+          if(!reducedMotion) addSlash(impact,(.45+phaseProgress)*S,color,
+            Math.atan2(impact.z-origin.z,impact.x-origin.x));
         } else {
           const strength = Math.max(0.55, 1 - phaseProgress * 0.35);
           addCore(impact, (isSkill ? 0.92 : (isMinion ? 0.38 : 0.62))
@@ -641,8 +612,6 @@ export default function MobaRuntimeEffects({ frameRef }) {
     for (const cls of Object.keys(classMeshes)) update(classMeshes[cls], classCounts[cls]);
     update(slashMesh, slashes);
     update(lockMesh, locks);
-    update(towerLocks.blue, towerLockCounts.blue);
-    update(towerLocks.red, towerLockCounts.red);
   });
 
   const pool = (key, geometry, material, cap, order) => (
@@ -667,8 +636,6 @@ export default function MobaRuntimeEffects({ frameRef }) {
       {pool("classSupport", geo.projectile, mats.classSupport, CLASS_PROJECTILE_CAP, 63)}
       {pool("slash", geo.slash, mats.slash, SLASH_CAP, 53)}
       {pool("lock", geo.lock, mats.lock, LOCK_CAP, 51)}
-      {pool("towerLockBlue", geo.lock, mats.towerBlue, LOCK_CAP, 52)}
-      {pool("towerLockRed", geo.lock, mats.towerRed, LOCK_CAP, 52)}
     </group>
   );
 }

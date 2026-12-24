@@ -196,6 +196,13 @@ export const FEATURE_FLAGS = Object.freeze({
    */
   mobaCoreV32: true,
   mobaPushCommitV32: true,
+  /**
+   * career.v35 正式生涯啟用候選（2026-12-23，moba-sim.v35；**未核准發布**，只有 Owner 能決定上線）。
+   * 開著 ⇒ 新開的生涯對戰由 career.v32p 改用 career.v35：雙方都有選手能力（TD-100）、熟練度跟著上場英雄（TD-101）、
+   * 戰鬥決策共用接口 CombatDecision.v1（TD-102）。選擇邏輯在 battle/moba/careerRuleset.js。
+   * 關掉 ⇒ 新局回到 career.v32p；進行中的比賽一律維持開局時的規則集。
+   */
+  mobaCareerV35: false,
 });
 
 /** 單一查詢出口（呼叫端不直接讀物件，日後要改成遠端旗標也只動這裡）。 */

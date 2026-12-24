@@ -161,7 +161,7 @@ export default function MobaRuntimeStructures({ structures = [], objectives = []
   }])), []);
 
   //  塔冠：活著時發光並隨血量高低微微下沉；被摧毀後藏起冠、留下殘骸環
-  useFrame(({ clock, camera }) => {
+  useFrame(({ clock, camera, size }) => {
     const t = clock.getElapsedTime();
     const live = frameRef?.current ?? null;
     const { m, p, q, s: sc, e, ident, off, n: used } = tmp;
@@ -206,6 +206,11 @@ export default function MobaRuntimeStructures({ structures = [], objectives = []
         const by = n.baseY + 3.0 * S;
         m.compose(p.set(a.x, by, a.z), camera.quaternion, sc.set(BAR.w * 1.08, BAR.h * 1.55, 1));
         put("barBg");
+        if(live){
+          const v=off.copy(p).project(camera);
+          const y=v.y*size.height*.5, half=BAR.h*camera.zoom;
+          (live.overheads??=[]).push({x:v.x*size.width*.5,bottom:y-half,top:y+half,width:BAR.w*camera.zoom});
+        }
         off.set(-(BAR.w / 2) * (1 - hp), 0, 0.06 * S).applyQuaternion(camera.quaternion);
         m.compose(p.set(a.x + off.x, by + off.y, a.z + off.z), camera.quaternion, sc.set(BAR.w * hp, BAR.h, 1));
         put(blue ? "barBlue" : "barRed");
@@ -242,7 +247,7 @@ export default function MobaRuntimeStructures({ structures = [], objectives = []
       im.count = used[k];
       im.instanceMatrix.needsUpdate = true;
     }
-  });
+  }, -2.25);
 
   const anchorOf = (s) => {
     const a = towerAnchors?.get(s.id);

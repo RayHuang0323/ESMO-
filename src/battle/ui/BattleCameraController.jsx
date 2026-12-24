@@ -53,7 +53,9 @@ export function fitZoomFor(width, height, mobile) {
 function applyCamera(camera, panX, panY, zoom, perspective = null, pitchOffset = 0) {
   const fx = wx(panX), fz = wz(panY);
   if (perspective) {
-    const pitch = ((perspective.pitchDeg + pitchOffset) * Math.PI) / 180;
+    // A steeper line of sight over foreground roofs, without entering any model.
+    const close = clamp((zoom-6)/12,0,1);
+    const pitch = ((perspective.pitchDeg + pitchOffset + (15-pitchOffset)*close) * Math.PI) / 180;
     const yaw = (perspective.yawDeg * Math.PI) / 180;
     const distance = camera.isOrthographicCamera ? 700 : clamp(perspective.distDefault * (perspective.zoomDefault / zoom),
       perspective.distMin, perspective.distMax);
@@ -101,6 +103,7 @@ export function beatFor(snapTs, focus, events, onPit) {
 }
 
 export default function BattleCameraController({
+  subjects = null,
   follow = true,
   mobile = false,
   posLerp = 0.05,      // target 跟隨柔順度（越小越穩）
@@ -116,17 +119,25 @@ export default function BattleCameraController({
   const beatRef = useRef({ beat: "roam", since: -Infinity, pitch: 0 });   // auto 節拍＋目前俯角偏移
   const viewRef = useRef(null);             // 相機當下實際看到的位置（平滑用）
 
-  useFrame(() => {
+  useFrame((_,dt) => {
     const cam = useCameraStore.getState();
     const isMobile = mobile || size.width <= 640;
     const base = perspective ? (isMobile ? perspective.zoomMobile : perspective.zoomDefault)
       : fitZoomFor(size.width, size.height, isMobile);
     if (!viewRef.current) viewRef.current = { x: cam.pan.x, y: cam.pan.y, zoom: base };
     const V = viewRef.current;
+    const damp=k=>reducedMotion?1:1-Math.exp(-k*Math.min(.12,dt));
+    if(cam.mode==='free'&&cam.fullMap&&perspective){
+      V.x=WORLD_BOUNDS.centerX; V.y=WORLD_BOUNDS.centerY;
+      V.zoom=.96*Math.min(size.width/WORLD_BOUNDS.width,size.height/WORLD_BOUNDS.height)/WORLD_SCALE;
+      cam.setAutoTarget({x:V.x,y:V.y,zoom:V.zoom});
+      applyCamera(camera,V.x,V.y,V.zoom,perspective,89.99-perspective.pitchDeg);
+      return;
+    }
 
     // ── free：玩家手動 pan/zoom ⇒ 1:1 直接套用（不平滑，避免與手勢互相追尾）──
     if (cam.mode === "free") {
-      V.x = cam.pan.x; V.y = cam.pan.y; V.zoom = cam.zoom;
+      V.x = cam.pan.x; V.y = cam.pan.y; V.zoom = lerp(V.zoom,cam.zoom,damp(18));
       applyCamera(camera, V.x, V.y, V.zoom, perspective, beatRef.current.pitch);
       return;
     }
@@ -155,6 +166,20 @@ export default function BattleCameraController({
     // ── heroFocus：點擊英雄 ⇒ 拉近聚焦；到期自動回導播 ─────────────────────
     if (cam.mode === "heroFocus") {
       if (performance.now() > cam.focusUntil) { cam.backToDirector(); return; }
+      if(cam.focusUntil===Infinity&&subjects){
+        const h=subjects.current.heroes.find(v=>v.id===cam.heroId);
+        if(!h||h.fogHidden)return; // don't reveal a hidden opponent's destination
+        const {x,y}=h.position;
+        const jump=Math.hypot(x-V.x,y-V.y)>35||V.lastSeat!==cam.heroId;
+        V.lastSeat=cam.heroId;
+        const k=jump?1:damp(13);
+        V.x=lerp(V.x,x,k); V.y=lerp(V.y,y,k);
+        V.zoom=lerp(V.zoom,Math.min(cam.focusZoom,size.width/23,size.height/14),damp(10));
+        B.pitch=lerp(B.pitch,0,damp(10));
+        cam.setAutoTarget({x:V.x,y:V.y,zoom:V.zoom});
+        applyCamera(camera,V.x,V.y,V.zoom,perspective,B.pitch);
+        return;
+      }
       const hero = snap.players.find((p) => p.id === cam.heroId);
       if (!hero) { cam.backToDirector(); return; }
       glide(hero.pos.x, hero.pos.y, base * (isMobile ? 1.45 : 1.32), 0.09);
@@ -252,7 +277,7 @@ export default function BattleCameraController({
       return;
     }
     glide(L.x, L.y, base * zoom, posLerp, s.pitch);
-  });
+  }, -2.5);
 
   return null;
 }

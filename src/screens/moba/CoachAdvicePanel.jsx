@@ -6,8 +6,8 @@
 import React, { useMemo } from "react";
 import { FEATURE_FLAGS, featureEnabled } from "../../featureFlags.js";
 import { MOBA_TACTICS } from "../../platform/contracts/MobaTacticConfig.js";
-import { resolveRulesetForMode, tacticalDirectorModeOf, templateBalanceOf } from "../../platform/contracts/matchRuleset.js";
-import { LIVE_RULESET_MODE } from "../../battle/moba/liveMatchSetup.js";
+import { tacticalDirectorModeOf, templateBalanceOf } from "../../platform/contracts/matchRuleset.js";
+import { resolveCareerRuleset } from "../../battle/moba/careerRuleset.js";
 import { aiTeamById } from "../../platform/competition/aiTeams.js";
 import { useProfileStore } from "../../platform/profileStore.js";
 import { coachAdvice } from "./coachAdvice.js";
@@ -17,7 +17,7 @@ const toneC = (t) => (t === "good" ? GC.green : t === "warn" ? GC.gold : t === "
 
 export default function CoachAdvicePanel({ starters, selectedId, onPick }) {
   const opponentId = useProfileStore((s) => s.matchmaking?.launch?.opponentId ?? null);
-  const live = useMemo(() => resolveRulesetForMode({ mode: LIVE_RULESET_MODE, flags: FEATURE_FLAGS }), []);
+  const live = useMemo(() => resolveCareerRuleset({ flags: FEATURE_FLAGS }).ruleset, []);
   const advice = useMemo(() => coachAdvice({
     tactics: MOBA_TACTICS, starters, opponentTeam: opponentId ? aiTeamById(opponentId) : null,
     redTactic: live?.layers?.redTactic ?? "styleTemplate", tacticalDirector: tacticalDirectorModeOf(live), templateBalance: templateBalanceOf(live), selectedId,

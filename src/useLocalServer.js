@@ -23,7 +23,8 @@ import { HERO_ASSIGN } from "./data/roster.js";
 import { beginReplayCapture } from "./battle/moba/replay/replayBuffer.js";
 import { assembleMatch } from "./battle/moba/matchAssembler.js";
 import { sharedMatchAssemblerDeps } from "./battle/moba/matchAssemblerDeps.js";
-import { buildLiveMatchSetup, resolveLiveRuleset, persistedLiveConfigOf } from "./battle/moba/liveMatchSetup.js";
+import { buildLiveMatchSetup, persistedLiveConfigOf } from "./battle/moba/liveMatchSetup.js";
+import { resolveCareerRuleset } from "./battle/moba/careerRuleset.js";
 //  Sprint 2A Recovery §2.6：落盤規則集無法沿用時不恢復（不靜默換規則）。
 import { resumeRulesetVerdict } from "./battle/moba/resumeRulesetGuard.js";
 //  Sprint 2A Recovery §2.4-4：配對頁啟動的 det.v2 幾何預熱若還沒做完，開戰組裝前同步完成剩下的段（沒啟動過 ⇒ 什麼都不做）。
@@ -32,7 +33,7 @@ import { finishDetGeometryPrewarm } from "./battle/moba/sim/prewarmDetGeometry.j
 import { keptUnofferedChoices } from "./screens/moba/tacticBook/tacticBookOptions.js";
 import { rulesetById, tacticalDirectorModeOf, templateBalanceOf } from "./platform/contracts/matchRuleset.js";
 import { matchSetupHash } from "./platform/contracts/matchSetup.js";
-//  旗標只在開局時讀一次（resolveLiveRuleset → resolveRulesetForMode），結果隨本場設定落盤。
+//  旗標只在開局時讀一次（resolveCareerRuleset → resolveLiveRuleset），結果隨本場設定落盤。
 import { FEATURE_FLAGS } from "./featureFlags.js";
 import { attachTeamReview } from "./battle/moba/tactics/teamReviewObserver.js";
 //  DEV 才讀 ?itemsDev=1（見 start() 內；正式 build 由 import.meta.env.DEV 折疊掉）
@@ -224,7 +225,7 @@ export function useLocalServer() {
     const v35DevRequested = import.meta.env.DEV === true && new URLSearchParams(window.location.search).get("v35Dev") === "1";
     const v35DevPreview = v35DevRequested && !persisted?.ruleset && profileState.matchPracticeContext?.().activePractice === true;
     if (v35DevRequested && !v35DevPreview) console.info("[useLocalServer] ?v35Dev=1 ignored: the v35 preview only runs in a quick-practice match that is not being resumed");
-    const resolvedRuleset = v35DevPreview ? { ruleset: rulesetById("career.v35"), source: "dev" } : v34DevPreview ? { ruleset: rulesetById("career.v34"), source: "dev" } : resolveLiveRuleset({
+    const resolvedRuleset = v35DevPreview ? { ruleset: rulesetById("career.v35"), source: "dev" } : v34DevPreview ? { ruleset: rulesetById("career.v34"), source: "dev" } : resolveCareerRuleset({
       flags: FEATURE_FLAGS, persisted: persisted?.ruleset ?? null, dev: devSwitches, allowTool: import.meta.env.DEV === true,
     });
     const { ruleset } = resolvedRuleset;

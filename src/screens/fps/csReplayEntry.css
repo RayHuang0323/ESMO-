@@ -48,6 +48,11 @@
 .cs-file-status[role=alert] { color: var(--cs-local-accent); }
 .cs-file-controls { display: flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
 .cs-file-controls button { white-space: nowrap; }
+.cs-file-controls select {min-height:44px;max-width:76px;color:var(--cs-local-accent);background:var(--cs-local-panel);border:1px solid currentColor;border-radius:5px;font:inherit}
+@media(max-width:540px){
+  .cs-file-controls {flex:1 0 100%;justify-content:space-between;flex-wrap:wrap}
+  .cs-file-controls select {font-size:16px}
+}
 .cs-file-view > header .cs-file-controls button {
   min-width: 44px;
   padding-inline: 6px;

@@ -228,7 +228,7 @@ export function adaptObjectives(snapshot) {
         : (!!o.spawnedOnce ? (num(o.respawn, 0) > 0 ? "respawning" : "dead") : "unspawned"),
       respawnIn: num(o.respawn, 0),
       state: o.state ?? (o.alive ? "idle" : "dead"),
-      targetId: o.targetId ?? null,
+      targetId: o.targetId ?? null, travel: o.travel,
       hitAt: num(o.hitAt, -Infinity),
       attackAt: num(o.attackAt, -Infinity),
       members: Array.isArray(o.members) ? o.members.map((m) => {
@@ -245,7 +245,7 @@ export function adaptObjectives(snapshot) {
             : (!!m.spawnedOnce ? (num(m.respawn, 0) > 0 ? "respawning" : "dead") : "unspawned"),
           respawnIn: num(m.respawn, 0),
           killerTeam: m.killerTeam ?? null,
-          targetId: m.targetId ?? null,
+          targetId: m.targetId ?? null, travel: m.travel,
           hitAt: num(m.hitAt, -Infinity), attackAt: num(m.attackAt, -Infinity),
           clamped: memberClamped,
         };
@@ -580,8 +580,11 @@ export function adaptEffects(snapshot, effectTime = snapshot?.ts, opts = {}) {
     //  ⚠ 下限 ≤ 引擎為技能保留的 4.2 秒保留窗（`pushFx` 的 minRetention），資料一定還在。
     const rawLife = Math.max(0.05, num(f.life, f.type === "ult" ? 0.6 : 0.35));
     //  Combat Quality v1：下限依**真實觀看時間**換算（2×／4× 不再跟著縮短），上限 < 4.2 秒保留窗。
-    const life = f.skillId ? Math.max(rawLife, skillMinVisualLife(opts.playbackRate)) : rawLife;
-    const age = Number.isFinite(f.at) ? now - f.at : life - num(f.exp, 0);
+    // Only interpolate shots already committed by the received snapshot. A tower event
+    // records instant damage, so arrival belongs at f.at, never one flight later.
+    const buffered = f.type==='tower' && Number.isFinite(f.at) && f.at<=opts.receivedAt;
+    const life = buffered ? .5 : f.skillId ? Math.max(rawLife, skillMinVisualLife(opts.playbackRate)) : rawLife;
+    const age = buffered ? snapshot.ts-f.at+.35 : Number.isFinite(f.at) ? now - f.at : life - num(f.exp, 0);
     if (age < 0 || age >= life) continue;
     const start = simToWorld(clampSim(f.pos), 0);
     const target = f.target && Number.isFinite(f.target.x) && Number.isFinite(f.target.y)
@@ -605,7 +608,7 @@ export function adaptEffects(snapshot, effectTime = snapshot?.ts, opts = {}) {
     const progress = ratio01(age / life);
     const isTower = f.type === "tower" || f.style === "tower";
     const castEnd = isTower ? 0.18 : 0.24;
-    const travelEnd = isTower ? 0.82 : 0.72;
+    const travelEnd = buffered ? .7 : isTower ? 0.82 : 0.72;
     let targetId = f.targetId ?? null;
     if (!targetId && f.type === "tower" && f.target) {
       let nearest = null, best = 0.75;

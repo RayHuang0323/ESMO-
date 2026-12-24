@@ -1,3 +1,4 @@
+import {indexRounds,seekInRound} from './replayRounds.js';
 import {fpsSolidObstacles} from './fpsSolidObstacles.js';
 import {fpsSmokeSpace} from './fpsSmokeDomain.js';
 import {planSmokeFlight} from './fpsSmokeProjectile.js';
@@ -4405,17 +4406,11 @@ function EsportsFPS3D({
     setPlaying(true);
     replayField.current?.scrollIntoView({block:'center'});
   },[sim,replayMode,sceneVersion,seek,selectPlayer]);
-  const seekBySeconds=delta=>{
-    const desired=Math.max(0,frame.roundSec+delta);
-    // 相同距離保留第一幀，不建立全片的暫存物件陣列。
-    let closest=fIdx, distance=Infinity;
-    for(let i=0;i<sim.frames.length;i++){
-      const item=sim.frames[i];
-      if(item.rnd!==frame.rnd)continue;
-      const gap=Math.abs(item.roundSec-desired);
-      if(gap<distance){closest=i;distance=gap;}
-    }
-    seek(closest);
+  const rounds=useMemo(()=>replayMode?indexRounds(sim.frames):null,[sim,replayMode]);
+  const seekBySeconds=delta=>seek(seekInRound(sim.frames,rounds,Math.min(fIdx,total-1),delta));
+  const jumpRound=rnd=>{
+    const row=rounds?.get(rnd);
+    if(row)seek(row.first);
   };
 
   if(!frame)return null;
@@ -4432,7 +4427,7 @@ function EsportsFPS3D({
   const tType=TAC_TYPE[tacticT.type]||TAC_TYPE.default,cType=TAC_TYPE[tacticCT.type]||TAC_TYPE.default;
 
   return(<>
-    {replayMode&&renderReplayHeader?.({playing,round:frame.rnd+1,toggle:togglePlay,skip:seekBySeconds,analyze:openReplayAnalysis})}
+    {replayMode&&renderReplayHeader?.({playing,round:frame.rnd+1,rounds,jumpRound,toggle:togglePlay,skip:seekBySeconds,analyze:openReplayAnalysis})}
     <div className={sceneVersion!=="legacy"||replayMode?"fps-major-battle":undefined} style={{minHeight:"100vh",background:`radial-gradient(120% 80% at 50% 0%, #0c1018 0%, ${C.bg} 60%)`,fontFamily:"system-ui,-apple-system,sans-serif",color:"#e8ebf0",padding:"10px 10px 18px",userSelect:"none",overflowX:"hidden"}}>
       <div style={{maxWidth:mobile?430:1120,margin:"0 auto"}}>
 
@@ -4591,8 +4586,8 @@ function EsportsFPS3D({
         {/* 播放控制 */}
         <div data-testid="cs-playback-controls" style={{display:"flex",alignItems:"center",gap:5,marginTop:8,background:C.panel,borderRadius:11,border:`1px solid ${C.line}`,padding:"8px 9px",minWidth:0,flexWrap:"wrap"}}>
           {(()=>{const tb={width:28,height:30,borderRadius:7,background:"rgba(255,255,255,0.06)",border:"none",cursor:"pointer",color:"#cfd4dc",fontSize:11,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0};
-            const prevRound=()=>{const t=sim.frames.findIndex(f=>f.rnd===Math.max(0,frame.rnd-1));seek(t<0?0:t);};
-            const nextRound=()=>{const t=sim.frames.findIndex(f=>f.rnd===frame.rnd+1);seek(t<0?total-1:t);};
+            const prevRound=()=>{const t=rounds?.get(Math.max(0,frame.rnd-1))?.first??sim.frames.findIndex(f=>f.rnd===Math.max(0,frame.rnd-1));seek(t<0?0:t);};
+            const nextRound=()=>{const t=rounds?.get(frame.rnd+1)?.first??sim.frames.findIndex(f=>f.rnd===frame.rnd+1);seek(t<0?total-1:t);};
             return(<>
               <button onClick={prevRound} title="上一局" style={tb}>⏮</button>
               <button onClick={()=>sceneVersion==="legacy"?seek(fIdx-5):seekBySeconds(-10)} title="倒退10秒" style={tb}>⏪</button>

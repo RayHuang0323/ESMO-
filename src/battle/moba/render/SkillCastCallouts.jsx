@@ -119,20 +119,27 @@ export default function SkillCastCallouts({ frameRef }) {
       if (Math.abs(position.x) > 1 - LABEL_WIDTH / size.width ||
           Math.abs(position.y) > 1 - LABEL_HEIGHT / size.height || Math.abs(position.z) > 1) continue;
       const screenX = position.x * size.width * 0.5;
-      const screenY = position.y * size.height * 0.5;
-      if (next.some((item) => Math.abs(item.screenX - screenX) < LABEL_WIDTH &&
-          Math.abs(item.screenY - screenY) < LABEL_HEIGHT)) continue;
-      next.push({ ...candidate, screenX, screenY });
+      const projected = position.y * size.height * .5;
+      // Give HP and names first claim. Never cover a plate just to show an extra cast.
+      const plateRows=frameRef.current.overheads??[];
+      const shift=[0,20,40,60,80].find(delta=>{
+        const y=projected+delta;
+        return y+LABEL_HEIGHT/2<size.height/2&&
+          !plateRows.some(r=>Math.abs(r.x-screenX)<(LABEL_WIDTH+r.width)/2&&y>r.bottom-14&&y<r.top+14)&&
+          !next.some(n=>Math.abs(n.screenX-screenX)<LABEL_WIDTH&&Math.abs(n.screenY-y)<LABEL_HEIGHT);
+      });
+      if(shift==null)continue;
+      next.push({...candidate,screenX,screenY:projected+shift,shift});
       if (next.length === MAX_CALLOUTS) break;
     }
-    const key = next.map((item) => item.id + ':' + Math.round(item.x) + ':' + Math.round(item.z)).join("|");
+    const key = next.map((item) => item.id + ':' + Math.round(item.x) + ':' + Math.round(item.z)+':'+item.shift).join("|");
     if (key !== acc.current.key) { acc.current.key = key; setItems(next); }
   });
   return (
     <group name="skill-cast-callouts">
       {items.map((n) => (
         <Html key={n.id} position={[n.x, n.y + LABEL_WORLD_HEIGHT, n.z]} center zIndexRange={[5, 0]}
-          style={{ pointerEvents: "none" }}>
+          style={{ pointerEvents: "none", marginTop:-n.shift }}>
           <span data-testid="skill-cast-callout" data-skill={n.skillId} data-slot={n.slot} style={{
             display: "inline-block", whiteSpace: "nowrap",
             maxWidth: LABEL_WIDTH - 8, overflow: "hidden", textOverflow: "ellipsis",

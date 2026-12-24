@@ -23,3 +23,28 @@ export const NEUTRAL_ASSETS = Object.freeze({
   wolves: { file: 'wolf', height: 4.45273 },
   krug: { file: 'stone-beetle', height: 3.33263 },
 });
+
+// Blend only observations within one life. Keep events discrete until their tick.
+// Derive speed from the recorded segment, never from per-render pixel movement.
+export function neutralSegment(prev,next,a){
+  if(!prev?.objectives||!next?.objectives||a>=1||!(next.ts>prev.ts)||next.ts-prev.ts>3)return next?.objectives;
+  const blend=(q,p)=>{
+    if(!q||q.id!==p.id)return p;
+    if(!q.alive||!p.alive)return q;
+    const dx=p.pos.x-q.pos.x,dy=p.pos.y-q.pos.y;
+    const moved=Math.hypot(dx,dy);
+    const row={...q,pos:{x:q.pos.x+a*dx,y:q.pos.y+a*dy},
+      travel:moved>.018?Math.atan2(dx,dy):null};
+    if(p.members)row.members=p.members.map((m,i)=>blend(q.members?.[i],m));
+    return row;
+  };
+  return next.objectives.map((o,i)=>blend(prev.objectives[i],o));
+}
+
+export function turnNeutral(yaw,want,dt){
+  if(!Number.isFinite(want))return yaw;
+  if(dt<0||dt>1)return want;
+  const d=Math.atan2(Math.sin(want-yaw),Math.cos(want-yaw));
+  const cap=dt*4.2;
+  return yaw+Math.min(cap,Math.max(-cap,d*(1-Math.exp(-dt*10))));
+}

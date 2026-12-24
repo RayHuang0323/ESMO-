@@ -1,4 +1,5 @@
 import React,{useMemo,useRef,useLayoutEffect,useState} from 'react';
+import {isFixtureTerminal} from '../../platform/contracts/competition.js';
 import {GC} from '../../ui/theme.js';
 import './seasonRail.css';
 
@@ -25,7 +26,7 @@ export default function SeasonRail({view,state,day,cs=false}) {
   const [selected,pick]=useState(null);
   const shown=all?games:games.slice(start,start+5);
   const active=shown.find(f=>f.id===selected)??next;
-  const fixtureLabel=f=>f.id===view.live?.id?'進行中':view.todayPending?.some(v=>v.id===f.id)||view.today?.id===f.id?'今日':f.id===next?.id?'下一場':f.status==='scheduled'?'預定':state?.outcomes?.[f.id]?'已結束':'賽程';
+  const fixtureLabel=f=>isFixtureTerminal(f)?'已結束':f.id===view.live?.id?'進行中':view.todayPending?.some(v=>v.id===f.id)||view.today?.id===f.id?'今日':f.id===next?.id?'下一場':f.status==='scheduled'?'預定':'賽程';
   const crest=p=>{
     const label=p?.tag||p?.name?.slice(0,2)||'—';
     // 固定字徽僅作視覺識別，不表示排名或真實隊色。
