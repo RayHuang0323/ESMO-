@@ -85,7 +85,7 @@ function useCalloutStyles() {
   }, []);
 }
 
-export default function SkillCastCallouts({ frameRef }) {
+export default function SkillCastCallouts({ frameRef, reviewSource }) {
   const [items, setItems] = useState([]);
   const acc = useRef({ last: 0, key: "", position: new Vector3() });
   useCalloutStyles();
@@ -104,7 +104,7 @@ export default function SkillCastCallouts({ frameRef }) {
       const slot = slotOf(fx.skillId);
       const enhanced = talent?.heroId === heroId && talent.effects.some((effect) => effect.slot === slot);
       list.push({
-        id: fx.id, skillId: fx.skillId, label: skillLabel(fx.skillId, heroId),
+        id: fx.id, skillId: fx.skillId, label: reviewSource?.variantLabel?.(fx) ?? skillLabel(fx.skillId, heroId),
         slot, talentName: enhanced ? talent.name : null,
         ult: fx.skillId.endsWith(":R"),
         side: String(fx.sourceId ?? "")[0] === "r" ? "red" : "blue",

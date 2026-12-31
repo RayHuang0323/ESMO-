@@ -1,0 +1,76 @@
+/* 私人觀戰頁延續練習場深藍底與兩側隊色，不影響正式 BP。 */
+.ep {height:100dvh;overflow:auto;max-width:1440px;margin:auto;color:#edf6fa;background:#08111b}
+.ep .ep-intro {padding:clamp(16px,4vw,54px);margin:24px 0;border-left:4px solid #99edd9;background:linear-gradient(115deg,#103444,#111c2d)}
+.ep h1 {font-size:clamp(24px,4vw,52px);line-height:1.15;margin:16px 0}
+.ep .ep-teams {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:24px 0}
+.ep .ep-teams>section {border-top:2px solid #72bafa;padding:14px;background:#101f31}
+.ep .ep-teams>section+section {border-color:#fc998f}
+.ep .ep-teams button,.ep-report header {display:flex;align-items:center;gap:10px;text-align:left}
+.ep .ep-report .ep-teams button {width:100%;margin:5px 0}
+.ep .ep-report small {display:block}
+.ep button,.ep a {min-height:42px}
+.ep button:focus-visible,.ep a:focus-visible {outline:3px solid #99edd9}
+.ep input[type=file] {display:block;max-width:100%;margin-top:4px}
+.ep label {min-width:0}
+.ep .ep-report header {justify-content:flex-start}
+@media(max-width:760px){.ep .ep-teams{grid-template-columns:1fr}.ep .ep-teams>section{padding:8px}.ep .ep-teams nav{gap:6px}}
+
+.ep .ep-intro {position:relative;isolation:isolate;overflow:hidden}
+.ep .ep-hero {position:absolute;z-index:-1;right:0;top:0;width:44%;height:100%;object-fit:cover;opacity:.85;mask-image:linear-gradient(90deg,transparent,#000 76%)}
+.ep .ep-intro nav {display:flex;max-width:620px;gap:10px}
+.ep .ep-import {white-space:nowrap}
+.ep .ep-report nav,.ep .ep-teams nav:not(.ep-pool){display:flex;flex-wrap:wrap}
+.ep .ep-report nav button{flex:1 1 135px;min-height:48px}
+.ep .effects small{padding:5px;border-left:2px solid currentColor;margin:4px 0}
+.ep .ep-intro button:first-child {background:#9befdb;color:#08111b;border-color:#9befdb}
+.ep .ep-import {position:relative;cursor:pointer;display:grid;place-items:center;min-height:44px;padding:0 14px;background:#0b2133;border:1px solid #648299}
+.ep .ep-import input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ep .ep-import:focus-within {outline:3px solid #99edd9}
+.ep nav.ep-pool {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}
+.ep nav.ep-pool button {white-space:nowrap;min-width:0}
+.ep .ep-teams summary {cursor:pointer;padding:12px 0}
+.ep .ep-teams a {display:inline-block;padding:10px 14px;margin-top:18px;background:#143748}
+@media(max-width:920px){.ep .ep-hero{opacity:.33}.ep .ep-intro nav{max-width:100%}}
+@media(max-width:480px){.ep nav.ep-pool{grid-template-columns:1fr 1fr}.ep nav.ep-pool button{font-size:12px;padding:4px;gap:4px}}
+
+.ep .ep-routes {margin:18px 0;padding:16px;background:#101f31;border-top:2px solid #99edd9}
+.ep .ep-routes h2 {margin:0}
+.ep .ep-route-line {display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:14px;margin:18px 0}
+.ep .ep-route-line span {font-size:13px}
+.ep .ep-route-key {display:flex;flex-wrap:wrap;gap:4px 14px}
+.ep .ep-route-band {display:flex;margin:6px 0;height:6px;overflow:hidden}
+.ep .ep-route-band i,.ep .ep-route-key span::before {background:currentColor}
+.ep .ep-route-key span::before {content:"";display:inline-block;width:7px;height:7px;margin-right:5px}
+.ep .ep-route-line :is(i,span):nth-child(1){color:#99edd9}
+.ep .ep-route-line :is(i,span):nth-child(2){color:#9ab5c7}
+.ep .ep-route-line :is(i,span):nth-child(3){color:#fc998f}
+.ep .ep-report nav {gap:6px}
+.ep .ep-report nav.ep-clips {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(172px,100%),1fr));align-items:stretch}
+.ep .ep-report nav.ep-clips button {min-height:64px;text-wrap:balance}
+.ep .ep-report header>div {margin:0}
+.ep .ep-report header p {margin:4px 0}
+.ep .ep-report button:hover {border-color:#99edd9}
+@media(max-width:480px){.ep .ep-routes{padding:10px}.ep .ep-route-line{gap:8px}.ep .ep-route-line b{display:block}}
+
+.ep .ep-desk {margin:20px 0;padding:clamp(10px,2vw,24px);border-left:3px solid #99edd9;background:#101f31}
+.ep .ep-desk h2 {margin:0 0 14px}
+.ep .ep-desk small,.ep .ep-desk p {color:#bbcee1;font-size:14px}
+.ep .ep-desk button {min-height:44px}
+.ep .ep-desk button:disabled {opacity:.48;cursor:default}
+.ep .ep-desk .ep-play {background:#99edd9;color:#08111b;font-weight:bold}
+.ep .ep-focus,.ep .ep-desk nav,.ep .ep-desk ol {display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:0}
+.ep .ep-focus {margin-top:18px;padding:12px 0;border-block:1px solid #31455c}
+.ep .ep-focus .ep-summary {flex:1 1 150px}
+.ep .ep-turn {display:flex;gap:8px}
+@media(max-width:500px){.ep .ep-turn{flex-basis:100%}.ep .ep-turn button{flex:1}}
+.ep .ep-focus p {margin:4px 0}
+.ep .ep-desk ol {list-style:none}
+.ep .ep-desk li:not(:last-child)::after {content:'›';color:#99edd9;padding-left:6px}
+.ep .ep-desk li button {text-align:left;border:0;background:#192d42}
+.ep .ep-desk li small {color:#99edd9;font-variant-numeric:tabular-nums}
+.ep .ep-lanes,.ep .ep-weight {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,98px),1fr));gap:8px;margin-block:14px}
+.ep .ep-lanes span {padding:8px;background:#192d42;color:#bbcee1}
+.ep .ep-lanes b {display:block;color:#edf6fa;font-size:18px;margin-top:4px}
+.ep .ep-weight {grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.ep .ep-weight label {display:flex;align-items:center;gap:10px}
+.ep .ep-weight meter {flex:1;min-width:50px}

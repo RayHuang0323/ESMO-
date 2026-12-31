@@ -344,7 +344,7 @@ export default function MobaReplayScreen({ replay, onClose }) {
             <div style={{ position: "absolute", inset: 0 }} data-replay-presentation={runtimeMap ? "runtime-v2" : "legacy"}>
               {runtimeMap
                 ? (mapReady
-                  ? <MobaRuntimeView3D quality={qualityId} source={source} roster={replayRoster} compactLabels={isMobile} fogSide="blue" />
+                  ? <MobaRuntimeView3D quality={qualityId} source={source} roster={replayRoster} compactLabels={isMobile} fogSide="blue" effectRate={speed * SIM_PER_REAL} />
                   : <RiftEntryLoading rift={riftGate.rift} />)
                 : <MobaView3D battleFollow autoRotate={false} quality={quality} source={source} roster={replayRoster} />}
             </div>

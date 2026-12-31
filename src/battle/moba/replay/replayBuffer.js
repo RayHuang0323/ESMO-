@@ -22,6 +22,7 @@ import {
 } from "../../../platform/contracts/mobaReplay.js";
 import { WORLD_BOUNDS, LANES, RIVER } from "../../../gameData.js";
 import { encodeItemsReplay, itemsBaselineFromSnapshot } from "../items/itemReplay.js";
+import { encodeMechanics } from "../presentation/mechanics/mechanicReplay.js";
 import { createCombatStateCapture, ingestCombatStates, encodeCombatStatesReplay, ingestObjectiveEvents, encodeObjectiveEvents } from "./combatStateReplay.js";
 
 let cap = null;        // 進行中的擷取 { seed, config, startedAt, frames, playersMeta, towersMeta, lastT, truncated }
@@ -33,6 +34,7 @@ export function beginReplayCapture({ seed = null, config = {}, roster = null, ob
     seed, config, roster, objectiveLayout, startedAt: Date.now(), frames: [], playersMeta: [], towersMeta: {}, objectivesMeta: [],
     pendingFx: new Map(), seenFx: new Set(),
     items: null,
+    mechanics: null,   // TD-128：英雄機制的呈現紀錄（只有帶機制層的規則集才有；引擎外的唯讀紀錄，這裡只留參考）
     combatStates: createCombatStateCapture(),   // CombatState.v1：持續狀態區間（每個 snapshot 都收）
     lastT: -Infinity, truncated: false,
     mapMeta: {
@@ -68,6 +70,7 @@ export function captureReplayFrame(snap) {
       }
     }
   }
+  if (snap.mechanics) cap.mechanics = snap.mechanics;
   //  CombatState.v1：持續狀態不靠 frame 取樣——每個 snapshot 收進行中＋依 seq 收結束紀錄。
   if (snap.combatStates) ingestCombatStates(cap.combatStates, snap.combatStates);
   if (snap.objectiveLog) ingestObjectiveEvents(cap.combatStates, snap.objectiveLog);   // v16：大型物件事件（依 seq）
@@ -81,6 +84,8 @@ export function captureReplayFrame(snap) {
         .map((p) => [p.id, Object.fromEntries(Object.entries(p.heroSkills)
           .map(([slot, live]) => [slot, live.rule]))])) };
     }
+    //  moba-sim.v38：技能銜接延遲每席固定 ⇒ 存一次，重播的技能卡和當場一致（舊規則集沒有這一層 ⇒ 不加欄位）。
+    if (snap.players.some((p) => p.skillLag !== undefined)) cap.config = { ...cap.config, skillLag: Object.fromEntries(snap.players.map((p) => [p.id, p.skillLag])) };
     //  Hero Power Curve v1：曲線是英雄的靜態資料 ⇒ 只記「本場有開」，重播由 heroId＋frame 等級還原同一個倍率。
     if (snap.players.some((p) => p.powerCurve)) cap.config = { ...cap.config, heroPowerCurveOn: true };
     //  Hero Passive Runtime v2：規則 meta 存一次（frame.pp 只存即時數值）。
@@ -171,6 +176,9 @@ export function finalizeReplay({ matchId, events = [], comms = [], resultSummary
   if (combatStates) replay.combatStates = combatStates;
   const objectiveEvents = encodeObjectiveEvents(cap.combatStates);
   if (objectiveEvents) replay.objectiveEvents = objectiveEvents;
+  //  TD-128（optional additive）：英雄機制的專屬特效。沒有機制層的對局（career.v32p 以前）不加欄位。
+  const mechanics = encodeMechanics(cap.mechanics, cap.playersMeta.map((p) => p.id), cap.frames[0].t, cap.frames.at(-1).t);
+  if (mechanics) replay.mechanics = mechanics;
   current = replay;   // 只留最近一場（session 記憶體上限）
   cap = null;
   return replay;

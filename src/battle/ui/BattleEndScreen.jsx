@@ -244,6 +244,7 @@ export default function BattleEndScreen({ roster = null, homeSide = "blue", onCo
                   const up = d.levelsGained > 0;
                   const dTough = (d.attrsAfter.toughMult / d.attrsBefore.toughMult - 1) * 100;
                   const dPower = (d.attrsAfter.powerMult / d.attrsBefore.powerMult - 1) * 100;
+                  const dLag = d.attrsAfter.skillLag === undefined ? 0 : d.attrsBefore.skillLag - d.attrsAfter.skillLag;   // moba-sim.v38：技能銜接變快多少秒
                   return (
                     <div key={`${d.playerId}-${d.heroId}-${d.levelBefore}-${i}`} onClick={() => setHeroPage({ heroId: d.heroId, heroName: heroById(d.heroId)?.zh ?? r?.hero ?? d.heroId, playerName: r?.player ?? d.playerId.toUpperCase(), side: homeSide, playerId: d.playerId })}
                       style={{ cursor: "pointer", pointerEvents: "auto", padding: "4px 6px", borderRadius: 7, marginBottom: 2, background: up ? "rgba(250,204,21,0.1)" : "rgba(255,255,255,0.03)", border: up ? "1px solid rgba(250,204,21,0.35)" : "1px solid transparent" }}>
@@ -258,7 +259,7 @@ export default function BattleEndScreen({ roster = null, homeSide = "blue", onCo
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, marginTop: 1 }}>
                         <span style={{ color: up ? "#fde047" : "rgba(255,255,255,0.4)", fontWeight: 800 }}>
                           {up ? `⬆ Lv${d.levelBefore}→${d.levelAfter}` : `Lv${d.levelAfter}`}
-                          {up && <span style={{ color: "#86efac" }}> 生存+{dTough.toFixed(1)}% 輸出+{dPower.toFixed(1)}%</span>}
+                          {up && <span style={{ color: "#86efac" }}> 生存+{dTough.toFixed(1)}% 輸出+{dPower.toFixed(1)}%{dLag > 0 ? ` 技能銜接快 ${dLag.toFixed(2)} 秒` : ""}</span>}
                         </span>
                         <span style={{ color: "rgba(255,255,255,0.45)", fontFamily: "ui-monospace,monospace" }}>{h ? `${h.mastery.wins}勝/${h.mastery.games}場` : ""}</span>
                       </div>

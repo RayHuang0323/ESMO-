@@ -31,9 +31,13 @@ import TacticScreen from "./screens/moba/TacticScreen.jsx";
 //  （逐字副本，不產生戰術書 binding）；Director core.v1（career.v21）⇒ 戰術書。判斷用開局時同一個解析函式（tools/check_stage1_split_3aB S9）。
 import TacticScreenV20 from "./screens/moba/TacticScreenV20.jsx";
 import { FEATURE_FLAGS } from "./featureFlags.js";
-import { resolveRulesetForMode, tacticalDirectorModeOf } from "./platform/contracts/matchRuleset.js";
+import { resolveRulesetForMode, tacticalDirectorModeOf, v36LayerOf } from "./platform/contracts/matchRuleset.js";
 import { LIVE_RULESET_MODE, liveTacticDisplayOf } from "./battle/moba/liveMatchSetup.js";
 import { resolveCareerRuleset } from "./battle/moba/careerRuleset.js";
+import { liveOpponentDossier } from "./battle/moba/liveOpponentDossier.js";
+import { matchPeople } from "./battle/moba/matchStartRecord.js";
+import { mobaTacticForTeamStyle } from "./platform/contracts/MobaTacticConfig.js";
+import { aiTeamById } from "./platform/competition/aiTeams.js";
 //  Sprint 2A Recovery §2.6：恢復前先確認落盤規則集還能沿用；不能 ⇒ 作廢本場並提示（不靜默換規則、不自動棄權）。
 import { resumeRulesetVerdict, voidUnresumableMatch } from "./battle/moba/resumeRulesetGuard.js";
 const LIVE_TACTIC_BOOK_ON = tacticalDirectorModeOf(resolveRulesetForMode({ mode: LIVE_RULESET_MODE, flags: FEATURE_FLAGS })) === "core.v1";
@@ -184,6 +188,16 @@ export default function AppShell() {
     const persisted = useProfileStore.getState().matchmaking?.session?.activeMatch?.config?.ruleset ?? null;
     return liveTacticDisplayOf({ tactic, tacticPlanBinding, ruleset: resolveCareerRuleset({ flags: FEATURE_FLAGS, persisted }).ruleset });
   }, [tactic, tacticPlanBinding]);
+  //  moba-sim.v36（aiMastery 層 ai.pool.*）：對手依自己的名冊選角——名冊、戰術、種子都與正式開局相同。其他規則集 ⇒ null ⇒ 舊選角。
+  const aiDraft = useMemo(() => {
+    const st = useProfileStore.getState(), launch = st.matchmaking?.launch;
+    if (screen !== "banpick" || !launch) return null;
+    const { ruleset } = resolveCareerRuleset({ flags: FEATURE_FLAGS, persisted: st.matchmaking.session?.activeMatch?.config?.ruleset ?? null });
+    const rule = v36LayerOf(ruleset, "aiMastery");
+    if (rule === "ai.neutral.v1") return null;
+    return { seed: launch.seed, tactic: mobaTacticForTeamStyle(aiTeamById(launch.opponentId)?.style),
+      dossier: liveOpponentDossier({ opponentId: launch.opponentId, days: st.meta?.days, seasonState: st.competitionByMode?.moba ?? null, rule }) };
+  }, [screen]);
   const [buildStrategy, setBuildStrategy] = useState(null); // Item System M3d：本場出裝策略（itemsV1 開啟時才非 null；存檔在 activeMatch.config）
   const [talentSelections, setTalentSelections] = useState(null); // 本場英雄戰鬥天賦；與選手成長天賦分開。
   const [playerId, setPlayerId] = useState(null); // S21：PlayerDetail 目標選手
@@ -310,11 +324,14 @@ export default function AppShell() {
   //   紅方無 profileStore 選手 ⇒ 仍走 ROSTER（AI 對手，不虛構名單）。
   const profilePlayers = useProfileStore((s) => s.players);
   const lineup = useProfileStore((s) => s.lineup);
+  //  TD-124：這一場已經開打 ⇒ 名單以開局時坐在席位上的人為準（中途離開、換過先發或有人離隊都不改變這一場）。
+  const matchStart = useProfileStore((s) => s.matchmaking?.session?.activeMatch?.config?.matchStart ?? null);
   const battleRoster = useMemo(
     () => buildBattleRoster({
-      players: profilePlayers, lineup, baseRoster: ROSTER, draft, heroLookup: heroById,
+      ...matchPeople({ session: matchStart && (useProfileStore.getState().matchmaking?.session ?? null), players: profilePlayers, lineup }),
+      baseRoster: ROSTER, draft, heroLookup: heroById,
     }),
-    [profilePlayers, lineup, draft],
+    [profilePlayers, lineup, draft, matchStart],
   );
 
   //  ── Scroll Contract（全域，唯一一處）────────────────────────────────────
@@ -402,7 +419,7 @@ export default function AppShell() {
       {/* ── MOBA 賽前流程 ── */}
       {screen === "lineup" && <LineupScreen onCodex={openCodex} onNext={enterMobaAfterPrep} onBack={home} />}
       {screen === "matchmaking" && <MatchmakingScreen onDone={() => { useProfileStore.getState().setActiveMatchContext({ phase: "banpick" }); setScreen("banpick"); }} onBack={go("lineup")} />}
-      {screen === "banpick" && <BanPickScreen onNext={(d) => { setDraft(d); useProfileStore.getState().setActiveMatchContext({ phase: "tactic", config: { draft: d } }); setScreen("tactic"); }} onBack={go("matchmaking")} onCodex={openCodex} codexOpen={codexOpen} />}
+      {screen === "banpick" && <BanPickScreen aiDraft={aiDraft} onNext={(d) => { setDraft(d); useProfileStore.getState().setActiveMatchContext({ phase: "tactic", config: { draft: d } }); setScreen("tactic"); }} onBack={go("matchmaking")} onCodex={openCodex} codexOpen={codexOpen} />}
       {codexOpen && <CodexScreen onBack={() => setCodexOpen(false)} />}
       {screen === "tactic" && <LiveTacticScreen roster={battleRoster} draft={draft} onBuildStrategyChange={(s) => useProfileStore.getState().setActiveMatchContext({ config: { buildStrategy: s } })} onNext={(t, s, talents, binding) => { const hadBinding = useProfileStore.getState().matchmaking?.session?.activeMatch?.config?.tacticPlanBinding != null; setTactic(t); setTacticPlanBinding(binding ?? null); setBuildStrategy(s ?? null); setTalentSelections(talents ?? null); useProfileStore.getState().setActiveMatchContext({ phase: "loading", config: { tactic: t, ...(binding || hadBinding ? { tacticPlanBinding: binding ?? null } : {}), ...(s ? { buildStrategy: s } : {}), ...(talents ? { talentSelections: talents } : {}) } }); setScreen("loading"); }} onBack={go("banpick")} />}
       {screen === "loading" && <LoadingScreen draft={draft} tactic={liveDisplayTactic} buildStrategy={buildStrategy} roster={battleRoster} onDone={() => { useProfileStore.getState().setActiveMatchContext({ phase: "battle" }); setScreen("battle"); }} />}

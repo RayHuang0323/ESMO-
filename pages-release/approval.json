@@ -1,280 +1,298 @@
 {
-  "assertLogSha256": "c25eff1a4ec25d84d581c0425216cec7f43b4326f4b76aa03358999e12a891ec",
-  "assertedAt": "2026-12-24T05:34:17.859364+00:00",
+  "assertLogSha256": "09acbad6d1a45abe8c8a76609a64e7af12ed4fd1de3a37e012695739304131e1",
+  "assertedAt": "2026-12-31T13:25:14.180415+00:00",
   "asset": "ESMO-public-dist.zip",
-  "baseMain": "0bb800cb40501077d9eb9763fb1c954377f44b5e",
+  "baseMain": "d159fcdf0775481bb34cfa4437986329ef6d3799",
   "files": 563,
-  "integrationSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a",
-  "manifestSha256": "aa9dbcff5cf51318a519f1e50a0ea624fcd56c3f70a9416a44e0a77db828b504",
-  "publicSourceCommit": "dHJlZSA2ZWE3ZWRkODI5NmEzN2QwZWNhOGIzYzc0YTczN2NmZGE3MTY1NDE1CmF1dGhvciBFU01PIExvY2FsIFJldmlldyA8bG9jYWwtcmV2aWV3QGludmFsaWQ+IDE3OTgwODEwOTUgKzA4MDAKY29tbWl0dGVyIEVTTU8gTG9jYWwgUmV2aWV3IDxsb2NhbC1yZXZpZXdAaW52YWxpZD4gMTc5ODA4MTA5NSArMDgwMAoKRkkgdjIuMSBwcm9kdWN0IHJldmlld2VkIHB1YmxpYyBzb3VyY2Ugc25hcHNob3QK",
-  "publicSourceSha": "da05bda36d41789867e72436b5a6d8c8ebb79af6",
+  "integrationSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad",
+  "manifestSha256": "76fa3699db4c81f7c81c2b0fbe10206a20bf4736eef12ba1ddd97083acfed2aa",
+  "publicSourceCommit": "dHJlZSAxZGUyZjJiNjU2Y2M4MzFmN2Q5YTZhMzkyOTZkNWI0NzA2NTMyZDRhCmF1dGhvciBFU01PIExvY2FsIFJldmlldyA8bG9jYWwtcmV2aWV3QGludmFsaWQ+IDE3OTg2ODYzMDkgKzA4MDAKY29tbWl0dGVyIEVTTU8gTG9jYWwgUmV2aWV3IDxsb2NhbC1yZXZpZXdAaW52YWxpZD4gMTc5ODY4NjMwOSArMDgwMAoKY2FyZWVyLnYzOCBjYW5kaWRhdGUgcmV2aWV3ZWQgcHVibGljIHNvdXJjZSBzbmFwc2hvdAo=",
+  "publicSourceSha": "209fc1fc3cf383fe5fa48aac3958dc5b0deba0cd",
   "receipts": [
     {
-      "digest": "e5520489ffaf408462e8fa1fcfb9d2592799bd713b34ecb2a14ea4ea73b98184",
-      "expiresAt": "2026-12-27T01:14:50.335000+00:00",
-      "finishedAt": "2026-12-24T01:14:50.335Z",
+      "digest": "1656aae039dc594f0d7c005ed2b1d2e9e64f3a07ba5d21947b177735f87a86ad",
+      "expiresAt": "2027-01-03T02:02:55.647000+00:00",
+      "finishedAt": "2026-12-31T02:02:55.647Z",
       "gate": "build",
-      "rawSha256": "8f9212654f2124cc87b30a83c922fa368d36721322f97c9501b45bbe19efd04c",
+      "rawSha256": "97fb3d515dd24da03bcd6d13d6ea706ef094674fcb438b5b5fccf849ade0c37d",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "ca180dff85ebcd59e15b508fec827d401c83631680d32660aaf9466b584b50fa",
-      "expiresAt": "2026-12-25T01:19:31.139000+00:00",
-      "finishedAt": "2026-12-24T01:19:31.139Z",
-      "gate": "fiv21-battle-view",
-      "rawSha256": "2db5b0a12756708662abb64f488015b4379b1179312d2c006709d7ac3a59b656",
+      "digest": "b793d4e3d05090cbe1717dbf2db25e6e33cab58d40d3808a809d8ed81ffed1ee",
+      "expiresAt": "2027-01-01T04:12:20.947000+00:00",
+      "finishedAt": "2026-12-31T04:12:20.947Z",
+      "gate": "v38-activation",
+      "rawSha256": "a17c74659477214c94e8a4086c87454477ebd43aa3169d984dfecb5d2698b2cc",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "042f109c99bb547ecca859f46d38f3e5a8d93c1d972c0876d845990524860983",
-      "expiresAt": "2026-12-25T03:23:15.295000+00:00",
-      "finishedAt": "2026-12-24T03:23:15.295Z",
-      "gate": "fiv21-browser",
-      "rawSha256": "ec8409b35c2a0762a0937aa0e1b6432ac67eb681794bc4995997663df253f910",
+      "digest": "e3ba66e9c72ff86d2187e9adf4cec24ecfca83c26f62dd3992bba1e240875ddd",
+      "expiresAt": "2027-01-01T05:11:31.090000+00:00",
+      "finishedAt": "2026-12-31T05:11:31.090Z",
+      "gate": "v38-battle-view",
+      "rawSha256": "09646e9caeabe4a2eee88fc80db47121c4fbc633edd6d261e36de3118cb7a1ed",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "dca55e90e509ad39503c37452c3856b26783a319417010e67c1c15b454b75d82",
-      "expiresAt": "2026-12-25T01:56:06.629000+00:00",
-      "finishedAt": "2026-12-24T01:56:06.629Z",
-      "gate": "fiv21-cs-flow",
-      "rawSha256": "ad45ab9d057c0df1587742486d04c756a51c5a985ddcd77d52b15c190a4c8b1d",
+      "digest": "47f4dc2cdb3ab360058116c1dfccd666163446668f65f72f3a718279e82c4ead",
+      "expiresAt": "2027-01-01T13:19:28.023000+00:00",
+      "finishedAt": "2026-12-31T13:19:28.023Z",
+      "gate": "v38-browser",
+      "rawSha256": "1bb76c07f23922677cb57d407cac80c8462d5ae4615e08ba72e69e6b32f49ccc",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "ba93e6c0eb7b72d5105678d604b034067178a846cfcd63cb6795073f31392679",
-      "expiresAt": "2026-12-25T01:58:49.356000+00:00",
-      "finishedAt": "2026-12-24T01:58:49.356Z",
-      "gate": "fiv21-cs-replay-cancel",
-      "rawSha256": "14f4c3ec38181a810e63609d086c6cbfabf534d4d3409d671ba6100633286524",
+      "digest": "4ceb4f10825d4882910630d4c4f482271896ff16856484cd15c877d80b1aa4c3",
+      "expiresAt": "2027-01-01T04:14:12.536000+00:00",
+      "finishedAt": "2026-12-31T04:14:12.536Z",
+      "gate": "v38-core",
+      "rawSha256": "c91327a224be1d498cd24505d30fe977381b5c969e5163d79d17d5dbc849e825",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "d8dcd940ddafeaca8371091987475bfc1cbabacf5f8088c0903e27472fca32fb",
-      "expiresAt": "2026-12-25T01:16:29.653000+00:00",
-      "finishedAt": "2026-12-24T01:16:29.653Z",
-      "gate": "fiv21-cs-unit",
-      "rawSha256": "f75eb07a55a7d1052055950efcaf3b885991ec98d4ab77046f8e42d1c1b1cf90",
+      "digest": "cbe8cd42167dda494abb72c5c75420ff6dcae5707d8f67e5ad0cdde09e6e88a1",
+      "expiresAt": "2027-01-01T03:57:11.561000+00:00",
+      "finishedAt": "2026-12-31T03:57:11.561Z",
+      "gate": "v38-cs-flow",
+      "rawSha256": "16cf7aa3718e5481a4514c8fba6024c061178eda1f7fc64e68d44a6466ef850f",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "ebbdb9d9433954af8b181027324cdd83c82d772d10cc96038af437c57375fb5b",
-      "expiresAt": "2026-12-25T01:40:37.114000+00:00",
-      "finishedAt": "2026-12-24T01:40:37.114Z",
-      "gate": "fiv21-extra",
-      "rawSha256": "ce1d05cd8a977a57cb92999ead67d937685da8a3947dbe977c6a152cae1142d4",
+      "digest": "8403320c7f4571b5ac6972ff41f23313afc8730895e48fd651d43de6812bf3ff",
+      "expiresAt": "2027-01-01T04:01:58.373000+00:00",
+      "finishedAt": "2026-12-31T04:01:58.373Z",
+      "gate": "v38-cs-replay-cancel",
+      "rawSha256": "8426753d43a04f14f2c1b86c9741a4eee77330acfbb20cda6d7d9c56fb0cc8ea",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "7e4c370d0a24e4f4b64d7a6c3a4d8d5a7973fb4a3ac9395b660af8e32f05eac2",
-      "expiresAt": "2026-12-25T02:57:23.822000+00:00",
-      "finishedAt": "2026-12-24T02:57:23.822Z",
-      "gate": "fiv21-fairness-carryover",
-      "rawSha256": "f71af864db1be1713d3693e27613f683e9856c63202be79a83ee49a3ea8dd7ac",
+      "digest": "fbd2241b7f8b5c6d46eb6fb3cf038525d51a1757944cff9f8a92d6386ee64141",
+      "expiresAt": "2027-01-01T04:14:40.187000+00:00",
+      "finishedAt": "2026-12-31T04:14:40.187Z",
+      "gate": "v38-cs-unit",
+      "rawSha256": "9f723f0bded41a4c6912b98251d1cdc788182f6d2bfe4193a1bcda81830827be",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "952e300dd0ade1982356dc0e8183bd11847fe69cbddab6db10befb464a9e14c9",
-      "expiresAt": "2026-12-25T02:15:09.649000+00:00",
-      "finishedAt": "2026-12-24T02:15:09.649Z",
-      "gate": "fiv21-golden-v21a",
-      "rawSha256": "b747d072c9d9b442e82fbac6c4b8ff926852face7552c174964a21fa123eec17",
+      "digest": "b50bf2c17dfccf52b3979e2c4c39dda3bc2b9a56a3c4a7a0753cf177700aeb73",
+      "expiresAt": "2027-01-01T03:40:59.278000+00:00",
+      "finishedAt": "2026-12-31T03:40:59.278Z",
+      "gate": "v38-extra",
+      "rawSha256": "bd5d46c5f6e1b164cbb253dd8d4d4b8a00f2934602b0f4ee63f83747b727935c",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "602a2b667398e3fa43cc1f3e80a213cc54207eccc1e63f3b20bba54992089142",
-      "expiresAt": "2026-12-25T01:22:02.639000+00:00",
-      "finishedAt": "2026-12-24T01:22:02.639Z",
-      "gate": "fiv21-increments",
-      "rawSha256": "29b8a491546c641599690a26e447300995b792a2c4a89f1d93111bac17432e08",
+      "digest": "7613ac8557dca1dba0c0d1c1b737bc2be60d1c199319aead8904f2dcbabc173f",
+      "expiresAt": "2027-01-01T04:12:52.678000+00:00",
+      "finishedAt": "2026-12-31T04:12:52.678Z",
+      "gate": "v38-fixes",
+      "rawSha256": "de8f51f44d2336e723ddc9e9a44c6f1179356a44fd83c79b66596b39a69faa9a",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "d0b24c02f2808eb1b7f60facda71a32919ed04928d58dbd2e776301d90036837",
-      "expiresAt": "2026-12-25T02:28:19.722000+00:00",
-      "finishedAt": "2026-12-24T02:28:19.722Z",
-      "gate": "fiv21-live-setup",
-      "rawSha256": "122a2bf43f8f0f76f91c77505ad340aaf62f9f020ef4ba8d16d32f1130a83e25",
+      "digest": "2a7b3c0ca1fc0d1d98357e19813dc80abdb7a708530de58fef1ffbc1ca5539ba",
+      "expiresAt": "2027-01-01T03:18:00.403000+00:00",
+      "finishedAt": "2026-12-31T03:18:00.403Z",
+      "gate": "v38-fixes-browser",
+      "rawSha256": "3b73c8440c5aa922318ff1e6f1b9ad1b306aa4c7be3567231ca481fdf24ec204",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "ed04bca4e970968d2a2ab98750a1d0b28dc2e09025f114bf23edd903aa820ee4",
-      "expiresAt": "2026-12-25T01:44:20.998000+00:00",
-      "finishedAt": "2026-12-24T01:44:20.998Z",
-      "gate": "fiv21-local",
-      "rawSha256": "efa678d0d613525485a703dc9582a90c8ae0d92a498669b1b679da1b2e8c62bc",
+      "digest": "59b2979240c536fe8d3afadae5187a085d1386fc4dc2689c222e6bf15d483b4b",
+      "expiresAt": "2027-01-01T04:14:02.075000+00:00",
+      "finishedAt": "2026-12-31T04:14:02.075Z",
+      "gate": "v38-formal-carryover",
+      "rawSha256": "60b0891c02567047990e199abf05801374374f64187749beac1778cd2530e543",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "1858d07efff0669084e365ad5a8cff0cc79b877ba15295031f3be91e9df161cc",
-      "expiresAt": "2026-12-25T01:17:57.309000+00:00",
-      "finishedAt": "2026-12-24T01:17:57.309Z",
-      "gate": "fiv21-management",
-      "rawSha256": "cfdf0fd3a1cb132c4fcf3506142f51b3fd16b359f7c576f7010c1a1a8ab90704",
+      "digest": "490088c52f7926ef3eb639cf4ecf81fff11718783bf3b43dadd74b73fb29642f",
+      "expiresAt": "2027-01-01T05:10:38.756000+00:00",
+      "finishedAt": "2026-12-31T05:10:38.756Z",
+      "gate": "v38-golden-v21a",
+      "rawSha256": "78c18fe1f4cb7d6781729697b2297524f5c3bfbefc766c4ebd2adcc90bf7dd2e",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "5598c0b149ee9585d645770c87feb148b34f355288c5ddeff034484df3d723dc",
-      "expiresAt": "2026-12-25T02:58:33.404000+00:00",
-      "finishedAt": "2026-12-24T02:58:33.404Z",
-      "gate": "fiv21-package",
-      "rawSha256": "e79e1458b913bd73376b4631ccebff89ecf78d09b6d074c3a39992adf3b2c44f",
+      "digest": "d17a0ba66e26ecc237cfa75ac98395330758d06c7abe21fa6c8264bdbf9b8a71",
+      "expiresAt": "2027-01-01T05:32:05.174000+00:00",
+      "finishedAt": "2026-12-31T05:32:05.174Z",
+      "gate": "v38-goldens",
+      "rawSha256": "a868b9cdb770d4735d0dd19254875f1894b310bbf73a1f09aa370a56ba6ff079",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "fea797f6fc0f4d88574c5e9881f61a80dc8130d29c23bc3be9fa1bdd4b135c6f",
-      "expiresAt": "2026-12-25T01:16:12.919000+00:00",
-      "finishedAt": "2026-12-24T01:16:12.919Z",
-      "gate": "fiv21-pe01-v23",
-      "rawSha256": "121969cde48df6b36301f02b5e5a0962360ad8275801a71531af3304f57d70ac",
+      "digest": "14b2e943c34167921fd6a535ecb70d59daddd53d982363c5fa04c3bc6225b445",
+      "expiresAt": "2027-01-01T03:07:15.637000+00:00",
+      "finishedAt": "2026-12-31T03:07:15.637Z",
+      "gate": "v38-increments",
+      "rawSha256": "94401620fe7e8bcf01af03fe17525f82d47af0170d64d09ffb51c79e70892295",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "9485fb8ad7ea0aca09f6492be839f638c2debe3fc5ac7421dcf550c930b316df",
-      "expiresAt": "2026-12-25T01:58:06.519000+00:00",
-      "finishedAt": "2026-12-24T01:58:06.519Z",
-      "gate": "fiv21-portraits-private",
-      "rawSha256": "d7deb536e128b9e6fedb9409bb64f71215b1d694059c33ee2e8c6e8c7b890a25",
+      "digest": "1efc704c57aceb14330c41e472b8c9883a4259a6da9f607c690121ccd0c974b9",
+      "expiresAt": "2027-01-01T04:13:57.408000+00:00",
+      "finishedAt": "2026-12-31T04:13:57.408Z",
+      "gate": "v38-integration-contract",
+      "rawSha256": "903992ce456cdbe51c7dca67d7ce2bd803d65e4581154bd6803739235cdc0acd",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "572ba10f01e2d1d74dca613b15b6d8fe5f8d56f3fe22bf73bef91268c447fd2f",
-      "expiresAt": "2026-12-25T01:16:36.918000+00:00",
-      "finishedAt": "2026-12-24T01:16:36.918Z",
-      "gate": "fiv21-premium-cues",
-      "rawSha256": "696ef28232f2479c661dcb3373387899e12cf81d8e8c176cba64588005081152",
+      "digest": "231bfb984c516b275ee750f0bbedc4b360abefa4a828572d523f4093f60bc374",
+      "expiresAt": "2027-01-01T04:26:31.136000+00:00",
+      "finishedAt": "2026-12-31T04:26:31.136Z",
+      "gate": "v38-live-setup",
+      "rawSha256": "46f0b911dc84e1c071518b93dd0d4e7b50f9c85a0a5963d43c9aaa79b53e8b7c",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "f61f7d3e6bc8fcaef3e212962c425fe1ced227f1aec7d2b48886538ebd956674",
-      "expiresAt": "2026-12-25T01:15:24.398000+00:00",
-      "finishedAt": "2026-12-24T01:15:24.398Z",
-      "gate": "fiv21-production",
-      "rawSha256": "881e03d5fd9a06d10b7dcc84a5168de9df9b0b652a86d0532bb13857ed77c8e8",
+      "digest": "4c78ea2a7f6cb44ffa9f7f808a5f5cb65b01bb3ec72929fc654b542ae36a01e1",
+      "expiresAt": "2027-01-01T03:45:02.867000+00:00",
+      "finishedAt": "2026-12-31T03:45:02.867Z",
+      "gate": "v38-local",
+      "rawSha256": "87c795c7011716056877c1cec17f417cef1c8c473785476ba453f3cb1943d9a9",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "e3b7d3a311575f98e5fbd5618d9b6ae86a14a7e05747069b470fb82f5d3870e9",
-      "expiresAt": "2026-12-25T01:15:56.881000+00:00",
-      "finishedAt": "2026-12-24T01:15:56.881Z",
-      "gate": "fiv21-production-deps",
-      "rawSha256": "202eb70f5f28efa568229b92ec7c824d830a87166536acb1429ca3ef26a39d68",
+      "digest": "2d2b38979259373d5c6fe86da3a5a587545783cf89c650a23e117ef490ef814a",
+      "expiresAt": "2027-01-01T04:15:32.358000+00:00",
+      "finishedAt": "2026-12-31T04:15:32.358Z",
+      "gate": "v38-management",
+      "rawSha256": "c4ddd9c3960ccdc4d5e4feb719deed979f128255c1e51c401d2e2b50c4fc9201",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "f6322b00366192dfa534daf96e49e8e8c29b8f42599789ed6651758656f6f5dc",
-      "expiresAt": "2026-12-25T03:01:28.046000+00:00",
-      "finishedAt": "2026-12-24T03:01:28.046Z",
-      "gate": "fiv21-public",
-      "rawSha256": "af4485f8e1837e11b1802d086dec7e96492dfdf3fe433478c2ad6be5c8fe4dcf",
+      "digest": "04b92285ff40ad303c6deab7502889a84c5cb459d5e6155f439d7e24d3e2b41f",
+      "expiresAt": "2027-01-01T03:05:39.656000+00:00",
+      "finishedAt": "2026-12-31T03:05:39.656Z",
+      "gate": "v38-package",
+      "rawSha256": "f9ea2ca23df9b64afe9fb7023566670e47124eafc4eb4c9dfd3da7634ff70acf",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "1ea52f6502e72ece9334b4d81afff314805eb3cf4d38f2ff3ff9e4615b43d7b1",
-      "expiresAt": "2026-12-25T02:37:06.164000+00:00",
-      "finishedAt": "2026-12-24T02:37:06.164Z",
-      "gate": "fiv21-regression",
-      "rawSha256": "e72c30444601322991e8aded62327c324b37f227799671c4c02bf4b9dfafd299",
+      "digest": "ff03510842b45cefcf2f8ef258d8c2769ca698b46084b8d687c809e22ef8147d",
+      "expiresAt": "2027-01-01T04:01:09.429000+00:00",
+      "finishedAt": "2026-12-31T04:01:09.429Z",
+      "gate": "v38-portraits-private",
+      "rawSha256": "d343500722cb8ce5c302097382dc6a884af020a86ac344989ceebbe9580bc6be",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "8c3ee8b5e196bbfb9f426f7169d8cf4ad6afbe3e62ab86b9f4dcb311c6008a11",
-      "expiresAt": "2026-12-25T01:15:44.180000+00:00",
-      "finishedAt": "2026-12-24T01:15:44.180Z",
-      "gate": "fiv21-release-contract",
-      "rawSha256": "50e294e414995bc3f4ab100230992c9e9a7e99209e72409c28a2373a6aeae32e",
+      "digest": "c7e5c78e278f23c4fc9a5cebcdd39c31a4ad7f24b18a00f48d56820927348b5d",
+      "expiresAt": "2027-01-01T04:14:27.185000+00:00",
+      "finishedAt": "2026-12-31T04:14:27.185Z",
+      "gate": "v38-premium-cues",
+      "rawSha256": "c7abceb69ff72030c12341571084ddd20dd4ed0af4f27ea1cba7d4c603cc4441",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "edf6d50ab443962cc7a0c1d7e62c7c448c1fa6f906d80219ff567d66f855761e",
-      "expiresAt": "2026-12-25T02:28:54.997000+00:00",
-      "finishedAt": "2026-12-24T02:28:54.997Z",
-      "gate": "fiv21-replay-capacity",
-      "rawSha256": "a5442442ed5fd31d5f660c348943e835e8a4f5aada6e04cf471142ca39a3f7ab",
+      "digest": "fc81d033340bbe7e4349910ed2fd40d6a2b89202c6507836cef909908899a479",
+      "expiresAt": "2027-01-01T02:03:28.103000+00:00",
+      "finishedAt": "2026-12-31T02:03:28.103Z",
+      "gate": "v38-production",
+      "rawSha256": "9b4e358034197998b26ad654d15cb53f996d60b0a12fcdab4be37ba08cd879d3",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "1788240b4e111c801e1173c0a17161ae0f4d94b12480002050612cb2d8545079",
-      "expiresAt": "2026-12-25T01:16:23.062000+00:00",
-      "finishedAt": "2026-12-24T01:16:23.062Z",
-      "gate": "fiv21-save",
-      "rawSha256": "ad1dc9a70dabb405f024b6d95041c2da143f0c71955480e66ebb367956ed40ec",
+      "digest": "e4bdaa22b2b1ed449e6c52e54a62903ab2ddd338e8321657ec5aabc8ef974d6e",
+      "expiresAt": "2027-01-01T04:14:12.494000+00:00",
+      "finishedAt": "2026-12-31T04:14:12.494Z",
+      "gate": "v38-production-deps",
+      "rawSha256": "6f87a46c4957ec9593664e7c4e856ee6f2eb2ca385ee75084b46ef583682fa38",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "d76057d984f017e7f9770240324066e7e5ddce7b003e3b1cc531bf33073a16ac",
-      "expiresAt": "2026-12-25T02:47:33.849000+00:00",
-      "finishedAt": "2026-12-24T02:47:33.849Z",
-      "gate": "fiv21-shared",
-      "rawSha256": "0a6744b87faf1ffef5564186cefdccf1850c286c571ac3ef5b7e774d46d13047",
+      "digest": "8ac94c541823aa8278658a6d61375489e3facb28fb1a9fd680a5b8d52280c269",
+      "expiresAt": "2027-01-01T03:14:22.863000+00:00",
+      "finishedAt": "2026-12-31T03:14:22.863Z",
+      "gate": "v38-public",
+      "rawSha256": "e1b4bde58bea5c74dbf00c63626f5ce8a4113883fc11091ab759545a7727e2f4",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "ea9e8ababb144db33dbe8349d5adc20f566f0414351df71f587162508ed09f12",
-      "expiresAt": "2026-12-25T01:56:34.670000+00:00",
-      "finishedAt": "2026-12-24T01:56:34.670Z",
-      "gate": "fiv21-td105",
-      "rawSha256": "1d01b61a139e1c7508c4309595ef270be9863feb18edae11c29a53d73dd864b1",
+      "digest": "8a58b2c477fdc42c1940725e9c10dbd5c14c44c7a118ced4b1b0665ff9cd5bca",
+      "expiresAt": "2027-01-01T05:08:38.638000+00:00",
+      "finishedAt": "2026-12-31T05:08:38.638Z",
+      "gate": "v38-regression",
+      "rawSha256": "3153bb3c6896f1a4d51d41e4d6e330ccf78aa4a26f940b58927fed9f1ef8feaa",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "0e6f7ee82a6f59ae865f1b13f37e97b13b82f83ee3535d1efbed8f4400aa492a",
-      "expiresAt": "2026-12-25T01:17:59.031000+00:00",
-      "finishedAt": "2026-12-24T01:17:59.031Z",
-      "gate": "fiv21-td98",
-      "rawSha256": "fcad13987050d582da4df48e73a880cb9657f39e6e0d08aa75f6dd4f5961c96e",
+      "digest": "d026a3c761789e95cc566dc841178a312179bad4029e594f34fa5a4ca0a14b19",
+      "expiresAt": "2027-01-01T04:15:55.142000+00:00",
+      "finishedAt": "2026-12-31T04:15:55.142Z",
+      "gate": "v38-replay-capacity",
+      "rawSha256": "de2081cd14b4b8a95b5d2be1102480959b9fe4a617c64fdce9fa33658d996cb7",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "48a024651b386606a606810d30e58e98d19f5e03bf884c7af0fd54c4ea6303a9",
-      "expiresAt": "2026-12-25T02:07:55.300000+00:00",
-      "finishedAt": "2026-12-24T02:07:55.300Z",
-      "gate": "fiv21-v35-core",
-      "rawSha256": "b0a65ad3d19c42ae8002c343b24d4c71da3d81a2977e0bcf4e13ea79a39af563",
+      "digest": "1616c0f7d860e32c31ac309ff87fec35a35bf37fa0250a10d512f9f986fb7e1f",
+      "expiresAt": "2027-01-01T04:14:16.792000+00:00",
+      "finishedAt": "2026-12-31T04:14:16.792Z",
+      "gate": "v38-save",
+      "rawSha256": "2d16f87bc6a53cc279e94aaf250d26ae0f6997fa3f5dcb431a994126c90972ad",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     },
     {
-      "digest": "5e27eb3b54c1f2cc81391510aad79240c853f4470b93ece9c9a6c0c7522e185f",
-      "expiresAt": "2026-12-25T02:54:41.179000+00:00",
-      "finishedAt": "2026-12-24T02:54:41.179Z",
-      "gate": "fiv21-v35-preview",
-      "rawSha256": "40b4190ddc19729c4036b98546eea842ba056ed7c47b9bec6896b4b46040de3a",
+      "digest": "68bf58a4c6e4152854873badbd5d6b14a71ef7b4f30ad56850543b2d1f59f9aa",
+      "expiresAt": "2027-01-01T04:26:05.209000+00:00",
+      "finishedAt": "2026-12-31T04:26:05.209Z",
+      "gate": "v38-shared",
+      "rawSha256": "71eaf391699507ebc7b7565b7492acfc53f53c03cabe927dc406dc230e0db29c",
       "status": "PASS",
-      "targetSha": "28ac1a9022fe7dc87d035267375b93fa9a868e8a"
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
+    },
+    {
+      "digest": "c499f1950d203750358332f93bbd01d8e0cc7c32ed370bfaac1deb113405ce89",
+      "expiresAt": "2027-01-01T03:59:33.112000+00:00",
+      "finishedAt": "2026-12-31T03:59:33.112Z",
+      "gate": "v38-td105-public-part",
+      "rawSha256": "118e6c94bd41206a835369bf310c42340dd7320ed1a5d3f2133049640895aa95",
+      "status": "PASS",
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
+    },
+    {
+      "digest": "60182da6cc3d2d72452f78dddac5e54bb2a17907f7174e2a3e81f60125d97c63",
+      "expiresAt": "2027-01-01T04:15:25.715000+00:00",
+      "finishedAt": "2026-12-31T04:15:25.715Z",
+      "gate": "v38-td98",
+      "rawSha256": "b8337e41123c50236359868b87b16656968b5782e5760050fe012fce4ddff6a6",
+      "status": "PASS",
+      "targetSha": "68e603f4d7272106d51d0229e1e789dc0a4014ad"
     }
   ],
   "restrictedSha256": "e024415a27bb49dce0037c20a1f0c36a4c7faf1bfee6ff46ceee1ceb87d35a56",
   "schema": "esmo.pages-release.v1",
   "scope": "desktop-public-static-local-save",
-  "tag": "fi-v2.1-public",
-  "zipBytes": 69650589,
-  "zipSha256": "044e65dc41e72bebc1f2e97f0015c0fd5e26a93d76c5aa5396e2fbc1b52f708d"
+  "tag": "fi-v2.2-public",
+  "zipBytes": 69693597,
+  "zipSha256": "9223249023e34ab1b154825e4b3c77cffae8f905eddebfd12a356d7210b82bd2"
 }

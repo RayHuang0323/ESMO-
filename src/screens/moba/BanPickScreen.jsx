@@ -140,6 +140,7 @@ function DraftPlanPanel({ plan, loadout, open, onToggle, needs, laneByHero = {},
   );
 }
 import { CHAMPIONS_100, heroById } from "../../data/heroDatabase.js";
+import { aiDraftChoice, aiSeatHeroes } from "../../battle/moba/aiDraft.js";
 import HeroCodexDetail from "./HeroCodexDetail.jsx";
 import "./matchBrief.css";
 import HeroPortrait from "../../ui/HeroPortrait.jsx";
@@ -228,8 +229,10 @@ const CHALLENGE_SEQ = [
  *     · `view`     —— `pendingChallengeDraftView()` 的回傳（唯一讀取點）
  *     · `onAction` —— 玩家的一手，交給 Store 判合法性並落盤
  *     · `onConfirm`—— 送出，由 Store 走 canonical resolver 產生唯一的 DraftResult
+ * @param {object|null} aiDraft
+ *   moba-sim.v36：對手依自己的英雄池選角（{ dossier, tactic, seed }，見 battle/moba/aiDraft.js）。`null` ⇒ 沿用下方的舊選角。
  */
-export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = false, onComplete, challengeDraft = null }) {
+export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = false, onComplete, challengeDraft = null, aiDraft = null }) {
   //  ── Milestone I：選手／英雄／五路的自動分配 ─────────────────────────────
   //    舊版是「picks[i] → 席位 b(i+1)」的順序硬對位：選到兩隻中路照樣塞，
   //    玩家看不出衝突。現在改用可解釋評分 + 窮舉最佳解（5! = 120 種，決定性）。
@@ -438,7 +441,7 @@ export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = fal
     }
     const payload = {
       picks, bans,
-      assignment: { blue: assignmentToHeroIds(draftPlan.assignment) },
+      assignment: { blue: assignmentToHeroIds(draftPlan.assignment), ...(aiDraft ? { red: aiSeatHeroes(aiDraft.dossier, picks.red) } : {}) },
       loadout: { blue: planLoadout },
     };
     if (onComplete) onComplete(payload);
@@ -455,7 +458,9 @@ export default function BanPickScreen({ onNext, onBack, onCodex, codexOpen = fal
     }
     if (codexOpen || detailId) return;
     const choose = () => {
-      const hero = isMyTurn ? pool[0] : aiPick(cur.team, cur.act);
+      const hero = isMyTurn ? pool[0]
+        : aiDraft ? heroById(aiDraftChoice({ ...aiDraft, counter: archCounterScore, heroes: CHAMPIONS_100, act: cur.act, picks, available: pool }).heroId)
+        : aiPick(cur.team, cur.act);
       if (hero) dispatch({ step, team: cur.team, act: cur.act, heroId: hero.id });
     };
     if (!isMyTurn) {

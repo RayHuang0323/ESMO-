@@ -42,8 +42,9 @@ export const templateBalanceOf = (r) => r?.layers?.templateBalance ?? null;
 //  jungleCamp 層（moba-sim.v22 候選；Owner 2026-11-11：Buff 營脫戰回滿 Bug 的修正，只在新的 v22 候選規則集）：
 //   · "legacy"＝現狀（缺少這個鍵 ≡ legacy）：打野站在營地成員座標上，被營地的 leash 重置反覆打斷。
 //   · "v2"＝修正：打野站在成員朝營地中心的內側（LogicEngine._campStandTarget）。
+//   · "v3"（moba-sim.v36，TD-122）＝v2＋打到一半的營地先打完：自己的 Buff 營剛重生，不再讓打野丟下殘血的小營地（丟下 ⇒ 回家回滿）；在營地範圍內才打得到野怪（從外側先出手 ⇒ 那一下被補滿）。抓人、會戰、回防、撤退照舊可以中斷。
 //  v20／v21 規則集永不加這個鍵（整份進 setup 雜湊 ⇒ 它們的 setup 與比賽結果逐位元不變）。
-export const JUNGLE_CAMPS = Object.freeze(["legacy", "v2"]);
+export const JUNGLE_CAMPS = Object.freeze(["legacy", "v2", "v3"]);
 export const DEFAULT_JUNGLE_CAMP = "legacy";
 /** 讀取 ruleset 的 jungleCamp 層；缺少 ≡ "legacy"。 */
 export const jungleCampOf = (r) => r?.layers?.jungleCamp ?? DEFAULT_JUNGLE_CAMP;
@@ -150,6 +151,30 @@ export const COMBAT_DECISIONS = Object.freeze(["off", "v1", "v1.blue", "v1.red"]
 export const DEFAULT_COMBAT_DECISION = "off";
 /** 讀取 ruleset 的 combatDecision 層；缺少 ≡ "off"。 */
 export const combatDecisionOf = (r) => r?.layers?.combatDecision ?? DEFAULT_COMBAT_DECISION;
+//  moba-sim.v36（Core v36 候選，Owner 2026-12-24，review/core-v36/01）：五個可選層。第一個值＝沒有這個鍵時的行為（v20～v35 永不加這些鍵），第二個＝v36 的修正。
+//   · mapSymmetry  ：紅方營地的站位與待機繞圈、尋路的平手判定＝藍方的 180° 旋轉（TD-122）
+//   · skillGuard   ：每個減傷各自記期限，取還在期限內最強的一個（TD-120）
+//   · nexusTie     ：雙方主堡同一個 tick 倒下 ⇒ 看誰在這個 tick 裡先倒（TD-121；不新增平手）
+//   · aiMastery    ：AI 選手自己的英雄池與熟練度 ai.pool.v1（TD-108；battle/moba/aiHeroPool.js）；ai.pool.v2（moba-sim.v38）＝新簽選手帶著自己的既有職涯
+//   · masteryCredit：結算只累積自己隊伍實際上場英雄的熟練度（TD-117）
+//  第六層是既有的 jungleCamp，v36 用 "v3"（見上）。工具規則集可以逐層覆寫回第一個值，用來量單項影響。
+export const V36_LAYERS = Object.freeze({
+  mapSymmetry: Object.freeze(["off", "v1"]),
+  skillGuard: Object.freeze(["legacy", "v2"]),
+  nexusTie: Object.freeze(["legacy", "v1"]),
+  aiMastery: Object.freeze(["ai.neutral.v1", "ai.pool.v1", "ai.pool.v2"]),
+  masteryCredit: Object.freeze(["all", "own"]),
+});
+/** 讀取 v36 的一層；缺少 ≡ 第一個值（v35 以前的行為）。 */
+export const v36LayerOf = (r, key) => r?.layers?.[key] ?? V36_LAYERS[key][0];
+//  moba-sim.v37（Hero Evolution 後繼候選，Owner 2026-12-25，review/core-v37/01）：可選層 heroMechanics。缺少 ≡ "off"；"evo.v1.6"＝100 位英雄裡 19 位的特殊機制，
+//  政策版本 hero.evolution.v1.6（battle/moba/evolution）。私人練習的 "evo.v1"（政策寫在 setup 裡）不是登記過的值，只有 practice.evo.* 能用。
+export const HERO_MECHANICS = Object.freeze(["off", "evo.v1.6"]);
+export const heroMechanicsOf = (r) => r?.layers?.heroMechanics ?? HERO_MECHANICS[0];
+//  moba-sim.v38（熟練度改善候選，Owner 2026-12-25，review/core-v38/01）：可選層 masteryCurve。缺少 ≡ "v1"（每級等量放大傷害與耐久）；
+//  "v2"＝收益遞減、直接數值的上限大幅降低，另一部分改成技能銜接（hero/heroProgress.js 的 masteryEffect）。
+export const MASTERY_CURVE_MODES = Object.freeze(["v1", "v2"]);
+export const masteryCurveOf = (r) => r?.layers?.masteryCurve ?? MASTERY_CURVE_MODES[0];
 export const DEFAULT_HERO_REVIVE = "off";
 /** 讀取 ruleset 的 heroRevive 層；缺少 ≡ "off"。 */
 export const heroReviveOf = (r) => r?.layers?.heroRevive ?? DEFAULT_HERO_REVIVE;
@@ -167,7 +192,8 @@ export const HERO_REVIVE_RELEASE_FLAG = Object.freeze({ v1: "mobaHeroReviveV29",
 //  只在 v21 戰術旗標關閉、mobaHeroReviveV30 開著時有意義；mobaCoreV32 開著時 v31 的三個旗標不參與解析（v31 從未發布，凍結於 06f294d9）。
 export const RULESET_RELEASE_FLAG = Object.freeze({ "career.v29": "mobaHeroReviveV29", "career.v29p": "mobaPushCommitV29", "career.v30": "mobaHeroReviveV30",
   "career.v31": "mobaCoreV31", "career.v31d": "mobaDetMathV31", "career.v31p": "mobaPushCommitV31",
-  "career.v32": "mobaCoreV32", "career.v32p": "mobaPushCommitV32" });
+  "career.v32": "mobaCoreV32", "career.v32p": "mobaPushCommitV32",
+  "career.v36": "mobaCareerV36", "career.v37": "mobaCareerV37", "career.v38": "mobaCareerV38" });
 //  v31：層旗標依規則集覆寫（只有這兩組規則集）。det.v2／v19push 的全域層旗標（MATH_KERNEL_RELEASE_FLAG、TASK_COMMIT_RELEASE_FLAG；TD-TAC-79）一字不改，
 //  v25～v29p 的驗證結果因此逐字不變。v32：career.v32p 的 taskCommit 綁 mobaPushCommitV32（同樣的做法）。
 export const RULESET_LAYER_RELEASE_FLAG = Object.freeze({ "career.v31d": Object.freeze({ mathKernel: "mobaDetMathV31" }), "career.v31p": Object.freeze({ taskCommit: "mobaPushCommitV31" }),
@@ -175,7 +201,13 @@ export const RULESET_LAYER_RELEASE_FLAG = Object.freeze({ "career.v31d": Object.
   //  moba-sim.v34：career.v34 從 career.v32p 衍生，taskCommit 綁同一個旗標（逐欄沿用）。
   "career.v34": Object.freeze({ taskCommit: "mobaPushCommitV32" }),
   //  moba-sim.v35：career.v35 從 career.v34 衍生，同上（逐欄沿用）。
-  "career.v35": Object.freeze({ taskCommit: "mobaPushCommitV32" }) });
+  "career.v35": Object.freeze({ taskCommit: "mobaPushCommitV32" }),
+  //  moba-sim.v36：career.v36 從 career.v35 衍生（taskCommit 同上）；jungleCamp "v3" 綁自己的啟用旗標，不是 v22 候選的 mobaJungleV22。
+  "career.v36": Object.freeze({ taskCommit: "mobaPushCommitV32", jungleCamp: "mobaCareerV36" }),
+  //  moba-sim.v37：career.v37 從 career.v36 衍生，同樣的做法，綁自己的啟用旗標（只需要開一個旗標）。
+  "career.v37": Object.freeze({ taskCommit: "mobaPushCommitV32", jungleCamp: "mobaCareerV37" }),
+  //  moba-sim.v38：career.v38 從 career.v37 衍生，同樣的做法。
+  "career.v38": Object.freeze({ taskCommit: "mobaPushCommitV32", jungleCamp: "mobaCareerV38" }) });
 const rulesetLayerFlagOf = (r, layer) => (Object.prototype.hasOwnProperty.call(RULESET_LAYER_RELEASE_FLAG, String(r?.rulesetId)) ? RULESET_LAYER_RELEASE_FLAG[r.rulesetId][layer] ?? null : null);
 export const RELEASE_FLAGS = Object.freeze([...new Set([...Object.values(LAYER_RELEASE_FLAG), ...Object.values(MATH_KERNEL_RELEASE_FLAG), ...Object.values(TACTICAL_DIRECTOR_RELEASE_FLAG), ...Object.values(JUNGLE_CAMP_RELEASE_FLAG), ...Object.values(SAFE_ROUTE_RELEASE_FLAG), ...Object.values(TASK_ARBITRATION_RELEASE_FLAG), ...Object.values(SIM_VERSION_RELEASE_FLAG), ...Object.values(HERO_REVIVE_RELEASE_FLAG), ...Object.values(RULESET_RELEASE_FLAG)])]);
 const R = (o) => Object.freeze({ version: MATCH_RULESET_VERSION, ...o, layers: Object.freeze({ ...o.layers }), releaseRequirements: Object.freeze([...(o.releaseRequirements ?? [])]) });
@@ -354,15 +386,51 @@ const v35Of = (base, id, combatDecision) => R({
   layers: { ...base.layers, combatDecision },
   releaseRequirements: [...base.releaseRequirements],
 });
-export const MATCH_RULESETS = Object.freeze({
-  ...MATCH_RULESETS_TO_V32,
-  ...V34_RULESETS,
+const V35_RULESETS = Object.freeze({
   "career.v35": v35Of(V34_RULESETS["career.v34"], "career.v35", "v1"),
   "balanceTool.v35": v35Of(V34_RULESETS["balanceTool.v34"], "balanceTool.v35", "v1"),
   "balanceTool.v35.cdBlue": v35Of(V34_RULESETS["balanceTool.v34"], "balanceTool.v35.cdBlue", "v1.blue"),
   "balanceTool.v35.cdRed": v35Of(V34_RULESETS["balanceTool.v34"], "balanceTool.v35.cdRed", "v1.red"),
 });
+//  moba-sim.v36（Core v36 候選，review/core-v36/01）：從 v35 逐欄衍生，只加六層（見上方 V36_LAYERS）。旗標 mobaCareerV36（預設 OFF）；
+//  不接 resolveRulesetForMode ⇒ 正式生涯仍是 career.v32p，啟用與否只由 battle/moba/careerRuleset.js 決定。v20～v35 的物件一個欄位都不動。
+const v36Of = (base, id, extraRequirements = []) => R({
+  ...base, rulesetId: id, simVersion: "moba-sim.v36",
+  layers: { ...base.layers, jungleCamp: "v3", mapSymmetry: "v1", skillGuard: "v2", nexusTie: "v1", aiMastery: "ai.pool.v1", masteryCredit: "own" },
+  releaseRequirements: [...base.releaseRequirements, ...extraRequirements],
+});
+const V36_RULESETS = Object.freeze({
+  "career.v36": v36Of(V35_RULESETS["career.v35"], "career.v36", [RULESET_RELEASE_FLAG["career.v36"]]),
+  "balanceTool.v36": v36Of(V35_RULESETS["balanceTool.v35"], "balanceTool.v36"),
+});
+//  moba-sim.v37（Hero Evolution 後繼候選，review/core-v37/01）：v36 的全部層＋heroMechanics，其他一個欄位都不動。啟用旗標換成自己的 mobaCareerV37（預設 OFF）。
+const v37Of = (base, id) => R({
+  ...base, rulesetId: id, simVersion: "moba-sim.v37",
+  layers: { ...base.layers, heroMechanics: "evo.v1.6" },
+  releaseRequirements: base.releaseRequirements.map((f) => (f === RULESET_RELEASE_FLAG["career.v36"] ? RULESET_RELEASE_FLAG["career.v37"] : f)),
+});
+const V37_RULESETS = Object.freeze({
+  "career.v37": v37Of(V36_RULESETS["career.v36"], "career.v37"),
+  "balanceTool.v37": v37Of(V36_RULESETS["balanceTool.v36"], "balanceTool.v37"),
+});
+//  moba-sim.v38（熟練度改善候選，review/core-v38/01）：v37 的全部層＋masteryCurve "v2"、aiMastery "ai.pool.v2"，其他一個欄位都不動。啟用旗標換成自己的 mobaCareerV38（預設 OFF）。
+const v38Of = (base, id) => R({
+  ...base, rulesetId: id, simVersion: "moba-sim.v38",
+  layers: { ...base.layers, aiMastery: "ai.pool.v2", masteryCurve: "v2" },
+  releaseRequirements: base.releaseRequirements.map((f) => (f === RULESET_RELEASE_FLAG["career.v37"] ? RULESET_RELEASE_FLAG["career.v38"] : f)),
+});
+export const MATCH_RULESETS = Object.freeze({
+  ...MATCH_RULESETS_TO_V32,
+  ...V34_RULESETS,
+  ...V35_RULESETS,
+  ...V36_RULESETS,
+  ...V37_RULESETS,
+  "career.v38": v38Of(V37_RULESETS["career.v37"], "career.v38"),
+  "balanceTool.v38": v38Of(V37_RULESETS["balanceTool.v37"], "balanceTool.v38"),
+});
 export const rulesetById = (id) => MATCH_RULESETS[id] ?? null;
+/** 這個規則集的比賽結算時，熟練度算給誰（TD-117）："all"＝場上十位（v35 以前、或沒有記下規則版本的舊比賽）；"own"＝只算自己隊伍的五位。 */
+export const masteryCreditOf = (rulesetId) => v36LayerOf(rulesetById(rulesetId), "masteryCredit");
 //  戰術輸入的種類（Phase 3a T9）：每個 ruleset 接受哪幾種 `setup.tactic.<side>.kind`。
 //   · challenge.v20 重現歷史挑戰：只收 v20 就有的種類（legacy／std）；規格 §4.4 的「Challenge 歷史 → binding」遷移屬 challenge.v21。
 //   · career.v20 多收 binding（Live 之後送 plan binding；Task 12 才接線，這裡只是讓組裝器「能」接受）。
@@ -408,6 +476,12 @@ export const TACTIC_KINDS_BY_RULESET = Object.freeze({
   "balanceTool.v35": Object.freeze(["legacy", "std", "binding"]),
   "balanceTool.v35.cdBlue": Object.freeze(["legacy", "std", "binding"]),
   "balanceTool.v35.cdRed": Object.freeze(["legacy", "std", "binding"]),
+  "career.v36": Object.freeze(["legacy", "std", "binding"]),
+  "balanceTool.v36": Object.freeze(["legacy", "std", "binding"]),
+  "career.v37": Object.freeze(["legacy", "std", "binding"]),
+  "balanceTool.v37": Object.freeze(["legacy", "std", "binding"]),
+  "career.v38": Object.freeze(["legacy", "std", "binding"]),
+  "balanceTool.v38": Object.freeze(["legacy", "std", "binding"]),
   //  T16：Challenge 雙方仍是快照裡選定的靜態模板（legacy）；不收 binding（自訂每時期戰術屬 3c）。
   "challenge.v21": Object.freeze(["legacy", "std"]),
 });
@@ -508,6 +582,12 @@ export function validateRuleset(r) {
   //  moba-sim.v35：可選層 combatDecision（缺少 ≡ "off"）；單方的值只准出現在工具規則集。
   if (r?.layers && "combatDecision" in r.layers && !COMBAT_DECISIONS.includes(r.layers.combatDecision)) errors.push("combatDecision");
   if (r?.layers && (r.layers.combatDecision === "v1.blue" || r.layers.combatDecision === "v1.red") && r.kind !== "tool") errors.push("combatDecision one-sided outside tool");
+  //  moba-sim.v36：五個可選層（缺少 ≡ 第一個值）。
+  for (const [key, values] of Object.entries(V36_LAYERS)) if (r?.layers && key in r.layers && !values.includes(r.layers[key])) errors.push(key);
+  //  moba-sim.v37：可選層 heroMechanics（缺少 ≡ "off"）。
+  if (r?.layers && "heroMechanics" in r.layers && !HERO_MECHANICS.includes(r.layers.heroMechanics)) errors.push("heroMechanics");
+  //  moba-sim.v38：可選層 masteryCurve（缺少 ≡ "v1"）。
+  if (r?.layers && "masteryCurve" in r.layers && !MASTERY_CURVE_MODES.includes(r.layers.masteryCurve)) errors.push("masteryCurve");
   //  Phase 3a-B 第一階段：可選層 templateBalance——有這個鍵就必須是已登錄的修正表 id（缺少 ≡ 出貨版模板）。
   if (r?.layers && "templateBalance" in r.layers && !TEMPLATE_BALANCES.includes(r.layers.templateBalance)) errors.push("templateBalance");
 
@@ -527,7 +607,7 @@ export function validateRuleset(r) {
     }
     const jc = jungleCampOf(r);
     if (jc !== DEFAULT_JUNGLE_CAMP && JUNGLE_CAMPS.includes(jc)) {
-      const flag = JUNGLE_CAMP_RELEASE_FLAG[jc];
+      const flag = rulesetLayerFlagOf(r, "jungleCamp") ?? JUNGLE_CAMP_RELEASE_FLAG[jc];   // v36：規則集專屬旗標（其他規則集＝原表）
       if (!flag || !r.releaseRequirements?.includes(flag)) errors.push(`jungleCamp ${jc} requires ${flag ?? "a release flag"}`);
     }
     const iv = invasionOf(r);

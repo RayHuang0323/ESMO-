@@ -27,6 +27,8 @@ import { useSeasonStore } from "../seasonStore.js";
 import { SESSION_STATES, isSessionTerminal } from "../contracts/matchSession.js";
 import { FIXTURE_TERMINAL } from "../contracts/competition.js";
 import { settleMatchThroughSession, outcomeFromBattleResult } from "./settleMatchBoundary.js";
+import { masteryCreditOf, masteryCurveOf, rulesetById } from "../contracts/matchRuleset.js";
+import { rulesetTagOf } from "./rulesetTag.js";
 import {
   ALERT_KINDS, JOURNAL_STATES, clearCommitAlert, clearJournal, commitKeyOf, detectCommitAnomalies,
   hasUnfinishedCommit, journalResult, loadCommitAlert, readJournal, registerOutstandingSettler, withJournalRoom, recordAudit, appendAudit, setCommitAlert, useCommitAlertStore, writeJournal,
@@ -83,7 +85,8 @@ function clearAlertFor(p) {
 /** 帳已入，補完熟練與 Season。兩邊都防重，呼叫幾次都一樣。 */
 function finishDerived(j, full) {
   const result = full ?? j.result;
-  const hero = useHeroProgressStore.getState().applyCommitted(j.commitKey, result);
+  //  熟練度算給誰，看這場比賽開局時的規則集（寫在日誌裡 ⇒ 重新整理後補寫也一樣）。舊日誌沒有這一欄 ⇒ 照舊算十位。
+  const hero = useHeroProgressStore.getState().applyCommitted(j.commitKey, result, masteryCreditOf(j.rulesetId), masteryCurveOf(rulesetById(j.rulesetId)));
   let season = useSeasonStore.getState().recordCommitted(j.commitKey, result);
   //  熟練已落盤、只差 Season：日誌讓出空間再試一次。
   if (hero.persisted && !season.persisted) {
@@ -213,6 +216,7 @@ export function commitMobaMatch({ result, transaction, matchId, isPractice = fal
     matchId,
     sessionId: session?.sessionId ?? null,
     fixtureId: session?.origin?.fixtureId ?? null,
+    rulesetId: rulesetTagOf(session),
     outcome: outcomeFromBattleResult(result, matchId),
     transaction: transaction ?? null,
     txId: transaction?.transactionId ?? null,

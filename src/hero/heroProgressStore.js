@@ -75,17 +75,20 @@ export const useHeroProgressStore = create((set, get) => ({
    * ⚠ 只留最新一場就夠。會回到這裡的只有還在日誌裡的那一場，
    *   更早的比賽已經被帳本與賽程收尾擋住，所以其他英雄的標記會清掉，不佔存檔。
    * ⚠ 寫不進去時記憶體還是要更新（帳已經入了），由呼叫端留著日誌重試。
+   *
+   * `credit`（TD-117，由這場比賽的規則集決定，見 matchRuleset.masteryCreditOf）："all"＝場上十位都算（v35 以前）；
+   * "own"＝只算自己隊伍實際上場的五位（自己固定是藍方）。既有的熟練度不回算、不扣除。
    */
-  applyCommitted(commitKey, br) {
+  applyCommitted(commitKey, br, credit = "all", curve = "v1") {
     if (!isBattleResult(br)) return { applied: false, persisted: true, detail: null };
     const cur = get().progress;
-    const assign = Object.fromEntries(br.players.map((p) => [p.id, p.heroId]));
+    const assign = Object.fromEntries(br.players.filter((p) => credit !== "own" || p.side === "blue").map((p) => [p.id, p.heroId]));
     const heroIds = Object.values(assign).filter(Boolean);
     if (heroIds.some((id) => cur[id]?.lastCommitKey === commitKey)) {
       const again = persist.save(cur);
       return { applied: false, persisted: again.ok, detail: null };
     }
-    const { progress, detail } = applyMatchResult(cur, br, assign);
+    const { progress, detail } = applyMatchResult(cur, br, assign, curve);
     for (const h of Object.values(progress)) if (h?.lastCommitKey) delete h.lastCommitKey;
     for (const id of heroIds) if (progress[id]) progress[id].lastCommitKey = commitKey;
     const w = persist.save(progress);

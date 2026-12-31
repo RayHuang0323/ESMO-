@@ -312,7 +312,7 @@ export default function GameView({ roster = ROSTER, onContinue = null, autoStart
           <div style={{ width: "min(380px, 100%)", background: "rgba(10,16,28,0.96)", border: "1px solid rgba(248,113,113,0.6)", borderRadius: 12, padding: "16px 18px", color: "#fff", boxShadow: "0 10px 40px rgba(0,0,0,0.5)" }}>
             <div style={{ fontSize: 15, fontWeight: 900, marginBottom: 6 }}>⚠ 這場比賽無法開始</div>
             <div style={{ fontSize: 12, lineHeight: 1.6, color: "#cbd5e1", marginBottom: 8 }}>
-              對戰資料沒有通過開局檢查。為了避免打出與紀錄不一致的結果，系統沒有開打；用同一份設定再進來一次，結果會一樣。
+              {assemblyError.stage === "matchStart" ? <span data-testid="battle-assembly-error-reason">{assemblyError.errors?.[0]?.message}</span> : "對戰資料沒有通過開局檢查。"}為了避免打出與紀錄不一致的結果，系統沒有開打；用同一份設定再進來一次，結果會一樣。
             </div>
             {/*  有場次才有東西可以放棄（debug 入口沒有場次）。賽程比賽：放棄後賽程仍是「已出賽、未完成」，
                  世界時間照舊擋住，玩家要到賽事頁重新出賽或按「棄權」才會收尾——所以這裡把兩條路都寫出來。 */}
@@ -349,6 +349,12 @@ export default function GameView({ roster = ROSTER, onContinue = null, autoStart
             {droppedNotice.substitution && (
               <span data-testid="battle-dropped-note-substitution" style={{ display: "block" }}>
                 本場規則未開放戰術書：「{droppedNotice.substitution.fromName ?? droppedNotice.substitution.fromTemplateId}」改用「{droppedNotice.substitution.toName}」（戰術書裡的計畫不變）
+              </span>
+            )}
+            {/* TD-124：舊版本開的場次沒有開局紀錄，期間存檔又變了 ⇒ 戰況是重新計算的，要說清楚。 */}
+            {droppedNotice.recalculated && (
+              <span data-testid="battle-recalculated-note" style={{ display: "block" }}>
+                這場比賽是用舊版本開始的，離開期間隊伍資料有變動，戰況已依現在的資料重新計算。
               </span>
             )}
             {droppedNotice.dropped.length > 0 && (

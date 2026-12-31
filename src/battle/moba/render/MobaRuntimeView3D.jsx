@@ -17,6 +17,7 @@ import {neutralSegment} from './neutralAnimationPolicy.js';
 //   不會回寫任何模擬狀態。
 // ============================================================================
 import SpecialMechanicOverlay from "../../ui/SpecialMechanicOverlay.jsx";
+import MechanicEffects from "../presentation/mechanics/MechanicEffects.jsx";
 import React, { useMemo, useRef, useState, useCallback, useEffect } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
@@ -291,7 +292,7 @@ function RuntimeCameraInput({ ctrl }) {
  * 每幀把 store 的 prev→snapshot 內插結果餵給 Adapter。
  * ⚠ 內插只做位置；hp / alive / 等級一律用最新 snapshot 的值（不內插狀態）。
  */
-function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, source, roster, playbackRateRef, fogRef }) {
+function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, source, roster, playbackRateRef, fogRef, review }) {
   //  source 缺省 = 現場對戰的 useGameStore；Replay 傳入 replayPresentationSource，
   //  兩者都只需要 getState() → { prev, snapshot, subTRef } ⇒ **同一條 Adapter 路徑**，
   //  不會出現第二套座標轉換。
@@ -322,6 +323,7 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
     //  a=0 就是 prev，本身一定合法 ⇒ 一定收斂，且永遠不會退到 prev 之前（不倒退走）。
     const prevById = new Map((prev?.players ?? []).map((p) => [p.id, p]));
     const candidateSnaps = localCombatEnabled ? new Set() : null;
+    const blockers = review ? (s.reviewBlockers ?? null) : null;
     const blended = {
       ...snap,
       ts: numLerp(prev?.ts, snap.ts, a),
@@ -334,14 +336,17 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
         // 線性掃過整段距離，否則視覺上會出現「某位英雄突然暴衝」的假性移速差。
         const movement = blendRuntimePosition(q, p, a, prev?.ts, snap.ts);
         if (movement.transition.snap) candidateSnaps?.add(String(p.id));
-        let pos = movement.pos;
-        if (!isWalkable(pos.x, pos.y, HERO_RADIUS, null)) {
+        //  TD-128：帶機制層的對局。飛行中的英雄沿真正的航線（跨牆、不瞬移）；重播兩格之間另有躍遷／飛行的精確位置。沒有紀錄 ⇒ 這兩個值都是空的，走原本的路徑。
+        const exact = snap.mechanics?.bodyAt(p.id, numLerp(prev?.ts, snap.ts, a), q, p, prev?.ts, snap.ts) ?? null;
+        const flying = !p.dead && !q.dead && (review ? s.air?.[p.id]?.flight : snap.mechanics?.flying(p.id, prev?.ts, snap.ts));
+        let pos = exact ?? (flying ? lerpAt(a) : movement.pos);
+        if (!exact && !flying && !isWalkable(pos.x, pos.y, HERO_RADIUS, blockers)) {
           let okPos = null;
           //  往回退找一個仍在可走區、且**不超過**目前進度的點。
           if (!movement.transition.snap) {
             for (const k of [0.75, 0.5, 0.25]) {
               const c = lerpAt(a * k);
-              if (isWalkable(c.x, c.y, HERO_RADIUS, null)) { okPos = c; break; }
+              if (isWalkable(c.x, c.y, HERO_RADIUS, blockers)) { okPos = c; break; }
             }
           }
           //  ── H.2-flicker：退路是「**維持上一幀畫過的位置**」，不是跳到 snap ──
@@ -352,7 +357,7 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
           //  幾乎全部集中在移動中的英雄身上，正是這個。
           //  改成維持上一幀之後位置保持單調；而且上一幀本來就通過過可走判定
           //  ⇒ 仍然不會穿牆。
-          const held = lastRendered.current.get(p.id);
+          const held = blockers ? q.pos : lastRendered.current.get(p.id);
           pos = okPos ?? held ?? { x: p.pos.x, y: p.pos.y };
         }
         lastRendered.current.set(p.id, { x: pos.x, y: pos.y });
@@ -377,12 +382,29 @@ function RuntimeFrameFeeder({ frameRef, onShapeChange, lockHeroId, lockTarget, s
     //    ⇒ 10 名英雄移動不會每幀重建整張地圖。
     //  feature/moba-spectacle-vision：戰爭迷霧是**這一幀的衍生結果**（見 fogOfWar.js），不是另一份 state。
     if (fogRef && fogRef.current !== "off") applyFogToFrame(frame, fogRef.current);
+    if (snap.mechanics) {
+      frame.mechanics = snap.mechanics;
+      //  重播兩格之間的位置是緩動的（最多比時間軸快或慢半秒）；特效用時間軸上的真實時刻，拉到哪一秒就看到那一秒的特效。
+      frame.mechanicTime = source && !review ? numLerp(prev?.ts, snap.ts, Math.min(1, Math.max(0, s.subTRef.current ?? 0))) : effectTime;
+    }
     if (localCombatEnabled) {
       frame.rawPrevious = prev;
       frame.rawSnapshot = snap;
       frame.candidateTime = effectTime;
       frame.candidateSnaps = candidateSnaps;
       frame.candidateReplay = Boolean(source);
+      if (review) frame.motionCues = source?.motionCues;
+      //  本機的精細模型在一般對局也照機制動作（與練習場相同）；正式包沒有那些模型。
+      else if (snap.mechanics) frame.motionCues = snap.mechanics.active(frame.mechanicTime, frame.ts).map((c) => ({ event: c.event, progress: c.progress(c.body ? frame.ts : frame.mechanicTime) }));
+    }
+    if (review && s.air) {
+      for (const hero of frame.heroes) {
+        const actor = s.air[hero.id];
+        if (hero.heroId === 'mori' && Number.isFinite(actor?.rounds)) hero.reserve = Math.max(0, Math.min(1, actor.rounds / 6));
+        if (hero.heroId === 'xuemai' && Number.isFinite(actor?.charge) && hero.maxHpAbs) {
+          hero.reserve = Math.max(0, Math.min(1, actor.charge / (hero.maxHpAbs * 0.1)));
+        }
+      }
     }
     frame.presentationTime = effectTime;
     frameRef.current = frame;
@@ -443,6 +465,8 @@ export default function MobaRuntimeView3D({
   compactLabels = false,
   //  Combat Quality v1：播放倍率（1×/2×/4×）。只影響技能呈現的真實時間下限；Replay 不傳 ⇒ 1。
   playbackRate = 1,
+  //  TD-128：每真實秒走幾個模擬秒，只用來決定機制特效的一閃至少停留多久。不傳 ⇒ 用 playbackRate（現場 1× ＝ 1）；Replay 的 1× 是 3.85，要另外傳。
+  effectRate = null,
   //  Battle Condition UX：英雄頭上的**常駐名牌**（名稱＋等級）。
   //  ⚠ Combat Feedback Polish（2026-10-05，Owner 指定）起**預設開**：名牌改成小型的
   //    「等級徽章＋英雄短名」（不再是選手全名那條長字），手機也顯示（compactLabels）。
@@ -453,6 +477,7 @@ export default function MobaRuntimeView3D({
   //  feature/moba-spectacle-vision：戰爭迷霧的**視角方**（"off" ＝ 此畫面不支援迷霧，例如 debug harness）。
   //  實際開關讀 cameraStore.fogOn（Battle／Replay 的「迷霧」按鈕）。只影響畫面，引擎與勝負完全不知道有迷霧。
   fogSide = "off",
+  reviewOverlay: ReviewOverlay = null,
 }) {
   const names = useCameraStore(s=>s.names);
   const fogOn = useCameraStore((s) => s.fogOn);
@@ -462,6 +487,8 @@ export default function MobaRuntimeView3D({
   const { towerAnchors } = useRuntimeMapData();
   const playbackRateRef = useRef(playbackRate);
   playbackRateRef.current = playbackRate;
+  const effectRateRef = useRef(1);
+  effectRateRef.current = effectRate ?? playbackRate;
   const groundRef = useRef(null);
   const cueSource = useMemo(() => ({
     compact:true,
@@ -520,7 +547,7 @@ export default function MobaRuntimeView3D({
       {/* Exclusive hero attack presentation; old role/identity overlays are no longer mounted. */}
         {combatFx && <HeroVfxRuntime frameRef={frameRef} quality={quality} socketRegistry={socketRegistry} />}
         {/* Battle UX hotfix: who just cast what, readable at the overview zoom. */}
-        <SkillCastCallouts frameRef={frameRef} />
+        {!(ReviewOverlay && source?.hideReviewLabels) && <SkillCastCallouts frameRef={frameRef} reviewSource={ReviewOverlay ? source : null} />}
         {/* Final Fusion post FX: one bounded composer, quality-scaled for mobile. */}
         {combatPost && <EffectComposer multisampling={multisampling}>
           <Bloom
@@ -551,7 +578,10 @@ export default function MobaRuntimeView3D({
       <RecallChannelFx frameRef={frameRef} source={source} />
       <CombatFeedbackRuntime frameRef={frameRef} source={source} candidateSpacing={combatModels} />
 
-      <RuntimeFrameFeeder frameRef={frameRef} onShapeChange={onShapeChange} lockHeroId={lockHeroId} lockTarget={lockTarget} source={source} roster={roster} playbackRateRef={playbackRateRef} fogRef={fogRef} />
+      {/*  TD-128：19 位特殊機制英雄的專屬特效。現場與 Replay 同一個元件；沒有機制層的對局不掛任何東西。練習場用自己的 ReviewOverlay（同一套造型）。 */}
+      {!ReviewOverlay && <MechanicEffects frameRef={frameRef} groundRef={groundRef} quality={quality} rateRef={effectRateRef} />}
+      {ReviewOverlay && source && <ReviewOverlay frameRef={frameRef} source={source} groundRef={groundRef} />}
+      <RuntimeFrameFeeder review={Boolean(ReviewOverlay)} frameRef={frameRef} onShapeChange={onShapeChange} lockHeroId={lockHeroId} lockTarget={lockTarget} source={source} roster={roster} playbackRateRef={playbackRateRef} fogRef={fogRef} />
       <BattleCameraController subjects={frameRef} source={source} perspective={RUNTIME_CAMERA} />
       <RuntimeCameraInput ctrl={ctrl} />
       {/*  Lag P0：平面半透明材質單次繪製＋著色器預熱（不新增物件、不改畫面；見該檔檔頭）。 */}

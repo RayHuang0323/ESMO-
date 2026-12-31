@@ -19,6 +19,7 @@
 // ============================================================================
 import { create } from "zustand";
 import { noteWriteError, quotaHit, resetQuotaHit } from "./storageQuota.js";
+import { masteryCreditOf } from "../contracts/matchRuleset.js";
 
 export const COMMIT_JOURNAL_KEY = "esmo.commit.journal.v1";
 export const COMMIT_ALERT_KEY = "esmo.commit.alert.v1";
@@ -230,8 +231,10 @@ export function detectCommitAnomalies({ profile = null, heroProgress = null, sea
   const findings = [];
   const mobaTx = Object.keys(profile?.processedMatchTransactions ?? {}).filter((k) => k.startsWith("moba:")).length;
   const heroGames = Object.values(heroProgress ?? {}).reduce((n, h) => n + (h?.mastery?.games ?? 0), 0);
-  //  一場 MOBA 兩邊共 10 位英雄。⚠ 只有「多出來」才算異常：少的可能是舊版本或練習賽的差異。
-  const heroMatches = heroGames / 10;
+  //  一場 MOBA 兩邊共 10 位英雄；career.v36 起只算自己的 5 位（TD-117，看結算收據記下的規則版本 rs）。
+  //  ⚠ 只有「多出來」才算異常：少的可能是舊版本或練習賽的差異。
+  const ownOnly = Object.values(profile?.matchmaking?.settlements ?? {}).filter((s) => s?.mode === "moba" && masteryCreditOf(s.rs) === "own").length;
+  const heroMatches = (heroGames + 5 * ownOnly) / 10;
   if (heroMatches > mobaTx) findings.push({ code: "hero_ahead_of_ledger", heroMatches, mobaTx, excess: heroMatches - mobaTx });
   const sessionLive = profile?.matchmaking?.session ?? null;
   for (const mode of ["moba", "cs"]) {

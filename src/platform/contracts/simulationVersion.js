@@ -89,11 +89,18 @@ export const SIMULATION_VERSION_SCHEMA = "SimulationVersion.v1";
 //   moba-sim.v35（候選，2026-12-20，Tactical AI v35／TD-102：戰鬥決策共用接口 CombatDecision.v1；事前登記 review/core-tactical-ai-v35/01_事前登記_戰鬥決策共用接口v1.md；
 //   未發布、沒有發布旗標）：v34 的全部行為＋可選層 combatDecision（career.v35／balanceTool.v35＝"v1"；balanceTool.v35.cdBlue／cdRed＝單方，量測用）。
 //   v20～v34 的規則集沒有 combatDecision ⇒ 組裝呼叫序列、引擎欄位與比賽結果逐位元不變。v34 凍結於 d7fb64e1（src tree fab3c4ff；值不動）。
-export const MOBA_SIMULATION_VERSION = "moba-sim.v35";
+//   moba-sim.v36（候選，2026-12-24，Core v36；事前契約 review/core-v36/01_事前契約.md；未發布，旗標 mobaCareerV36 預設關）：v35 的全部行為＋career.v36／balanceTool.v36 的
+//   jungleCamp "v3"、mapSymmetry "v1"（TD-122）、skillGuard "v2"（TD-120）、nexusTie "v1"（TD-121）、aiMastery "ai.pool.v1"（TD-108）、masteryCredit "own"（TD-117）。
+//   v20～v35 的規則集沒有這些層 ⇒ 組裝呼叫序列、引擎欄位與比賽結果逐位元不變。v35 凍結於 c2c532b3（值不動）。
+//   moba-sim.v37（候選，2026-12-25，Hero Evolution 後繼；事前契約 review/core-v37/01_事前契約.md；未發布，旗標 mobaCareerV37 預設關）：v36 的全部行為＋career.v37／balanceTool.v37 的
+//   heroMechanics "evo.v1.6"（19 位英雄的特殊機制）。v20～v36 的規則集沒有這一層 ⇒ 組裝呼叫序列、引擎欄位與比賽結果逐位元不變。v36 凍結於 8237bab0（值不動）。
+//   moba-sim.v38（候選，2026-12-25，熟練度改善；事前契約 review/core-v38/01；未發布，旗標 mobaCareerV38 預設關）：v37 的全部行為＋career.v38／balanceTool.v38 的
+//   masteryCurve "v2"（收益遞減、直接數值大幅降低、技能銜接）與 aiMastery "ai.pool.v2"（新簽選手自己的既有職涯）。v20～v37 的規則集沒有這兩個值 ⇒ 比賽結果逐位元不變。v37 凍結於 8a722d8b（值不動）。
+export const MOBA_SIMULATION_VERSION = "moba-sim.v38";
 
 /** 已知版本。歷史 Challenge 帶的版本若不在其中 ⇒ 不明版本，一律不可重播。 */
 //  ⚠ 舊版本**留著不刪**：它是歷史挑戰「當初用哪一版跑的」的憑據。
-export const KNOWN_SIMULATION_VERSIONS = Object.freeze(["moba-sim.v1", "moba-sim.v2", "moba-sim.v3", "moba-sim.v4", "moba-sim.v5", "moba-sim.v6", "moba-sim.v7", "moba-sim.v8", "moba-sim.v9", "moba-sim.v10", "moba-sim.v11", "moba-sim.v12", "moba-sim.v13", "moba-sim.v14", "moba-sim.v15", "moba-sim.v16", "moba-sim.v17", "moba-sim.v18", "moba-sim.v19", "moba-sim.v20", "moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", "moba-sim.v26", "moba-sim.v27", "moba-sim.v29", "moba-sim.v30", "moba-sim.v31", "moba-sim.v32", "moba-sim.v34", MOBA_SIMULATION_VERSION]);
+export const KNOWN_SIMULATION_VERSIONS = Object.freeze(["moba-sim.v1", "moba-sim.v2", "moba-sim.v3", "moba-sim.v4", "moba-sim.v5", "moba-sim.v6", "moba-sim.v7", "moba-sim.v8", "moba-sim.v9", "moba-sim.v10", "moba-sim.v11", "moba-sim.v12", "moba-sim.v13", "moba-sim.v14", "moba-sim.v15", "moba-sim.v16", "moba-sim.v17", "moba-sim.v18", "moba-sim.v19", "moba-sim.v20", "moba-sim.v21", "moba-sim.v22", "moba-sim.v23", "moba-sim.v24", "moba-sim.v25", "moba-sim.v26", "moba-sim.v27", "moba-sim.v29", "moba-sim.v30", "moba-sim.v31", "moba-sim.v32", "moba-sim.v34", "moba-sim.v35", "moba-sim.v36", "moba-sim.v37", MOBA_SIMULATION_VERSION]);
 
 /**
  * **決定模擬語意的檔案清單**（Slice 2 的版本閘門）。
@@ -312,6 +319,17 @@ export const SIMULATION_SEMANTICS_FILES = Object.freeze([
   "src/battle/moba/playerCombatProfile.js",
   //  2026-12-20（moba-sim.v35 候選）：CombatDecision.v1。只在 combatDecision 層開啟時由引擎的施放迴圈呼叫。
   "src/battle/moba/ai/combatDecisionV1.js",
+  //  2026-12-24（moba-sim.v36 候選）：AI 選手的英雄池與熟練度（ai.pool.v1）。只在 aiMastery "ai.pool.v1" 的規則集由 playerCombatProfile 讀等級。
+  "src/battle/moba/aiHeroPool.js",
+  //  2026-12-25（moba-sim.v37 候選）：19 位英雄的特殊機制。引擎直接或間接載入的八支檔；只在 heroMechanics 層開啟時執行。
+  "src/battle/moba/evolution/commitWindow.js",
+  "src/battle/moba/evolution/continuum.js",
+  "src/battle/moba/evolution/creative.js",
+  "src/battle/moba/evolution/depth.js",
+  "src/battle/moba/evolution/encounter.js",
+  "src/battle/moba/evolution/field.js",
+  "src/battle/moba/evolution/geometry16.js",
+  "src/battle/moba/evolution/policies.js",
 ]);
 
 /**
@@ -792,6 +810,12 @@ export const SIMULATION_SEMANTICS_FINGERPRINTS = Object.freeze({
   "moba-sim.v34": "bf4b4fbb806f0f0e",
   //  v35 候選（2026-12-20，Tactical AI v35／TD-102）：未凍結。v34 那一行的值不得再改（凍結於 d7fb64e1）。
   "moba-sim.v35": "73145474abcd0f80",
+  //  v36 候選（2026-12-24，Core v36；事前契約 review/core-v36/01）：未發布。v35 那一行的值不得再改（凍結於 c2c532b3）。
+  "moba-sim.v36": "03d4050dd333beba",
+  //  v37 候選（2026-12-25，Hero Evolution 後繼；事前契約 review/core-v37/01）：未發布。v36 那一行的值不得再改（凍結於 8237bab0）。
+  "moba-sim.v37": "28acbf3dd4c99131",
+  //  v38 候選（2026-12-25，熟練度改善；事前契約 review/core-v38/01）：未發布。v37 那一行的值不得再改（凍結於 8a722d8b）。
+  "moba-sim.v38": "aab1df14bcd9f7d6",
 });
 
 export const isKnownSimulationVersion = (v) =>

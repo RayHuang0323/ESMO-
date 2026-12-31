@@ -1,3 +1,4 @@
+import { applyMotion } from './mechanicPose.mjs';
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -153,7 +154,7 @@ export function createCandidateRig(asset, spec, batch) {
   const skeletons = new Set();
   model.traverse((node) => { if (node.isSkinnedMesh) skeletons.add(node.skeleton); });
   const editedBones = new Set(Object.values(choreography).flat().map(([name]) => name));
-  for (const name of ['Head', 'Chest', 'HandL', 'UpperArmR', 'ForearmR']) editedBones.add(name);
+  for (const name of ['Head', 'Chest', 'HandL', 'UpperArmR', 'ForearmR', 'UpperArmL', 'ForearmL', 'HandR']) editedBones.add(name);
   for (const recipe of [spec.basic, ...Object.values(spec.skills ?? {})]) {
     for (const [name] of recipe?.artCurve ?? []) editedBones.add(name);
   }
@@ -213,7 +214,7 @@ export function createCandidateRig(asset, spec, batch) {
     if (axis.dot(aim) > -.45) aimBone(nodes.get('HandL'), axis, mixed.copy(axis).lerp(aim, weight));
   }
 
-  function sample(pose, progress = pose.progress, reducedMotion = false) {
+  function sample(pose, progress = pose.progress, reducedMotion = false, motion = null) {
     for (const [node, baseline] of restored) node.quaternion.copy(baseline);
     const clip = clips.get(pose.clip) ?? clips.get('Idle');
     const action = clip ? mixer.clipAction(clip).setLoop(THREE.LoopOnce, 0) : null;
@@ -241,6 +242,11 @@ export function createCandidateRig(asset, spec, batch) {
         );
         node.quaternion.multiply(delta.setFromEuler(rotation));
       }
+    }
+    // Replay the upper body before solving the weapon grip, including trail sub-samples.
+    if (motion && !reducedMotion && pose.state!=='dead') applyMotion(nodes, motion, Math.max(0,pose.progress-progress));
+    if (pose.recipe) {
+      const {hold}=candidateBeats(progress,pose.recipe.cue);
       if (pose.recipe.aim) aimWeapon(pose.effect.targetWorld, pose.recipe.aim * hold);
       if (pose.recipe.grip) solveForegrip(pose.recipe.grip * (0.5 + 0.5 * hold));
     }

@@ -66,6 +66,9 @@ export function applySkillLevelToRule(rule, level) {
   return Object.freeze(next);
 }
 
+/** The cooldown a player sees: since moba-sim.v38 every seat has a fixed skill delay on top of the rule (no such layer: the rule itself). */
+export const shownCooldown = (rule, lag) => (lag === undefined ? rule.cooldown : Math.round((rule.cooldown + lag) * 10) / 10);
+
 export function skillLevelChanges(currentRule, nextRule) {
   if (!currentRule || !nextRule) return [];
   return Object.keys(nextRule).filter((field) => Number.isFinite(nextRule[field])

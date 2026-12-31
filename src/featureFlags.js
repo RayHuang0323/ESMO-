@@ -203,6 +203,25 @@ export const FEATURE_FLAGS = Object.freeze({
    * 關掉 ⇒ 新局回到 career.v32p；進行中的比賽一律維持開局時的規則集。
    */
   mobaCareerV35: false,
+  /**
+   * career.v36（Core v36 候選，2026-12-24，moba-sim.v36；**未核准發布**，只有 Owner 能決定上線）。
+   * 開著 ⇒ 新開的生涯對戰改用 career.v36＝career.v35＋野怪營與地圖對稱（TD-122）、減傷期限（TD-120）、主堡同時倒下（TD-121）、
+   * 只累積自己英雄的熟練度（TD-117）、AI 選手自己的英雄池與選角（TD-108）。與 mobaCareerV35 同時開 ⇒ 取 v36。
+   * 關掉 ⇒ 新局回到原本的規則集；進行中的比賽一律維持開局時的規則集。
+   */
+  mobaCareerV36: false,
+  /**
+   * career.v37（Hero Evolution 後繼候選，2026-12-25，moba-sim.v37；**未核准發布**，只有 Owner 能決定上線）。
+   * 開著 ⇒ 新開的生涯對戰改用 career.v37＝career.v36＋19 位英雄的特殊機制（hero.evolution.v1.6）。與舊的啟用旗標同時開 ⇒ 取最新的。
+   * 關掉 ⇒ 新局回到原本的規則集；進行中的比賽一律維持開局時的規則集。
+   */
+  mobaCareerV37: false,
+  /**
+   * career.v38（熟練度改善候選，2026-12-25，moba-sim.v38；**未核准發布**，只有 Owner 能決定上線）。
+   * 開著 ⇒ 新開的生涯對戰改用 career.v38＝career.v37＋收益遞減的熟練曲線（masteryCurve "v2"）與 AI 新選手自己的既有職涯（ai.pool.v2）。與舊的啟用旗標同時開 ⇒ 取最新的。
+   * 關掉 ⇒ 新局回到原本的規則集；進行中的比賽一律維持開局時的規則集。
+   */
+  mobaCareerV38: true,
 });
 
 /** 單一查詢出口（呼叫端不直接讀物件，日後要改成遠端旗標也只動這裡）。 */

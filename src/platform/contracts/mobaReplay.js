@@ -27,6 +27,7 @@
 // ============================================================================
 
 import { isBattleResultVersion } from "./battleResultVersion.js";
+import { mechanicsShapeError } from "../../battle/moba/presentation/mechanics/mechanicShape.js";
 
 export const MOBA_REPLAY_VERSION = "MobaReplay.v1";
 /** CombatState.v1 的持續狀態區間表（optional additive，見 battle/moba/replay/combatStateReplay.js）。 */
@@ -320,6 +321,10 @@ export function validateMobaReplay(r) {
     if (csError) errors.push(csError);
   }
   // v16：大型物件事件（optional additive）。[[seq, t, key 0/1, side 0/1, bounty, stacks, soul 0/1]…]，seq／t 遞增。
+  if (r.mechanics !== undefined) {
+    const mechanicsError = mechanicsShapeError(r.mechanics, Array.isArray(r.playersMeta) ? r.playersMeta.length : 0);
+    if (mechanicsError) errors.push(`${mechanicsError} 形狀錯誤`);
+  }
   if (r.objectiveEvents !== undefined) {
     const ev = r.objectiveEvents;
     const bad = !Array.isArray(ev) || ev.some((row, i) => !Array.isArray(row) || row.length !== 7 || !row.every(Number.isFinite)
