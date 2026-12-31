@@ -76,7 +76,7 @@ function newBladeTrail(samples, tone) {
   return mesh;
 }
 
-function updateBladeTrails(trails, samples, rig, pose, root, scratch) {
+function updateBladeTrails(trails, samples, rig, pose, root, scratch, motion) {
   const range = pose.recipe?.trail;
   const show = Boolean(range && pose.progress > range[0] && pose.progress < range[1]);
   trails.forEach(({ mesh }) => { mesh.visible = show; });
@@ -86,7 +86,7 @@ function updateBladeTrails(trails, samples, rig, pose, root, scratch) {
   inverse.copy(root.matrixWorld).invert();
   for (let i = 0; i < samples; i++) {
     const t = Math.max(0, pose.progress - i * (0.16 / (samples - 1)));
-    rig.sample(pose, t);
+    rig.sample(pose, t, false, motion);
     trails.forEach(({ mesh, tip, heel }) => {
       tip.getWorldPosition(origin).applyMatrix4(inverse);
       heel.getWorldPosition(back).applyMatrix4(inverse).lerp(origin, .48 + .33 * i / (samples - 1));
@@ -95,7 +95,7 @@ function updateBladeTrails(trails, samples, rig, pose, root, scratch) {
       attribute.setXYZ(i * 2 + 1, origin.x, origin.y, origin.z);
     });
   }
-  rig.sample(pose);
+  rig.sample(pose, pose.progress, false, motion);
   for (const { mesh: trail } of trails) {
     trail.geometry.attributes.position.needsUpdate = true;
     const edge = Math.min(1, (pose.progress - range[0]) * 12, (range[1] - pose.progress) * 12);
@@ -172,7 +172,9 @@ function CandidateHeroActor({
     actor.current.rotation.x = pose.state === 'dead' ? -1.43 * pose.fall : bash;
     actor.current.position.y = pose.state === 'dead' ? 0.58 * pose.fall : bob;
     if (rigid) actor.current.scale.y = dadiCastHeight(pose, reducedMotion);
-    rig.sample(pose, pose.progress, reducedMotion);
+    const motion=!reducedMotion && pose.state!=='dead' && frame?.motionCues?.length
+      ? {cues:frame.motionCues,seat:hero.id}:null;
+    rig.sample(pose, pose.progress, reducedMotion, motion);
     const surface = groundRef?.current;
     if (surface) {
       const correction = rig.groundCorrection(surface, pose.state === 'dead');
@@ -180,7 +182,7 @@ function CandidateHeroActor({
       actor.current.position.y += airborne ? Math.max(0, correction) : correction;
       rig.syncMatrices();
     }
-    updateBladeTrails(trails, sampleCount, rig, pose, mount.current, scratch);
+    updateBladeTrails(trails, sampleCount, rig, pose, mount.current, scratch, motion);
     recordCombatPose(hero.id, heroId, pose);
 
     if (socketRegistry) {

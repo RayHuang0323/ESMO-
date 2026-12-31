@@ -34,10 +34,11 @@
 import { WORLD_BOUNDS, LANES, CAMPS } from "../../../gameData.js";
 import { objectiveLayoutOf, objectivePitOf } from "../../../platform/contracts/objectiveLayout.js";
 import { decodePsRow } from "../../../platform/contracts/mobaReplay.js";
-import { applySkillLevelToRule, SKILL_LEVEL_CAPS } from '../skills/heroSkillLevels.js';
+import { applySkillLevelToRule, shownCooldown, SKILL_LEVEL_CAPS } from '../skills/heroSkillLevels.js';
 import { powerCurveOf, curveMultipliers, curveKAt, phaseIndexOf, peakPhaseOf } from '../heroPowerCurve.js';
 import { createCombatStateIndex, objectiveLogAt, teamBuffsFromCombatStates } from "./combatStateReplay.js";
 import { buildReplayReviveIndex } from "../presentation/reviveEvents.js";
+import { decodeMechanics } from "../presentation/mechanics/mechanicReplay.js";
 
 const clamp01 = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
 
@@ -227,7 +228,7 @@ export function createReplaySource(replay) {
             const rank = row[0];
             //  HeroSkillLevel.v2（moba-sim.v19）：rank 0 ＝ 未解鎖 ⇒ 顯示基礎規則並標 locked（v18 以前的 replay rank 恆 ≥ 1）。
             const rule = rank >= 1 ? applySkillLevelToRule(base, rank) : base;
-            return [slot, { ready: row[2] === 1 && rank >= 1, ...(rank < 1 ? { locked: true } : {}), cd: row[1], cdMax: rule.cooldown, rule,
+            return [slot, { ready: row[2] === 1 && rank >= 1, ...(rank < 1 ? { locked: true } : {}), cd: row[1], cdMax: shownCooldown(rule, replay?.config?.skillLag?.[pm.id]), rule,
               level: { current: rank, cap: SKILL_LEVEL_CAPS[slot],
                 next: rank < SKILL_LEVEL_CAPS[slot] ? rank + 1 : null,
                 nextAt: row[3] || null,
@@ -307,8 +308,17 @@ export function createReplaySource(replay) {
   };
   //  TD-88：播放時刻 t 仍在顯示窗內的復活事件（本場沒有任何復活 ⇒ 不加這個欄位，snapshot 形狀與以前相同）。
   const withRevive = (snap, t) => (snap && reviveIndex.events.length ? { ...snap, reviveMarks: reviveIndex.at(t) } : snap);
+  //  TD-128：英雄機制的專屬特效。只有帶機制層的對局才有這份紀錄；沒有（或損壞）⇒ 原樣回傳，snapshot 形狀與以前相同。
+  //  frame 每 2.5 秒一格：後一格已陣亡、但此刻還活著的英雄，仍以前一格的血量顯示為存活，最後一次出手的特效才看得到。
+  const mechanics = decodeMechanics(replay);
+  const withMechanics = (pair, t) => {
+    if (!mechanics || !pair.snapshot) return pair;
+    const players = pair.snapshot.players.map((p, i) => (p.dead && !pair.prev.players[i].dead && mechanics.aliveAt(p.id, t)
+      ? { ...p, dead: false, hp: pair.prev.players[i].hp, respawn: null, state: pair.prev.players[i].state } : p));
+    return { prev: { ...pair.prev, mechanics }, snapshot: { ...pair.snapshot, players, mechanics } };
+  };
   const first = withRevive(withCombatStates(toSnapshot(frames[0]), frames[0]?.t ?? 0), frames[0]?.t ?? 0);
-  let state = { prev: first, snapshot: first, subTRef };
+  let state = { ...withMechanics({ prev: first, snapshot: first }, frames[0]?.t ?? 0), subTRef };
 
   return {
     /** MobaView3D / BattleCameraController 唯一會呼叫的介面（**只讀**）。 */
@@ -318,7 +328,7 @@ export function createReplaySource(replay) {
     seek(t) {
       const { a, b, f } = frameAt(frames, t);
       if (!a) return;
-      state = { prev: withRevive(withCombatStates(toSnapshot(a), t), t), snapshot: withRevive(withCombatStates(toSnapshot(b) ?? toSnapshot(a), t), t), subTRef };
+      state = { ...withMechanics({ prev: withRevive(withCombatStates(toSnapshot(a), t), t), snapshot: withRevive(withCombatStates(toSnapshot(b) ?? toSnapshot(a), t), t) }, t), subTRef };
       subTRef.current = f;
     },
     hasFrames: frames.length > 0,

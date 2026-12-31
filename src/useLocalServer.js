@@ -25,17 +25,21 @@ import { assembleMatch } from "./battle/moba/matchAssembler.js";
 import { sharedMatchAssemblerDeps } from "./battle/moba/matchAssemblerDeps.js";
 import { buildLiveMatchSetup, persistedLiveConfigOf } from "./battle/moba/liveMatchSetup.js";
 import { resolveCareerRuleset } from "./battle/moba/careerRuleset.js";
+import { liveOpponentDossier } from "./battle/moba/liveOpponentDossier.js";
+//  TD-124：開局設定與上場名單隨本場一起存檔；恢復時照原樣接續，不再用當天的存檔重算。
+import { createMatchStart, startPreparedMatch } from "./battle/moba/matchStartRecord.js";
 //  Sprint 2A Recovery §2.6：落盤規則集無法沿用時不恢復（不靜默換規則）。
 import { resumeRulesetVerdict } from "./battle/moba/resumeRulesetGuard.js";
 //  Sprint 2A Recovery §2.4-4：配對頁啟動的 det.v2 幾何預熱若還沒做完，開戰組裝前同步完成剩下的段（沒啟動過 ⇒ 什麼都不做）。
 import { finishDetGeometryPrewarm } from "./battle/moba/sim/prewarmDetGeometry.js";
 //  Phase 3a-B（Owner 2026-10-25 Review 決策 4）：恢復時沿用的 binding 若含目前不提供的選擇 ⇒ 只提示，不改寫。
 import { keptUnofferedChoices } from "./screens/moba/tacticBook/tacticBookOptions.js";
-import { rulesetById, tacticalDirectorModeOf, templateBalanceOf } from "./platform/contracts/matchRuleset.js";
+import { rulesetById, tacticalDirectorModeOf, templateBalanceOf, v36LayerOf } from "./platform/contracts/matchRuleset.js";
 import { matchSetupHash } from "./platform/contracts/matchSetup.js";
 //  旗標只在開局時讀一次（resolveCareerRuleset → resolveLiveRuleset），結果隨本場設定落盤。
 import { FEATURE_FLAGS } from "./featureFlags.js";
 import { attachTeamReview } from "./battle/moba/tactics/teamReviewObserver.js";
+import { recordMechanics, mechanicFrame } from "./battle/moba/presentation/mechanics/mechanicTrack.js";
 //  DEV 才讀 ?itemsDev=1（見 start() 內；正式 build 由 import.meta.env.DEV 折疊掉）
 import { itemsDevRequested } from "./ui/itemsDevFlag.js";
 
@@ -155,9 +159,9 @@ export function useLocalServer() {
       for (let i = 0; i < 40 && !eng.over; i++) {          // 40 tick = 20 模擬秒/塊
         eng.tick(DT_SIM);
         sincePush += DT_SIM;
-        if (sincePush >= 2 && !eng.over) { useGameStore.getState().pushFrame(eng.snapshot()); sincePush = 0; }
+        if (sincePush >= 2 && !eng.over) { useGameStore.getState().pushFrame(mechanicFrame(eng, eng.snapshot())); sincePush = 0; }
       }
-      useGameStore.getState().pushFrame(eng.snapshot());
+      useGameStore.getState().pushFrame(mechanicFrame(eng, eng.snapshot()));
       persistActiveSnapshot({ status: "active", force: true });
       lastTick.current = performance.now();
       if (eng.over || eng.t > 5400) { ffRef.current = null; setFastForwarding(false); stop(); return; }   // 5400s = 安全上限
@@ -175,7 +179,7 @@ export function useLocalServer() {
       const eng = engineRef.current;
       intervalRef.current = setInterval(() => {
         eng.tick(DT_SIM);                       // ⚠ dt 恆為 DT_SIM
-        useGameStore.getState().pushFrame(eng.snapshot());
+        useGameStore.getState().pushFrame(mechanicFrame(eng, eng.snapshot()));
         //  與 start() 的節拍相同：換倍率後仍要定期保存進度，否則重新整理後會從換倍率那一刻重來
         persistActiveSnapshot({ status: "active" });
         lastTick.current = performance.now();
@@ -257,9 +261,12 @@ export function useLocalServer() {
       opponentRoster: opts.opponentId && aiTeamById(opts.opponentId)
         ? aiRosterAt(aiTeamById(opts.opponentId), careerYearOf(profileState.meta?.days ?? 0).year) : null,
       defaultHeroAssign: HERO_ASSIGN,
+      //  moba-sim.v36：對手每位選手自己的英雄熟練（與選角畫面同一支函式）。其他規則集不推導、不讀。
+      ...(v36LayerOf(ruleset, "aiMastery") !== "ai.neutral.v1" ? { opponentMastery: liveOpponentDossier({ rule: v36LayerOf(ruleset, "aiMastery"), opponentId: opts.opponentId ?? null, days: profileState.meta?.days, seasonState: profileState.competitionByMode?.moba ?? null }) } : {}),
     };
     finishDetGeometryPrewarm();
-    const prepared = prepareLiveMatch(liveInputs);
+    //  TD-124：有開局紀錄（同一場恢復）⇒ 用紀錄組引擎；沒有 ⇒ 照存檔建立（新的一場，或舊版本開的場次）。
+    const prepared = startPreparedMatch({ config: persisted, prepare: () => prepareLiveMatch(liveInputs) });
     if (!prepared.ok) {
       //  不開打、不重試、不換規則：把原因交給畫面（GameView 的 battle-assembly-error），錯誤碼記一次。
       console.error(`[useLocalServer] live match not started (${prepared.stage}): ${prepared.errors.map((e) => `${e.code}@${e.field}`).join(", ")}`, prepared.errors);
@@ -277,12 +284,16 @@ export function useLocalServer() {
       const kept = blueTac?.kind === "binding" ? keptUnofferedChoices(blueTac.binding, tacticalDirectorModeOf(prepared.setup.ruleset), templateBalanceOf(prepared.setup.ruleset)) : [];
       const dropped = prepared.droppedChoices ?? [];
       const substitution = prepared.templateSubstitution ?? null;
-      setDroppedNotice(dropped.length || kept.length || substitution ? { dropped, kept, substitution } : null);
+      const recalculated = prepared.recalculated === true;
+      setDroppedNotice(dropped.length || kept.length || substitution || recalculated ? { dropped, kept, substitution, recalculated } : null);
     }
     const eng = prepared.engine;
     //  teamReview.v1（MOBA Modular Feature Recovery 線 B；旗標 mobaTeamReviewV29，預設關）：只讀觀測器，掛在第一個 tick 之前。
     //  不是規則集層、不進 setup 雜湊；引擎上只多不可列舉的欄位 ⇒ 比賽逐 tick 不變（tools/mfr/check_team_review.mjs）。
     if (FEATURE_FLAGS.mobaTeamReviewV29 === true) attachTeamReview(eng);
+    //  TD-128：英雄機制的呈現紀錄（專屬特效與重播用）。只讀、掛在第一個 tick 之前；規則集沒有機制層 ⇒ 什麼都不掛。
+    //  只有推給畫面的 snapshot 會帶（mechanicFrame）；存檔用的 eng.snapshot() 不變。
+    recordMechanics(eng);
     const { objectiveLayout, talentSelection, replayConfig } = prepared.applied;
     const { setup, setupHash, buildStrategy } = prepared;
 
@@ -325,6 +336,8 @@ export function useLocalServer() {
       //  Phase 3a T4：本場規則集（恢復時沿用）與 setup 身分雜湊（追蹤／對等用）
       ruleset: setup.ruleset,
       matchSetupHash: setupHash,
+      //  TD-124：完整開局設定＋五個席位的選手（約 8 KB；恢復時沿用同一份，換場就跟著場次一起換掉）
+      matchStart: prepared.source === "record" ? persisted.matchStart : createMatchStart({ setup, setupHash, players: profileState.players ?? [], lineup: profileState.lineup ?? null }),
     };
     activeMatchRef.current = {
       sessionId: opts.sessionId ?? null,
@@ -346,11 +359,11 @@ export function useLocalServer() {
       catchUpRef.current = null;
       setResumeProgress(null);
       engineRef.current = eng;
-      const boot = eng.snapshot(); pushFrame(boot); pushFrame(boot); // prev == snapshot
+      const boot = mechanicFrame(eng, eng.snapshot()); pushFrame(boot); pushFrame(boot); // prev == snapshot
       lastTick.current = performance.now();
       intervalRef.current = setInterval(() => {
         eng.tick(DT_SIM);                    // ⚠ dt 恆為 DT_SIM，與 playbackRate 無關
-        useGameStore.getState().pushFrame(eng.snapshot());
+        useGameStore.getState().pushFrame(mechanicFrame(eng, eng.snapshot()));
         persistActiveSnapshot({ status: "active" });
         lastTick.current = performance.now();
         if (eng.over) stop();

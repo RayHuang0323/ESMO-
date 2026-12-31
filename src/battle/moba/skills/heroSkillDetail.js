@@ -90,19 +90,22 @@ export function buildHeroSkillDetail(heroId, slot, live = null, { replay = false
   const rule = live?.rule ?? (selectedTalentId
     ? applyBattleTalentToRule(baseRule, battleTalentById(selectedTalentId), slot) : baseRule);
   const gameplayAvailable = slot !== 'P' && !!rule;
+  //  moba-sim.v38: cdMax already carries the skill delay of the seat; the next level is compared on the same scale (older rulesets: 0)
+  const delay = live?.rule && Number.isFinite(live.cdMax) ? live.cdMax - live.rule.cooldown : 0;
+  const shown = (field, value) => format(field, field === 'cooldown' ? value + delay : value);
   const level = live?.level ? { supported: true, current: live.level.current,
     cap: live.level.cap, next: live.level.next, nextAt: live.level.nextAt } :
     { supported: false, current: null, cap: null, next: null, nextAt: null };
   const nextLevel = live?.level?.nextRule ? skillLevelChanges(rule, live.level.nextRule)
     .map((change) => ({ ...change, label: FIELD_LABELS[change.field] ?? change.field,
-      fromText: format(change.field, change.from), toText: format(change.field, change.to) })) : null;
+      fromText: shown(change.field, change.from), toText: shown(change.field, change.to) })) : null;
   return {
     heroId, slot, name: skill.name, iconUrl: heroSkillIconUrl(heroId, slot),
     description: skill.desc ?? '', gameplayAvailable,
     rule,
     rows: gameplayAvailable ? Object.entries(rule).filter(([key]) => !EXCLUDED.has(key))
       .map(([key, value]) => ({ key, label: FIELD_LABELS[key] ?? key, value: format(key, value) })) : [],
-    baseCooldown: gameplayAvailable ? rule.cooldown : null,
+    baseCooldown: gameplayAvailable ? (delay ? live.cdMax : rule.cooldown) : null,
     cooldownRemaining: gameplayAvailable && Number.isFinite(live?.cd) ? live.cd : null,
     ready: gameplayAvailable && typeof live?.ready === 'boolean' ? live.ready : null,
     targets: targetCapabilities(rule, slot),

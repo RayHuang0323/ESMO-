@@ -62,7 +62,8 @@ export function mobaResultToTransaction(br, ctx = {}) {
   //   BattleResult.v2 契約完全沒有改動。
   const seatOwner = seatPlayers(ctx.lineup ?? null, roster);
   const byId = new Map(roster.map((p) => [p.id, p]));
-  const playerForSeat = (seatId) => seatOwner[seatId] ?? byId.get(seatId) ?? null;
+  //  TD-124：席位來自開局紀錄 ⇒ 查不到人就是那位選手已離隊，不得退回「id 剛好等於席位名」的另一個人。
+  const playerForSeat = (seatId) => seatOwner[seatId] ?? (ctx.seatsAreRecorded === true ? null : byId.get(seatId)) ?? null;
   const win = br.winner === HOME;
 
   // ── 團隊獎勵（Legacy updateEconomy 逐字；marginF 用 Legacy 非 CS 分支的語意）──

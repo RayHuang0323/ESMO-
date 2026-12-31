@@ -1,0 +1,44 @@
+* {box-sizing:border-box}
+body {margin:0;background:#08111b;color:#ecf3fc;font:15px/1.5 system-ui,sans-serif}
+.mechanics-review {max-width:1440px;margin:auto;padding:clamp(12px,2vw,30px)}
+.mechanics-review header {border-left:4px solid #72dfcc;padding:4px 0 8px 14px}
+.mechanics-review header small {font-weight:800;letter-spacing:.12em;color:#8ce2d2}
+.mechanics-review h1 {font-size:clamp(27px,5vw,44px);margin:0;font-weight:900}
+.mechanics-review p {margin:2px 0 8px;color:#a9bdd0}
+.mechanics-review a {color:#9ee8e0}
+.mechanics-select,.mechanics-controls {
+  display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:10px 0;
+}
+.mechanics-select label,.mechanics-controls label {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mechanics-select fieldset {margin:0;padding:0 0 0 8px;border:0;border-left:1px solid #46657e;display:flex;gap:4px}
+.mechanics-select legend {float:left;line-height:40px;padding-right:6px}
+.mechanics-review button,.mechanics-review select {
+  padding:9px 10px;border:1px solid #557387;background:#102334;color:#f0f7ff;
+  font:inherit;cursor:pointer;max-width:100%;min-height:40px
+}
+.mechanics-review button[aria-pressed="true"] {background:#baf1dd;color:#14302c;font-weight:700}
+.mechanics-review :focus-visible {outline:2px solid #93f7e1;outline-offset:2px}
+.mechanics-caption {background:#122031;border-left:3px solid #6cd9c2;padding:8px 12px}
+.mechanics-caption span {margin-left:12px;color:#b4cbdc}
+.mechanics-map {height:clamp(270px,56vh,620px);background:#0c1a27;border:1px solid #406476;position:relative}
+.mechanics-controls input[type=range] {accent-color:#88ecce;min-height:36px}
+.mechanics-mode {margin-left:14px}
+.mechanics-prototypes {margin-top:20px}
+.mechanics-prototypes h2 {font-size:clamp(22px,4vw,32px);margin:0}
+.prototype-field {display:flex;min-height:148px;background:#112437;border:1px solid #54728a}
+.prototype-field>div {flex:1 1 0;min-width:0;display:grid;place-content:center;gap:4px;border-right:1px solid #35506a;position:relative;text-align:center}
+.prototype-field>div[data-ink=true] {background:repeating-linear-gradient(140deg,#283752,#283752 7px,#213045 7px,#213045 14px)}
+.prototype-field span {border:1px solid currentColor;border-radius:3px;padding:4px;font-size:clamp(10px,2vw,14px);font-weight:800}
+.prototype-field .prototype-self {color:#abf8e1;clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);padding-bottom:9px;background:#295049}
+.prototype-field .is-breath {color:#ffe1b2;clip-path:polygon(12% 0,100% 50%,12% 100%,0 50%);padding:10px 14px;background:#6b3827}
+.prototype-foe {color:#ffc1b8;background:#5e292b}
+.prototype-echo {color:#d6c0ff;background:#403363}
+.prototype-route {color:#b8cbde;border-style:dashed!important}
+.prototype-stats {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;color:#d9f4ed}
+.mechanics-review button:disabled {opacity:.46;cursor:default}
+.prototype-log {min-height:70px;margin:4px 0;padding-left:22px;color:#c7d8e7}
+@media(max-width:560px){
+  .mechanics-caption span {display:block;margin-left:0}
+  .mechanics-select fieldset {padding-left:0;border:0}
+  .mechanics-controls label {width:100%}
+}

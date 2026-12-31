@@ -17,6 +17,7 @@ import { draftHeroAssign } from "./moba/draftRoster.js";
 import { mobaResultToTransaction, mobaMatchId } from "../platform/progress/adapters/mobaProgressAdapter.js";
 import { commitMobaMatch } from "../platform/progress/commitMatch.js";
 import { captureReplayFrame, finalizeReplay } from "./moba/replay/replayBuffer.js";
+import { hasMatchStart, matchLineupOf } from "./moba/matchStartRecord.js";
 
 /**
  * @param {object|null} draft  Ban/Pick 結果 {picks,bans}（AppShell → GameView → 本 hook）。
@@ -76,7 +77,9 @@ export function useBattleFeed(draft = null, { roster = null, tacticId = null } =
         const tx = mobaResultToTransaction(result, {
           players: profile.players ?? [],
           // Milestone E：席位 → 實際上場選手（新秀在 b3 時，XP 要發給新秀而不是板凳）
-          lineup: profile.lineup ?? null,
+          // TD-124：中途離開再回來的場次，以開局時坐在席位上的人為準（期間換過先發也不會發錯人）
+          lineup: matchLineupOf({ session: profile.matchmaking?.session ?? null, lineup: profile.lineup ?? null }),
+          seatsAreRecorded: hasMatchStart(profile.matchmaking?.session ?? null),
           streak: blueWinStreak(season.history ?? []),   // MOBA 自己的連勝（不讀 CS）
           fansNow: profile.meta?.fans ?? 0,
           //  F1 粉絲來源權重：origin 取自**現役場次**（MatchOrigin.v1）。

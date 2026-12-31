@@ -28,7 +28,7 @@
 //   而且只在它真的打開了旗標沒開的層時才改用 kind:"tool" 規則集——正式規則集永遠只由旗標決定。
 // ============================================================================
 import { createMatchSetup } from "../../platform/contracts/matchSetup.js";
-import { resolveRulesetForMode, rulesetById, tacticalDirectorModeOf, templateBalanceOf } from "../../platform/contracts/matchRuleset.js";
+import { masteryCurveOf, resolveRulesetForMode, rulesetById, tacticalDirectorModeOf, templateBalanceOf, v36LayerOf } from "../../platform/contracts/matchRuleset.js";
 import { MEASURED_EXCLUSIONS, registryRow, rowAvailableUnder } from "../../platform/tactics/capabilityRegistry.js";
 import { createTacticPlan } from "../../platform/tactics/tacticPlan.js";
 import { leavesOf, nestedOf } from "../../platform/tactics/tacticChoiceMapping.js";
@@ -228,6 +228,7 @@ function normalizeTalentSelections(selections, roster) {
  * @param {object} a.profile       { players, lineup }：profileStore 快照
  * @param {object} a.heroProgress  { loadout, progress? }：heroProgressStore.getLoadout() 的輸出；progress＝heroId → { level }（masteryLoadout "drafted" 才讀）
  * @param {Array}  [a.opponentRoster] 對手當年的 AI 名單（aiRosterAt；masteryLoadout "drafted" 才讀，index 0–4 ⇒ r1–r5）
+ * @param {object} [a.opponentMastery] 對手的名冊（liveOpponentDossier；只有 aiMastery "ai.pool.*" 的規則集會讀，缺了就拒絕開局）
  * @param {object} [a.defaultHeroAssign] 席位 → 預設英雄（HERO_ASSIGN；沒有選角時就是實際上場的英雄）
  * @param {object} [a.ruleset]     resolveLiveRuleset 的結果（開局解析一次／恢復沿用）；未給 ⇒ 依 flags 解析
  * @param {object} [a.flags]       未給 ruleset 時用
@@ -237,7 +238,7 @@ function normalizeTalentSelections(selections, roster) {
  * @param {"session"|"local"} a.seedSource
  * @returns {{ ok: boolean, setup: object|null, errors: object[], buildStrategy: string|null, notes: string[] }}
  */
-export function buildLiveMatchSetup({ opts = {}, profile = {}, heroProgress = {}, ruleset = null, flags = null, opponentTeam = null, opponentRoster = null, defaultHeroAssign = null, seed: rawSeed, seedSource } = {}) {
+export function buildLiveMatchSetup({ opts = {}, profile = {}, heroProgress = {}, ruleset = null, flags = null, opponentTeam = null, opponentRoster = null, opponentMastery = null, defaultHeroAssign = null, seed: rawSeed, seedSource } = {}) {
   const seed = normalizeLiveSeed(rawSeed, seedSource);
   const rs = ruleset ?? resolveLiveRuleset({ flags }).ruleset;
   const L = rs.layers ?? {};
@@ -275,12 +276,12 @@ export function buildLiveMatchSetup({ opts = {}, profile = {}, heroProgress = {}
   //  其他規則集一行都不經過這裡 ⇒ v20～v32 的 setup 逐字不變。
   let combat = null;
   if (L.masteryLoadout === "drafted") {
-    const built = buildCombatProfiles({ roster, defaultHeroAssign,
+    const built = buildCombatProfiles({ roster, defaultHeroAssign, aiMasteryRule: v36LayerOf(rs, "aiMastery"),
       blue: { players, lineup, heroProgress: heroProgress.progress ?? null },
-      red: { players: Array.isArray(opponentRoster) ? opponentRoster : null } });
+      red: { players: Array.isArray(opponentRoster) ? opponentRoster : null, dossier: opponentMastery } });
     if (!built.ok) return { ok: false, setup: null, errors: built.errors.map((code) => ({ code, field: "combatProfiles", message: code })), buildStrategy, notes, droppedChoices: [], templateSubstitution: null };
     notes.push(...built.notes.map((n) => `combatProfile ${n}`));
-    combat = combatSetupInputs(built.profiles);
+    combat = combatSetupInputs(built.profiles, masteryCurveOf(rs));
     if (L.playerStatSides !== "both") combat.playerSlots.red = [];
   }
   const input = {

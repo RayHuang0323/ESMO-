@@ -45,9 +45,12 @@ import { OBJ_SKILL_MECHANICS, LANE_SKILL_SINGLE, LANE_SKILL_AREA } from './battl
 import {
   HERO_SKILL_LEVEL_CONTRACT, SKILL_LEVEL_CAPS, skillLevelsAtMatchLevel,
   applySkillLevelToRule, nextSkillUnlock,
+  shownCooldown,
 } from './battle/moba/skills/heroSkillLevels.js';
 import { curveKAt, phaseIndexOf } from './battle/moba/heroPowerCurve.js';
 //  moba-sim.v35 候選（Tactical AI v35，TD-102）：戰鬥決策共用接口 CombatDecision.v1（只在 combatDecision 層開啟時使用）。
+import { createEvolution } from './battle/moba/evolution/encounter.js';
+import { CORE as HERO_EVOLUTION_CORE } from './battle/moba/evolution/continuum.js';
 import { COMBAT_DECISION_MODES, sidesOf as cdSidesOfV35, buffWindow as cdBuffWindowV35, pickAlly as cdPickAllyV35, pickEnemyTarget as cdPickEnemyTargetV35, teamFocus as cdTeamFocusV35, engageBias as cdEngageBiasV35 } from './battle/moba/ai/combatDecisionV1.js';
 import { OBJECTIVE_LAYOUT, normalizeObjectiveLayout, objectivePitsFor } from './platform/contracts/objectiveLayout.js';
 //  Phase 3a-C2：戰術資料（knobs／Tactical Identity／戰術階段）的唯一讀取入口（static 模式＝設定值原樣回傳）。
@@ -155,6 +158,8 @@ export class LogicEngine {
   static SUPPORTS_HERO_REVIVE_V3 = true;
   //  moba-sim.v35 候選（Tactical AI v35，TD-102）：有 configureCombatDecision（CombatDecision.v1）；組裝器以此做能力檢查。
   static SUPPORTS_COMBAT_DECISION = true;
+  //  moba-sim.v36 候選（Core v36）：有 configureCoreV36（野怪營、地圖對稱、減傷期限、主堡同時倒下）；組裝器以此做能力檢查。
+  static SUPPORTS_CORE_V36 = true;
   //  C3-1 laneFrame（TD-3A-23 §2.4-9）：這個引擎的 configureMatch 認得 `laneFrame` 並原樣交給 Director（轉換在 Director）。
   //  組裝器以此做能力檢查：規則集要求 teamRelative、引擎卻沒有宣告 ⇒ deps_missing（ESMO_BALANCE_ROOT 跨樹 A/B 不得默默照對調跑）。
   static SUPPORTS_LANE_FRAME = true;
@@ -605,6 +610,42 @@ export class LogicEngine {
     this._combatDecisionV1 = { mode, sides: cdSidesOfV35(mode), focus: { blue: { t: -1, id: null }, red: { t: -1, id: null } },
       stats: { blue: counters(), red: counters() } };
   }
+  /**
+   * moba-sim.v36 候選（Core v36，review/core-v36/01）：四個引擎層的入口；組裝器在 configureCombatDecision 之後呼叫一次，不論有沒有戰術。
+   * _coreV36 只在這裡建立 ⇒ v20～v35 的引擎欄位逐字不變（stateDigest 走所有可列舉欄位）。
+   */
+  configureCoreV36({ jungleCamp, mapSymmetry, skillGuard, nexusTie }) {
+    if (this._simKernel?.det && currentSimKernel() !== this._simKernel) return withSimKernel(this._simKernel, () => this.configureCoreV36(...arguments));   // C2 det.v2
+    if (this.t > 0) throw new Error("configureCoreV36 must run before the first tick");
+    if (jungleCamp === "v2" || jungleCamp === "v3") this._jungleCampV2 = true;
+    this._coreV36 = { finishCamp: jungleCamp === "v3", mapSymmetry: mapSymmetry === "v1", skillGuard: skillGuard === "v2", nexusTie: nexusTie === "v1" };
+    if (this._coreV36.mapSymmetry) this._mirrorCampsV36();
+  }
+  /**
+   * moba-sim.v38 masteryCurve "v2"：每一席的技能銜接延遲（秒；來自該選手對這位英雄的熟練等級，heroProgress.masteryEffect）。
+   * 英雄技能放出後，冷卻結束還要再過這段時間才接得上下一次。_skillLagV38 只在這裡建立 ⇒ v20～v37 的引擎欄位逐字不變。
+   */
+  configureSkillRhythm(lagBySeat) {
+    if (this.t > 0) throw new Error("configureSkillRhythm must run before the first tick");
+    this._skillLagV38 = Object.fromEntries(this.players.map((p) => [p.id, lagBySeat[p.id]]));
+  }
+  /**
+   * v36 mapSymmetry "v1"（TD-122）：紅方營地＝藍方同一座營地繞地圖中心轉 180°（小怪站位與待機繞圈）。
+   * 以前營地中心是旋轉對稱，小怪站位卻是平移、待機相位各自由 id 算出 ⇒ 兩側打野面對的隊形不同。血量、攻擊、重生時間都不動。
+   */
+  _mirrorCampsV36() {
+    const camps = this.neutrals?.camps ?? [];
+    for (const red of camps) {
+      const blue = red.side === "red" ? camps.find((c) => c.id === red.id.replace("red", "blue")) : null;
+      if (!blue) continue;
+      red.idlePhase = blue.idlePhase + Math.PI;
+      red.members.forEach((m, i) => {
+        m.dx = -blue.members[i].dx; m.dy = -blue.members[i].dy;
+        m.homePos.x = m.pos.x = red.homePos.x + m.dx;
+        m.homePos.y = m.pos.y = red.homePos.y + m.dy;
+      });
+    }
+  }
   /** v35 CombatDecision.v1：診斷計數（不是 KPI）——選了和最近不同的目標、選了集火目標。 */
   _cdNoteTargetV35(CD, p, cands, pick, cdx) {
     const S = CD.stats[p.side];
@@ -874,7 +915,9 @@ export class LogicEngine {
       for (const d of this._passiveDots) {
         if (d.target.dead || this.t >= d.until) continue;
         const amt = d.dps * dt;
-        this._damageHero(d.target, amt);
+        const before = d.target.hp;
+        const absorbed = this._damageHero(d.target, amt);
+        this._recordMechanicDamage("passive-dot", d.src.id, d.target, before, amt, absorbed);
         d.src.dmg += amt; d.target.hitBy.set(d.src.id, this.t);
         if (d.target.hp <= 0 && !d.target.dead) { this._resolveKill(d.src, d.target); continue; }
         keep.push(d);
@@ -1002,8 +1045,11 @@ export class LogicEngine {
 
   _passiveStrike(p, q, amt, trueDmg) {
     if (!q || q.dead || q.hp <= 0) return;
+    const before = q.hp;
+    let absorbed = 0;
     if (trueDmg) q.hp -= amt;
-    else { amt *= this._heroSkillDamageFactor(q); this._damageHero(q, amt); }
+    else { amt *= this._heroSkillDamageFactor(q); absorbed = this._damageHero(q, amt); }
+    this._recordMechanicDamage(trueDmg ? "passive-true" : "passive", p.id, q, before, amt, absorbed);
     p.dmg += amt; q.hitBy.set(p.id, this.t);
     if (q.hp <= 0 && !q.dead) this._resolveKill(p, q);
   }
@@ -1178,7 +1224,9 @@ export class LogicEngine {
     }
     if (this.heroSkillsOn && this.t < (p.heroSkillRootUntil ?? 0)) se("root", p.heroSkillRootUntil);
     if (this.heroSkillsOn && this._heroTaunter(p)) se("taunt", p.heroSkillTauntUntil, { sourceId: p.heroSkillTauntSourceId });
-    if (this.heroSkillsOn && this.t < (p.heroSkillGuardUntil ?? 0)) {
+    const guardV36 = this._activeGuardV36(p);
+    if (guardV36) se("guard", guardV36.until, null, { reduction: guardV36.reduction });
+    else if (this.heroSkillsOn && this.t < (p.heroSkillGuardUntil ?? 0)) {
       se("guard", p.heroSkillGuardUntil, null, { reduction: p.heroSkillGuardReduction });
     }
     //  CombatState.v1：受害者身上的持續傷害（root-dot 的排程本身就是權威來源；同一目標取最晚到期）。
@@ -1341,8 +1389,8 @@ export class LogicEngine {
     return this._heroTaunter(p)?.pos ?? intended;
   }
   _heroGuardFactor(p) {
-    const guard = this.heroSkillsOn && this.t < (p.heroSkillGuardUntil ?? 0)
-      ? 1 - p.heroSkillGuardReduction : 1;
+    const guard = this._coreV36?.skillGuard ? 1 - (this._activeGuardV36(p)?.reduction ?? 0)
+      : this.heroSkillsOn && this.t < (p.heroSkillGuardUntil ?? 0) ? 1 - p.heroSkillGuardReduction : 1;
     //  Passive Runtime v2：常駐承傷修正併在這裡 ⇒ 普攻／技能／裝備三條路徑一次涵蓋。未開啟 ⇒ 不乘。
     return this.heroPassivesOn ? guard * this._heroPassiveTakenK(p) : guard;
   }
@@ -2015,8 +2063,27 @@ export class LogicEngine {
     return true;
   }
 
+  /**
+   * moba-sim.v36 skillGuard "v2"（TD-120）：這一刻還在期限內、最強的那個減傷（同強度取較晚到期的）；沒有 ⇒ null。
+   * 每個減傷各自記期限（p.heroSkillGuards）⇒ 過期的不會被之後的減傷重新啟用，弱的也不會蓋掉或延長強的。其他規則集沒有這份清單 ⇒ 恆為 null。
+   */
+  _activeGuardV36(p) {
+    let best = null;
+    if (this.heroSkillsOn) for (const g of p.heroSkillGuards ?? []) if (this.t < g.until && (!best || g.reduction > best.reduction || (g.reduction === best.reduction && g.until > best.until))) best = g;
+    return best;
+  }
+
+  /** Is a damage reduction still running on p? The one question the hero mechanics layer asks, whichever way this ruleset keeps its guards (moba-sim.v36: a list; before: two fields). */
+  _heroGuarded(p) {
+    return this._coreV36?.skillGuard ? this._activeGuardV36(p) !== null : this.t < p.heroSkillGuardUntil;
+  }
+
   _applyHeroSkillGuard(target, duration, reduction) {
     if (!target) return;
+    if (this._coreV36?.skillGuard) {
+      target.heroSkillGuards = [...(target.heroSkillGuards ?? []).filter((g) => this.t < g.until), { reduction, until: this.t + duration }];
+      return;
+    }
     target.heroSkillGuardReduction = Math.max(target.heroSkillGuardReduction ?? 0, reduction);
     target.heroSkillGuardUntil = Math.max(target.heroSkillGuardUntil ?? 0, this.t + duration);
   }
@@ -2163,9 +2230,36 @@ export class LogicEngine {
     }
   }
 
+  configureHeroMechanics({mode, roster, version = HERO_EVOLUTION_CORE, policy, playerSlots}) {
+    if (mode !== 'evo.v1' || this._heroMechanics) throw new Error('Invalid hero mechanics layer');
+    this._heroMechanics = createEvolution(this, roster, version, policy, playerSlots, dist);
+  }
+
+  /** Hero mechanics never walk a hero deeper into an enemy tower. The layer asks before it announces a goal, `_navMove` before it follows one. */
+  _mechanicGoalRefused(p, goal) {
+    return Object.values(this.towers).some((tw) => tw.hp > 0 && tw.side !== p.side
+      && dist(goal, tw.pos) <= this.towerRange(tw) && dist(goal, tw.pos) <= dist(p.pos, tw.pos));
+  }
+
+  _applyItemHit(source, target, hit, rule, raw) {
+    const before = target.hp;
+    this.items.applyDamage(target, hit, this.t);
+    const loss = Math.max(0, Math.max(0, before) - Math.max(0, target.hp));
+    const shieldLoss = hit.total - (before - target.hp);
+    const absorbed = shieldLoss > 1e-9 ? shieldLoss : 0;
+    this._heroMechanics.onDamage(source, target, hit, rule, loss, absorbed, raw);
+  }
+
+  _recordMechanicDamage(kind, id, target, before, raw, absorbed = 0) {
+    if (!this._heroMechanics) return;
+    const loss = Math.max(0, Math.max(0, before) - Math.max(0, target.hp));
+    this._heroMechanics.recordDamage({ t: this.t, kind, id, target: target.id, raw, loss, absorbed });
+  }
+
   _heroSkillStep() {
     if (!this.heroSkillsOn) return;
     if (this._laneSkillHits.length) this._applyLaneSkillHits();
+    const evo = this._heroMechanics;
     const casts = [];
     const due = this.heroSkillPending.filter((entry) => entry.at <= this.t);
     this.heroSkillPending = this.heroSkillPending.filter((entry) => entry.at > this.t);
@@ -2326,6 +2420,7 @@ export class LogicEngine {
           ability: 'hero:W', skillId: rule.skillId, feedback: 'skill', life: 1.6 });
       }
     }
+    evo?.beforeSkills();
     for (const p of this.players) {
       if (p.dead || ((this.t < (p.heroSkillControlUntil ?? 0)
         || this.t < (p.heroSkillSilenceUntil ?? 0)) && !Object.values(this.heroSkills[p.id] ?? {})
@@ -2333,7 +2428,13 @@ export class LogicEngine {
       //  moba-sim.v35 CombatDecision.v1：只在該側開啟時才有 CD／cdx；關閉 ⇒ 下面每一個分支都走原式（逐字不變）。
       const CD = this._combatDecisionV1?.sides[p.side] ? this._combatDecisionV1 : null;
       let cdx = null;
-      for (const [slot, rule] of Object.entries(this.heroSkills[p.id] ?? {})) {
+      const kit = this.heroSkills[p.id] ?? {};
+      const view = Object.entries(evo ? evo.kitView(p, kit) : kit);
+      const hints = evo ? new Map(view.map(([slot, rule]) => [slot, evo.hint(p, slot, rule)])) : null;
+      if (hints) view.sort(([a], [b]) => Number(hints.get(b)?.use === true) - Number(hints.get(a)?.use === true));
+      for (const [slot, rule] of view) {
+        const hint = hints?.get(slot);
+        if (hint?.use === false) continue;
         if (this.t < (p.heroSkillReadyAt[slot] ?? 0)) continue;
         //  HeroSkillLevel.v2（v19）：未解鎖（rank 0）的技能不能放——Lv1 只有一招、R 要 Lv6。
         if (this.heroSkillLevelSystem && (p.heroSkillLevels?.[slot] ?? 1) < 1) continue;
@@ -2342,7 +2443,7 @@ export class LogicEngine {
         if (CD) {
           cdx ??= this._cdCtxV35(p);
           //  增益時機（Q／W／E；R 照 v19 ultHold）：false ⇒ 這個 tick 不放（不進冷卻）。
-          if (slot !== 'R' && !CD.ablate?.buff && cdBuffWindowV35(p, rule, cdx) === false) { CD.stats[p.side].buffHeld++; continue; }
+          if (slot !== 'R' && !CD.ablate?.buff && hint?.use !== true && cdBuffWindowV35(p, rule, cdx) === false) { CD.stats[p.side].buffHeld++; continue; }
           //  保護／強化隊友：威脅評估選人；沒有人需要 ⇒ 保留。候選範圍與原式相同（targeted-ally-shield 含自己，其餘不含）。
           const selfOk = rule.mechanic === 'targeted-ally-shield';
           const allyCands = [];
@@ -2443,7 +2544,7 @@ export class LogicEngine {
         if (rule.mechanic === 'ally-blink') {
           let ally = null, nearestAlly = rule.range;
           for (const q of this.players) {
-            if (q.dead || q.side !== p.side || q === p) continue;
+            if (q.dead || q.side !== p.side || q === p || (hint?.targetId && q.id !== hint.targetId)) continue;
             const d = dist(p.pos, q.pos);
             if (d < nearestAlly || (d === nearestAlly && q.id < (ally?.id ?? 'z'))) {
               ally = q; nearestAlly = d;
@@ -2453,7 +2554,7 @@ export class LogicEngine {
             const from = { ...p.pos }, target = { ...ally.pos };
             const dx = target.x - from.x, dy = target.y - from.y;
             const ux = dx / (nearestAlly || 1), uy = dy / (nearestAlly || 1);
-            casts.push({ p, foe: ally, rule, slot, from, target, ux, uy, nearest: nearestAlly });
+            casts.push({ p, foe: ally, rule, slot, from, target, ux, uy, nearest: nearestAlly, ...(hint?.to ? { mechanicLanding: hint.to } : {}) });
           }
           continue;
         }
@@ -2554,8 +2655,8 @@ export class LogicEngine {
       }
     }
     const castThisTick = new Set();
-    for (const c of casts) {
-      const { p, foe, rule, slot, from, target, ux, uy, nearest } = c;
+    for (let c of casts) {
+      let { p, foe, rule, slot, from, target, ux, uy, nearest } = c;
       if (p.dead || castThisTick.has(p.id)) continue;
       //  v29 heroRevive v1：同一 tick 另一位施放者已經把目標救回來 ⇒ 這一次不施放（不進冷卻、不重設目標的血量與冷卻）。
       if (this._reviveV29 && rule.mechanic === 'revive-target' && !foe?.dead) continue;
@@ -2568,7 +2669,12 @@ export class LogicEngine {
       //  Tactical AI Phase 1（v19）P0-2：大招保留——R 不再「冷卻好就放」。
       if (slot === 'R' && this.rules.ultHoldV19 && this._ultHoldV19(c)) continue;
       castThisTick.add(p.id);
-      p.heroSkillReadyAt[slot] = this.t + rule.cooldown * this._heroSkillCooldownFactor(p);
+      //  moba-sim.v38：冷卻結束後還要一段技能銜接時間（越熟練越短）。沒有這一層 ⇒ 加 0，浮點結果逐位元不變。
+      p.heroSkillReadyAt[slot] = this.t + rule.cooldown * this._heroSkillCooldownFactor(p) + (this._skillLagV38 ? this._skillLagV38[p.id] : 0);
+      if (evo) {
+        rule = { ...rule, evolutionCastSeq: evo.nextCastSeq() };
+        c = { ...c, rule };
+      }
       if (this.heroPassivesOn) {
         this._passiveEvent('skill-cast', p, null, { slot });
         if (foe && foe !== p && foe.side === p.side && !c.objective) this._passiveEvent('ally-cast', p, foe, { slot });
@@ -2580,6 +2686,7 @@ export class LogicEngine {
           radius: c.objective.lane.radius, max: c.objective.lane.max, amount: c.objective.lane.amount,
           rule, slot, at: this.t + delay });
         this.laneSkillStats.casts++;
+        evo?.onCast(c);
         this.pushFx({ type: OBJ_SKILL_ULT.has(rule.mechanic) ? 'ult' : 'line', pos: from, target: { ...target },
           sourceId: p.id, targetId: c.objective.memberId, targetKind: 'minion', ability: `hero:${slot}`,
           skillId: rule.skillId, feedback: 'skill', life: Math.max(1.2, delay + 0.9) });
@@ -2592,6 +2699,7 @@ export class LogicEngine {
         this._objSkillHits.push({ p, objectiveId: c.objective.objectiveId, memberId: c.objective.memberId,
           amount: ((rule.damage ?? 0) + p.power * (rule.powerRatio ?? 0)) * (this.rules.objSkillDmgK ?? 1),
           rule, slot, at: this.t + delay });
+        evo?.onCast(c);
         this.pushFx({ type: OBJ_SKILL_ULT.has(rule.mechanic) ? 'ult' : 'line', pos: from, target: { ...target },
           sourceId: p.id, targetId: c.objective.memberId ?? c.objective.objectiveId, ability: `hero:${slot}`,
           skillId: rule.skillId, feedback: 'skill', life: Math.max(1.2, delay + 0.9) });
@@ -2661,8 +2769,11 @@ export class LogicEngine {
         else foe.heroSkillReadyAt = {};
         fxTarget = { ...foe.pos };
       } else if (rule.mechanic === 'area-taunt-guard') {
-        p.heroSkillGuardReduction = rule.reduction;
-        p.heroSkillGuardUntil = Math.max(p.heroSkillGuardUntil ?? 0, this.t + rule.guardDuration);
+        if (this._coreV36?.skillGuard) this._applyHeroSkillGuard(p, rule.guardDuration, rule.reduction);
+        else {
+          p.heroSkillGuardReduction = rule.reduction;
+          p.heroSkillGuardUntil = Math.max(p.heroSkillGuardUntil ?? 0, this.t + rule.guardDuration);
+        }
         for (const q of this.players) {
           if (q.dead || q.side === p.side || dist(from, q.pos) > rule.range) continue;
           q.heroSkillTauntSourceId = p.id;
@@ -2864,7 +2975,7 @@ export class LogicEngine {
       } else if (rule.mechanic === 'ally-blink') {
         const distance = Math.min(rule.blinkDistance, Math.max(0, nearest - 0.9));
         if (rule.blinkMode === 'pull-to-caster') {
-          const landing = { x: from.x + ux * distance, y: from.y + uy * distance };
+          const landing = c.mechanicLanding ?? { x: from.x + ux * distance, y: from.y + uy * distance };
           this._navTeleport(foe, landing);
           fxTarget = { ...foe.pos };
         } else {
@@ -2902,6 +3013,7 @@ export class LogicEngine {
           }
         }
       }
+      evo?.onCast({ ...c, end: fxTarget });               // end = where the effect really ends (a wall has its full length, not the distance to the foe)
         this.pushFx({ type: ['shield-burst', 'ally-shield', 'targeted-ally-shield', 'team-shield', 'self-shield', 'area-taunt-guard', 'area-taunt', 'area-control', 'area-silence', 'area-mark', 'blink-shield', 'silence-target', 'target-mark', 'target-heal', 'area-heal', 'ally-blink', 'empowered-strike', 'team-haste', 'targeted-ally-haste', 'barrier-line', 'area-dot', 'team-buff', 'cleanse-guard', 'self-guard', 'self-buff', 'stealth', 'split-projectile', 'revive-target', 'team-guard', 'targeted-ally-guard', 'targeted-empower', 'targeted-cdr', 'execute-strike', 'pull-target'].includes(rule.mechanic) ? 'ult' : 'line', pos: from, target: fxTarget, sourceId: p.id,
         targetId: foe.id, ability: `hero:${slot}`, skillId: rule.skillId,
         feedback: 'skill', life: rule.mechanic === 'projectile' ? rule.travel + 0.22
@@ -2933,20 +3045,25 @@ export class LogicEngine {
           : rule.mechanic === 'execute-strike' || rule.mechanic === 'pull-target' ? 1.4
           : rule.mechanic === 'dash-wall' ? rule.wallDuration + 0.25 : 1.6 });
     }
+    evo?.flushCasts();
     // Apply all hits before death resolution; avoids a first-caster advantage.
     const itemHits = [];
     for (const { source, target, damage, rule } of hits) {
       if (this.itemsOn) {
         const resolved = this._heroGuardHit(target, this.items.resolveAbilityHit(source, target, damage, rule.damageType));
         source.dmg += resolved.total;
-        this.items.applyDamage(target, resolved, this.t);
+        if (evo) this._applyItemHit(source, target, resolved, rule, damage);
+        else this.items.applyDamage(target, resolved, this.t);
         itemHits.push([source, target, damage, resolved]);
       } else {
         source.dmg += damage;
         this._damageHero(target, damage);
       }
     }
-    if (itemHits.length) this.items.afterDamage(itemHits, this.players, this.t, (q) => this._igniteCut(q));
+    if (itemHits.length) {
+      this.items.afterDamage(itemHits, this.players, this.t, (q) => this._igniteCut(q));
+      evo?.afterDamage(itemHits);
+    }
     for (const [foe, vector] of knock) {
       if (!foe.dead && foe.hp > 0) this._navTeleport(foe, {
         x: foe.pos.x + vector.x, y: foe.pos.y + vector.y,
@@ -3249,14 +3366,16 @@ export class LogicEngine {
    * 未啟用技能層 ⇒ `shield` 恆為 0 ⇒ 與基準逐位元相同（`foe.hp -= amt`）。
    */
   _damageHero(foe, amt) {
+    let absorbed = 0;                                     // returned for the damage record: what the shield took (a guard is not a shield)
     amt *= this._heroGuardFactor(foe);
     if ((this.spellsOn || this.itemsOn || this.heroSkillsOn) && foe.shield > 0 && this.t < foe.shieldUntil) {
-      const absorbed = Math.min(foe.shield, amt);
+      absorbed = Math.min(foe.shield, amt);
       foe.shield -= absorbed;
       amt -= absorbed;
       if (foe.shield <= 0) { foe.shield = 0; foe.shieldUntil = 0; }
     }
     foe.hp -= amt;
+    return absorbed;
   }
 
   /** 依 engineId 取 mods；未啟用 / 該席位無資料 ⇒ null（＝走原始路徑）。 */
@@ -4142,8 +4261,10 @@ export class LogicEngine {
     if (this.rules.decisionV17) {
       const mine = this.neutrals.camps.filter((c) => c.alive && c.side === p.side);
       if (!mine.length) return null;
-      const buff = mine.filter((c) => c.type === "buff");
-      //  ① Buff 營優先（多座就取最近的）
+      //  v36（jungleCamp "v3"）：打到一半的營地先打完——還有被自己打傷、活著的小怪。剛重生的 Buff 營等一下再拿。
+      const begun = this._coreV36?.finishCamp ? mine.filter((c) => c.members.some((m) => m.alive && m.participants.has(p.id))) : [];
+      const buff = begun.length ? begun : mine.filter((c) => c.type === "buff");
+      //  ① Buff 營優先（多座就取最近的）；v36 有打到一半的 ⇒ 那一座
       if (buff.length) {
         return buff.reduce((b, c) => (dist(p.pos, c.pos) < dist(p.pos, b.pos) ? c : b));
       }
@@ -4229,6 +4350,11 @@ export class LogicEngine {
       const o = key ? this.neutrals[key] : null;
       if (o?.alive && dist(p.pos, o.pos) < 9) return "打目標";
     }
+    //  v36（TD-122）：站在自己打到一半的營地裡＝正在清野，不是發呆。以前只有下面的「短暫冷卻」擋著：野怪那一下被補血蓋過，人就被派去推線、殘血小怪補滿。
+    //  條件與營地的傷害判定一致（在營地範圍內、還有自己打傷的活著的小怪）。
+    if (this._coreV36?.finishCamp && st === "打野" && this.neutrals.camps.some((c) => c.alive && c.side === p.side
+      && dist(p.pos, c.homePos) <= R.campLeashRange && dist(p.pos, c.pos) <= R.campAggroRange
+      && c.members.some((m) => m.alive && m.participants.has(p.id)))) return "清野";
     //  短暫冷卻：剛被打完，站一下再動（不是計時器掩蓋——有上限且只在剛受傷後成立）
     const since = this.t - (p.lastDamagedAt ?? -Infinity);
     if (since < (R.idleCooldownSec ?? 3)) return "短暫冷卻";
@@ -4272,8 +4398,10 @@ export class LogicEngine {
     //  ① 打野：回去跑野區路線（Buff 優先）
     if (p.role === "jungle") {
       const camp = this._nextCampV3(p);
-      if (camp && dist(p.pos, camp.pos) > 1.5) {
-        return { pos: camp.pos, st: "打野", fsm: "FARM", intent: "續跑野區路線" };
+      //  v36（TD-122）：和主要路線走到同一個點（小怪內側），不是營地中心——兩個點輪流當目標，人就在營地裡來回晃。
+      const spot = (camp && this._coreV36?.mapSymmetry && this._campStandTarget(p, camp)) || camp?.pos;
+      if (camp && dist(p.pos, spot) > 1.5) {
+        return { pos: spot, st: "打野", fsm: "FARM", intent: "續跑野區路線" };
       }
     }
     //  ② 推進：壓向這一路的敵方前線建築。
@@ -4757,7 +4885,9 @@ export class LogicEngine {
       if (p.dead || this.t >= (p.igniteUntil ?? 0)) continue;
       const src = this.players.find((q) => q.id === p.igniteBy) ?? null;
       const amt = R.igniteDps * dt;
-      this._damageHero(p, amt);
+      const before = p.hp;
+      const absorbed = this._damageHero(p, amt);
+      this._recordMechanicDamage("ignite", src?.id ?? null, p, before, amt, absorbed);
       if (src) { src.dmg += amt; p.hitBy.set(src.id, this.t); }
       if (p.hp <= 0 && !p.dead && src) this._resolveKill(src, p);
     }
@@ -5423,7 +5553,8 @@ export class LogicEngine {
 
       const livingMembers = (c.members ?? []).filter((m) => m.alive && m.hp > 0)
         .sort((a, b) => a.index - b.index);
-      const campHits = alive.filter((p) => p.role === "jungle")
+      //  v36（jungleCamp "v3"）：在營地裡的人才打得到野怪——與上面「誰能當目標」同一個條件。以前從外側先打到外圍小怪 ⇒ 下一刻判定離營、補滿。
+      const campHits = (this._coreV36?.finishCamp ? eligible : alive).filter((p) => p.role === "jungle")
         .map((p) => {
           const victim = livingMembers.slice().sort((a, b) =>
             dist(p.pos, a.pos) - dist(p.pos, b.pos) || a.index - b.index)[0] ?? null;
@@ -5479,6 +5610,12 @@ export class LogicEngine {
    * v1：在移動迴圈內就地呼叫（舊行為）。
    * v2：全員移動完後才統一呼叫 ⇒ 所有人看到的是彼此的**最終位置**，與迭代順序無關。
    */
+  _basicAttackPower(p, dt, lateFactor, bonus, buffed) {
+    const R = this.rules;
+    return (p.power * dt * R.dmgK + bonus) * lateFactor * (buffed ? R.combatBuffDamageK : 1) *
+      this._dragonPowerK(p.side);
+  }
+
   _combatStep(p, effLane, alive, dt, lateFactor, pendingHits) {
     const R = this.rules;
     const K = this.tacticOn ? this.director.knobs(p.side) : null;
@@ -5489,16 +5626,22 @@ export class LogicEngine {
     if (this.itemsOn) this.items.fountainEdge(p, nearFountain, this.t, (q) => this._applyMatchLevel(q));
     // S29（順序偏差修正 ③）：舊碼 alive.find ⇒ 一律打「陣列索引最小」的敵人
     //   （藍方永遠先集火 r1、紅方永遠先集火 b1）。改為打**最近的**敵人 ⇒ 順序無關。
+    const evolution = this._heroMechanics;
+    const buffed = R.neutralObjectives && (this.t < (p.redBuffUntil ?? 0) || this.t < (p.blueBuffUntil ?? 0));
+    const occupied = evolution ? evolution.occupyAttack(p, this._basicAttackPower(p, dt, lateFactor, 0, buffed) *
+      this._heroSkillPowerFactor(p)) : false;
+    const baseRange = this._engageRange(p);
+    const combatRange = occupied ? 0 : evolution ? evolution.attackRange(p, baseRange) : baseRange;
     let foe = null;
     //  P0-3 ④：集火品質。只有 playerStatsOn 時才收集候選（省掉基準路徑的配置）。
     const cands = this.playerStatsOn ? [] : null;
     const taunter = this._heroTaunter(p);
     if (taunter) {
-      foe = dist(p.pos, taunter.pos) < this._engageRange(p) ? taunter : null;
+      foe = dist(p.pos, taunter.pos) < combatRange ? taunter : null;
     } else if (R.nearestTarget) {
       //  Milestone M：交戰距離改由戰鬥原型決定（近戰 ≈4.0–4.3、遠程 ≈7.9–8.4）。
       //  未啟用原型層 ⇒ `_engageRange` 回傳 8 ⇒ 逐位元是舊行為。
-      let bd = this._engageRange(p);
+      let bd = combatRange;
       for (const q of alive) {
         if (q.side === p.side || q.dead || this._heroSkillStealthed(q)) continue;
         const dd = dist(p.pos, q.pos);
@@ -5527,10 +5670,10 @@ export class LogicEngine {
       //  v20 ③：回應了集火／殘血呼叫 ⇒ 呼叫的目標在射程內就打它（走位分支已往它靠）。
       if (foe && R.teamCallV20 && p.callV20 && this.t < p.callV20.until && p.callV20.targetId) {
         const cq = alive.find((q) => q.id === p.callV20.targetId && !q.dead && !this._heroSkillStealthed(q));
-        if (cq && dist(p.pos, cq.pos) < this._engageRange(p)) foe = cq;
+        if (cq && dist(p.pos, cq.pos) < combatRange) foe = cq;
       }
     } else {
-      const legacyRange = this._engageRange(p);
+      const legacyRange = combatRange;
       foe = alive.find((q) => q.side !== p.side && !q.dead && dist(p.pos, q.pos) < legacyRange) ?? null;
     }
     // S29B1：連續接觸起點（killContext.startedAt/duration 的資料來源）
@@ -5596,9 +5739,8 @@ export class LogicEngine {
       const empowerBonus = empowered
         ? (p.heroSkillEmpowerDamage ?? 0) + p.power * (p.heroSkillEmpowerPowerRatio ?? 0)
         : 0;
-      const dmgAmt = (p.power * dt * R.dmgK + empowerBonus) * lateFactor *
-        (hasRedBuff || hasBlueBuff ? R.combatBuffDamageK : 1) *
-        this._dragonPowerK(p.side) / this._dragonGuardK(foe.side) * this._heroSkillPowerFactor(p)
+      const dmgAmt = this._basicAttackPower(p, dt, lateFactor, empowerBonus, hasRedBuff || hasBlueBuff) /
+        this._dragonGuardK(foe.side) * this._heroSkillPowerFactor(p)
         * this._heroSkillDamageFactor(foe) * (this.heroPassivesOn ? this._heroPassiveDamageK(p, foe) : 1);
       if (empowered) {
         p.heroSkillEmpowerUntil = 0;
@@ -5638,15 +5780,18 @@ export class LogicEngine {
         p.atkCd = 0.5 * (hasBlueBuff ? R.blueBuffCooldownK : 1);
         this._passiveEvent('attack-beat', p, foe);
       }
-      if (R.simultaneousCombat) pendingHits.push(itemHit ? [p, foe, dmgAmt, itemHit] : [p, foe, dmgAmt]);
+      if (R.simultaneousCombat) pendingHits.push(itemHit ? [p, foe, dmgAmt, itemHit, empowerSkillId] : [p, foe, dmgAmt]);
       else if (itemHit) {
-        this.items.applyDamage(foe, itemHit, this.t);
-        this.items.afterDamage([[p, foe, dmgAmt, itemHit]], this.players, this.t, (q) => this._igniteCut(q));
+        if (this._heroMechanics) this._applyItemHit(p, foe, itemHit, empowerSkillId ? { skillId: empowerSkillId } : null, dmgAmt);
+        else this.items.applyDamage(foe, itemHit, this.t);
+        const hits = [[p, foe, dmgAmt, itemHit]];
+        this.items.afterDamage(hits, this.players, this.t, (q) => this._igniteCut(q));
+        this._heroMechanics?.afterDamage(hits);
         if (foe.hp <= 0 && !foe.dead) this._resolveKill(p, foe);
       } else { this._damageHero(foe, dmgAmt); if (foe.hp <= 0 && !foe.dead) this._resolveKill(p, foe); }
     }
     //  Combat Quality v1：沒有英雄目標、沒被控制 ⇒ 處理兵線（補刀優先）。
-    if (R.cqHeroFarmV1 && !foe && !heroControlled) this._heroFarmStep(p, alive, dt, lateFactor);
+    if (R.cqHeroFarmV1 && !occupied && !foe && !heroControlled) this._heroFarmStep(p, alive, dt, lateFactor);
     //  Tactical AI Phase 1（v19）：攻城窗中（st「圍攻」）實際攻擊的建築＝塔區判斷用的同一座 canonical siege target
     //  （_siegeTargetV19）。舊式只打自己這一路的前線建築 ⇒ 走進窗目標塔射程卻打不到（白挨塔 Audit：約 8% 的塔傷）。
     let tw = this._siegeTargetV19(p, p.state) ?? this.frontStructure(p.side, effLane, p.pos);
@@ -5659,7 +5804,7 @@ export class LogicEngine {
         canSiege = this._siegeAllowedV3(p, tw, alive);
       } else canSiege = !alive.some((q) => q.side !== p.side && dist(q.pos, tw.pos) < 9);
     }
-    if (canSiege && !heroControlled) {
+    if (canSiege && !occupied && !heroControlled) {
       // S29B1（v3）：沒有己方兵線抵塔 ⇒ 拆塔效率大減（孤軍不融塔；修 6 分鐘推穿主堡）
       let soloK = 1;
       //  ── M1.5：基地建築的兵線硬閘門 ──────────────────────────────────────
@@ -5740,6 +5885,7 @@ export class LogicEngine {
       ? R.respawnBase + Math.min(this.t / R.respawnScaleT, R.respawnCap)
       : 6 + Math.min(this.t / 30, 20);
     foe.hp = 0;
+    this._heroMechanics?.onDeath?.(p, foe);
     if (this._reviveV29) foe.deathAt = this.t;   // v29 heroRevive v1：復活技能（revive-target）需要陣亡時間；v20～v27 不寫
     if (p.side === "blue") this.bK++; else this.rK++;
     p.k += 1; foe.d += 1; // Sprint04：個人統計（附加）
@@ -6432,7 +6578,9 @@ export class LogicEngine {
    *   ⇒ 同 seed 仍得到同一場比賽。
    * ⚠ `p._nav` 是純內部狀態，snapshot() 逐欄挑欄位，不會外洩到重播或存檔。
    */
-  _navMove(p, tgt, spd) {
+  _navMove(p, tgt, spd, mechanicGoal) {
+    if (mechanicGoal === false) return;
+    if (mechanicGoal && !this._mechanicGoalRefused(p, mechanicGoal)) tgt = mechanicGoal;
     const alive = this._aliveStructs;
     const nav = p._nav ?? (p._nav = { path: null, goal: null, stuck: 0, cd: 0 });
     if (nav.cd > 0) nav.cd--;
@@ -6566,6 +6714,7 @@ export class LogicEngine {
     //  M1.5：本 tick 開始時的血量快照。tick 尾端比對即可涵蓋**所有**傷害來源
     //  （英雄／技能／塔／小兵／野怪／龍／巴龍），不必在十幾個扣血點各埋一次時間戳。
     const _hpAtTickStart = R.regen ? this.players.map((p) => p.hp) : null;
+    const _nexusAtTickStart = this._coreV36?.nexusTie ? { blue: this.towers.blue_nexus.hp, red: this.towers.red_nexus.hp } : null;   // v36 TD-121
     this.t += dt;
     if (R.maxXpLevelsPerTick) {
       for (const p of this.players) this._addXp(p, 0, true);
@@ -6582,6 +6731,8 @@ export class LogicEngine {
     }
     //  safeRoute v4：導航鏡射時連門牙塔一起鏡射（見 mobaNavigation.mirrorAlive）。只是集合上的一個標記；層不存在 ⇒ 不寫。
     if (this._navSafetyV23) this._aliveStructs.navMirrorV2 = true;
+    //  v36 mapSymmetry（TD-122）：同一個門牙塔標記，再加上對角線平手的標記（見 mobaNavigation.solveRotated）。
+    if (this._coreV36?.mapSymmetry) { this._aliveStructs.navMirrorV2 = true; this._aliveStructs.navTieV1 = true; }
     // S29B1（v3）：lateAccelT 之後額外增陡（sudden death，雙方對稱）⇒ 無戰術平局
     //   不再拖出 30 分鐘長尾。v1/v2 無此欄位 ⇒ 第二項恆為 0，行為不變。
     const lateFactor = 1 + Math.max(0, this.t - 360) / 600 +
@@ -7028,7 +7179,10 @@ export class LogicEngine {
                 ? this._towerHeroShot(tw.lockShots ?? 0)
                 : R.towerAggroDmg * R.towerAttackInterval * lateFactor *
                   Math.min(R.towerLockRampMax ?? 1, 1 + (tw.lockShots ?? 0) * (R.towerLockRamp ?? 0));
-              best.hp -= (R.towerSafetyV1 ? shot : Math.min(shot, Math.max(0, best.hp - 1))) * this._heroGuardFactor(best);
+              const before = best.hp;
+              const damage = (R.towerSafetyV1 ? shot : Math.min(shot, Math.max(0, best.hp - 1))) * this._heroGuardFactor(best);
+              best.hp -= damage;
+              this._recordMechanicDamage("tower", k, best, before, damage);
               //  M1.7：被塔連續打了幾發。`_towerZoneV17` 用它當「該撤了」的硬訊號；
               //  離開塔區時歸零（見 _towerZoneV17）。塔傷本身一點都沒改。
               best.towerHits = (best.towerHits ?? 0) + 1;
@@ -7042,7 +7196,10 @@ export class LogicEngine {
               if (R.towerSafetyV1 && best.hp <= 0 && !best.dead) this._resolveKill(this._towerKillerFor(best), best);
             }
           } else {
-            best.hp -= Math.min(R.towerAggroDmg * dt * lateFactor, Math.max(0, best.hp - 1)) * this._heroGuardFactor(best);
+            const before = best.hp;
+            const damage = Math.min(R.towerAggroDmg * dt * lateFactor, Math.max(0, best.hp - 1)) * this._heroGuardFactor(best);
+            best.hp -= damage;
+            this._recordMechanicDamage("tower", k, best, before, damage);
             if (this.rng() < dt * 1.2) this.pushFx({ type: "tower", pos: tw.pos, target: { x: best.pos.x, y: best.pos.y }, color: SIDE[tw.side] });
           }
         } else if (R.towerAttackInterval && tw.targetKind === "hero") {
@@ -7613,7 +7770,7 @@ export class LogicEngine {
                 st = "回城中"; p.fsm = "RECALL";
               }
             }
-          } else if (fdist > R.recallMinDist && this.t >= p.recallCdAt &&
+          } else if (fdist > R.recallMinDist && this.t >= p.recallCdAt && !this._heroMechanics?.airborne(p) &&   // a recall needs a hero who stands still
                      // 啟動遲滯：開始引導需要更大的淨空（1.4×），中斷判定維持 recallSafeDist
                      !alive.some((q) => q.side !== p.side && dist(q.pos, p.pos) < R.recallSafeDist * 1.4)) {
             p.recallT = R.recallChannelT;
@@ -8067,8 +8224,9 @@ export class LogicEngine {
 
     // P0-A：所有 intent 都已在同一份 tick-start geometry 上決定，現在才套用位移。
     if (movementPlans) {
+      const goals = this._heroMechanics?.moveGoals(movementPlans.map(({ p }) => p));   // hero mechanics decide here too, before anyone moves
       for (const { p, tgt, spd, nav } of movementPlans) {
-        if (nav) this._navMove(p, tgt, spd);
+        if (nav) this._navMove(p, tgt, spd, goals?.get(p));
         else {
           const d = dist(p.pos, tgt);
           if (d > 0.6) { p.pos.x += ((tgt.x - p.pos.x) / d) * Math.min(spd, d); p.pos.y += ((tgt.y - p.pos.y) / d) * Math.min(spd, d); }
@@ -8092,11 +8250,17 @@ export class LogicEngine {
 
     // S29（順序偏差修正 ①）：同時結算 —— 本 tick 所有傷害一起套用，再判定死亡。
     //   ⇒ 兩名英雄可在同一 tick 互相擊殺（真實換命），沒有任何一方享有「先手」。
+    this._heroMechanics?.flushUnitHits?.();
     if (R.simultaneousCombat && pendingHits.length) {
       if (this.itemsOn) {
         //  M2：先套用全部傷害（法傷護盾 → 護盾 → 血量），再依席位順序結算吸血／重傷／緩速／低血護盾，最後才判死亡。
-        for (const [, foe, amt, hit] of pendingHits) { if (hit) this.items.applyDamage(foe, hit, this.t); else this._damageHero(foe, amt); }
+        for (const [source, foe, amt, hit, empoweredBy] of pendingHits) {
+          if (!hit) this._damageHero(foe, amt);
+          else if (this._heroMechanics) this._applyItemHit(source, foe, hit, empoweredBy ? { skillId: empoweredBy } : null, amt);
+          else this.items.applyDamage(foe, hit, this.t);
+        }
         this.items.afterDamage(pendingHits, this.players, this.t, (q) => this._igniteCut(q));
+        this._heroMechanics?.afterDamage(pendingHits);
       } else {
         for (const [, foe, amt] of pendingHits) this._damageHero(foe, amt);
       }
@@ -8182,9 +8346,20 @@ export class LogicEngine {
     //  CombatState.v1：生命期追蹤放在 tick 的最末端（v16 起），同一 tick 內稍晚才發生的狀態
     //  （中立物件擊殺 ⇒ 巴龍／龍層、戰鬥結算 ⇒ 控制）在同一個 tick 就被記錄，不再晚一個 tick。只讀，不影響模擬。
     this._combatStateStep();
+    this._heroMechanics?.decide();
+    this._heroMechanics?.flushEffects();
 
     if (this.towers.blue_nexus.hp <= 0) { this.over = true; this.winner = "red"; }
-    if (this.towers.red_nexus.hp <= 0) { this.over = true; this.winner = "blue"; }
+    if (this.towers.red_nexus.hp <= 0 && !this._blueNexusFellFirstV36(_nexusAtTickStart)) { this.over = true; this.winner = "blue"; }
+  }
+  /**
+   * moba-sim.v36 nexusTie "v1"（TD-121）：雙方主堡同一個 tick 倒下 ⇒ 比「這個 tick 的傷害打到第幾成時倒下」（開始血量 ÷ 這個 tick 掉的血），小的先倒、先倒的輸。
+   * 完全相同 ⇒ 看種子的第二個位元（正式比賽的種子一律是奇數，用奇偶會永遠同一邊）。只在紅方主堡倒下時問：true ⇒ 維持上一行的紅勝，勝方仍然只在那兩行寫。不新增平手：賽果契約只有藍勝或紅勝（matchResult.js）。
+   */
+  _blueNexusFellFirstV36(start) {
+    if (!start || this.towers.blue_nexus.hp > 0) return false;   // 其他規則集，或藍方主堡還在
+    const at = (side) => start[side] / (start[side] - this.towers[`${side}_nexus`].hp), blue = at("blue"), red = at("red");
+    return blue === red ? !(this.seed & 2) : blue < red;
   }
   _dmgGold(side, g) { if (side === "blue") this.bGold += g; else this.rGold += g; }
 
@@ -8240,7 +8415,7 @@ export class LogicEngine {
           ready: this.t >= (p.heroSkillReadyAt[slot] ?? 0) && !(this.heroSkillLevelSystem && (p.heroSkillLevels?.[slot] ?? 1) < 1),
           ...(this.heroSkillLevelSystem && (p.heroSkillLevels?.[slot] ?? 1) < 1 ? { locked: true } : {}),
           cd: Math.max(0, Math.round(((p.heroSkillReadyAt[slot] ?? 0) - this.t) * 10) / 10),
-          cdMax: rule.cooldown,
+          cdMax: shownCooldown(rule, this._skillLagV38?.[p.id]),   // moba-sim.v38：含這一席的技能銜接延遲
           rule,
           ...(this.heroSkillLevelSystem ? { level: {
             current: p.heroSkillLevels[slot], cap: SKILL_LEVEL_CAPS[slot],
@@ -8251,6 +8426,7 @@ export class LogicEngine {
               ? applySkillLevelToRule(this.heroSkillBaseRules[p.id][slot], p.heroSkillLevels[slot] + 1) : null,
           } } : {}),
         }])),
+        ...(this._skillLagV38 ? { skillLag: this._skillLagV38[p.id] } : {}),
         ...(this.heroSkillLevelSystem ? { heroSkillLevelHistory: p.heroSkillLevelHistory.map((event) => ({ ...event })) } : {}),
         ...(this.heroBattleTalents?.[p.id] ? { heroBattleTalent: { ...this.heroBattleTalents[p.id] } } : {}),
         //  Hero Power Curve v1：強勢期（peak）、目前階段（phase 0/1/2）與目前戰力倍率 k。

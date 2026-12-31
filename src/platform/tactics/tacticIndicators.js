@@ -164,7 +164,7 @@ function heroProfileOf(heroLookup, seat) {
 }
 
 /** 設定 → 每個席位的任務與是否為核心。 */
-function missionsOf(config) {
+export function missionsOf(config) {
   const lp = config.lanePlan, carry = config.economy.carryPriority;
   const out = {};
   for (const seat of SEATS) {

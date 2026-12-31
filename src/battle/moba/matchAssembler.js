@@ -51,8 +51,10 @@
 // ============================================================================
 import { BUILD_STRATEGIES } from "./items/buildPolicy.js";
 import { MATCH_SETUP_VERSION, fnv1a64Hex } from "../../platform/contracts/matchSetup.js";
-import { ASSEMBLY_ORDERS, TACTICAL_DIRECTOR_MODES, tacticalDirectorModeOf, LANE_FRAMES, DEFAULT_LANE_FRAME, templateBalanceOf, JUNGLE_CAMPS, DEFAULT_JUNGLE_CAMP, INVASIONS, DEFAULT_INVASION, SAFE_ROUTES, DEFAULT_SAFE_ROUTE, TASK_ARBITRATIONS, DEFAULT_TASK_ARBITRATION, TASK_COMMITS, DEFAULT_TASK_COMMIT, TACTIC_EXECS, DEFAULT_TACTIC_EXEC, MATH_KERNELS, DEFAULT_MATH_KERNEL, HERO_REVIVES, DEFAULT_HERO_REVIVE, COMBAT_DECISIONS, DEFAULT_COMBAT_DECISION } from "../../platform/contracts/matchRuleset.js";
+import { ASSEMBLY_ORDERS, V36_LAYERS, v36LayerOf, heroMechanicsOf, MASTERY_CURVE_MODES, masteryCurveOf, rulesetById, jungleCampOf, TACTICAL_DIRECTOR_MODES, tacticalDirectorModeOf, LANE_FRAMES, DEFAULT_LANE_FRAME, templateBalanceOf, JUNGLE_CAMPS, DEFAULT_JUNGLE_CAMP, INVASIONS, DEFAULT_INVASION, SAFE_ROUTES, DEFAULT_SAFE_ROUTE, TASK_ARBITRATIONS, DEFAULT_TASK_ARBITRATION, TASK_COMMITS, DEFAULT_TASK_COMMIT, TACTIC_EXECS, DEFAULT_TACTIC_EXEC, MATH_KERNELS, DEFAULT_MATH_KERNEL, HERO_REVIVES, DEFAULT_HERO_REVIVE, COMBAT_DECISIONS, DEFAULT_COMBAT_DECISION } from "../../platform/contracts/matchRuleset.js";
 import { stableStringify } from "../../platform/contracts/squadSnapshot.js";
+import { V16 as HERO_MECHANICS_POLICY } from "./evolution/policies.js";
+import { MASTERY_V2 } from "../../hero/heroProgress.js";
 
 export const MATCH_ASSEMBLER_VERSION = "MatchAssembler.v1";
 
@@ -124,6 +126,14 @@ export function assembleMatch(setup, deps = {}) {
   }
   const { ruleset, effectiveLayers: E } = setup;
   const L = ruleset.layers ?? {};
+  //  moba-sim.v37：登記過的規則集用 "evo.v1.6"，政策版本由這個值決定，setup 不能改；私人練習用 "evo.v1"，政策寫在 setup 裡。其他組合一律拒絕。
+  const heroMechanics = L.heroMechanics === "off" ? undefined : L.heroMechanics;
+  const heroRegistered = heroMechanics === "evo.v1.6" && heroMechanicsOf(rulesetById(ruleset.rulesetId)) === "evo.v1.6";
+  const heroPractice = heroMechanics === "evo.v1" && ["practice.evo.v1", "practice.evo.v2"].includes(ruleset.rulesetId);
+  if (heroMechanics !== undefined && (!(heroRegistered || heroPractice) || typeof deps.LogicEngine?.prototype?.configureHeroMechanics !== "function"
+      || (heroRegistered && (setup.heroMechanicsPolicy !== undefined || setup.heroMechanicsVersion !== undefined)))) {
+    err("hero_mechanics_unsupported", "ruleset.layers.heroMechanics", "hero mechanics needs a ruleset registered with them (or the private practice ruleset) and a compatible engine");
+  }
   //  戰術輸入先安全地讀一份副本（手拼的 setup 可能帶已撤銷的 Proxy、丟例外的 getter）：讀不出來 ⇒ 錯誤結果，不是例外。
   //  之後整個組裝器只看這份副本（tacticIn），不再碰 setup.tactic。
   const tacticIn = { blue: null, red: null }, tacticUnreadable = { blue: false, red: false };
@@ -167,6 +177,10 @@ export function assembleMatch(setup, deps = {}) {
   //  moba-sim.v35（Tactical AI v35，TD-102）：combatDecision 層。層不存在或 "off" ⇒ 不呼叫 configureCombatDecision（v20～v34 的組裝呼叫序列逐字不變）。
   const hasCombatDecision = Object.prototype.hasOwnProperty.call(L, "combatDecision");
   const wantCombatDecision = hasCombatDecision && L.combatDecision !== DEFAULT_COMBAT_DECISION;
+  //  moba-sim.v36（Core v36）：四個引擎層由 configureCoreV36 一次交給引擎，不論有沒有戰術（沒有戰術 ⇒ 不會呼叫 configureMatch，jungleCamp 以前會在那裡遺失）。
+  //  規則集沒有任何 v36 層 ⇒ null ⇒ 不呼叫（v20～v35 的組裝呼叫序列逐字不變）。
+  const v36Keys = Object.keys(V36_LAYERS).filter((k) => Object.prototype.hasOwnProperty.call(L, k));
+  const coreV36 = v36Keys.length ? { jungleCamp: jungleCampOf(ruleset), mapSymmetry: v36LayerOf(ruleset, "mapSymmetry"), skillGuard: v36LayerOf(ruleset, "skillGuard"), nexusTie: v36LayerOf(ruleset, "nexusTie") } : null;
 
   // ── 驗證（全部在建構引擎之前；有任何錯誤就不建引擎、零 configure 呼叫）──────────
   if (!TACTICAL_DIRECTOR_MODES.includes(directorMode)) err("tactical_director_unknown", "ruleset.layers.tacticalDirector", `unknown tactical director mode "${directorMode}" (known: ${TACTICAL_DIRECTOR_MODES.join("|")})`);
@@ -179,6 +193,12 @@ export function assembleMatch(setup, deps = {}) {
   if (hasMathKernel && !MATH_KERNELS.includes(L.mathKernel)) err("math_kernel_unknown", "ruleset.layers.mathKernel", `unknown math kernel "${L.mathKernel}" (known: ${MATH_KERNELS.join("|")})`);
   if (hasHeroRevive && !HERO_REVIVES.includes(L.heroRevive)) err("hero_revive_unknown", "ruleset.layers.heroRevive", `unknown hero revive mode "${L.heroRevive}" (known: ${HERO_REVIVES.join("|")})`);
   if (hasCombatDecision && !COMBAT_DECISIONS.includes(L.combatDecision)) err("combat_decision_unknown", "ruleset.layers.combatDecision", `unknown combat decision mode "${L.combatDecision}" (known: ${COMBAT_DECISIONS.join("|")})`);
+  for (const k of v36Keys) if (!V36_LAYERS[k].includes(L[k])) err("core_v36_unknown", `ruleset.layers.${k}`, `unknown ${k} mode "${L[k]}" (known: ${V36_LAYERS[k].join("|")})`);
+  //  moba-sim.v38：熟練曲線 "v2" 的輸入多一項技能銜接延遲。十個席位各要有一份、不能超過曲線給得出的最大值，曲線與延遲必須成對，引擎也要懂；否則拒絕開局（不悄悄忽略）。
+  const masteryCurve = masteryCurveOf(ruleset), seats = Object.values(setup.loadout ?? {}), lagOk = (seat) => { const lag = setup.loadout[seat]?.skillLag; return Number.isFinite(lag) && lag >= 0 && lag <= MASTERY_V2.lagSec; };
+  if (!MASTERY_CURVE_MODES.includes(masteryCurve) || masteryCurve !== masteryCurveOf(rulesetById(ruleset.rulesetId))) err("mastery_curve_unknown", "ruleset.layers.masteryCurve", `mastery curve "${masteryCurve}" is not the one ${ruleset.rulesetId} is registered with`);
+  else if (masteryCurve === "v2" ? seats.length !== CANONICAL_SEATS.length || !CANONICAL_SEATS.every(lagOk) : seats.some((x) => x?.skillLag !== undefined)) err("mastery_curve_loadout", "loadout", `mastery curve "${masteryCurve}" and the skill delays of the ten seats do not belong together`);
+  if (masteryCurve === "v2" && typeof deps.LogicEngine?.prototype?.configureSkillRhythm !== "function") err("mastery_curve_unsupported", "ruleset.layers.masteryCurve", "this engine does not know the skill delay of mastery curve v2");
   if (hasTacticExec && !TACTIC_EXECS.includes(L.tacticExec)) err("tactic_exec_unknown", "ruleset.layers.tacticExec", `unknown tactic exec mode "${L.tacticExec}" (known: ${TACTIC_EXECS.join("|")})`);
   if (!ASSEMBLY_ORDERS.includes(order)) err("assembly_order_unknown", "ruleset.layers.assemblyOrder", `unknown assembly order "${order}" (known: ${ASSEMBLY_ORDERS.join("|")})`);
   if (order === "challengeV20") {
@@ -193,6 +213,9 @@ export function assembleMatch(setup, deps = {}) {
   const need = (ok, field, why) => { if (!ok) err("deps_missing", field, `${field} is required (${why})`); };
   need(typeof LogicEngine === "function", "deps.LogicEngine", "engine class");
   if (hasRoster) need(typeof heroLookup === "function", "deps.heroLookup", "roster present");
+  //  moba-sim.v36：引擎必須宣告 configureCoreV36（舊引擎沒有 ⇒ 不得默默跑成沒有修正；沒有戰術的比賽也要檢查，所以不放在 E.match 裡）。
+  if (coreV36 && typeof LogicEngine === "function")
+    need(LogicEngine.SUPPORTS_CORE_V36 === true, "deps.LogicEngine.SUPPORTS_CORE_V36", `${v36Keys.join("/")}: the engine in use does not declare configureCoreV36`);
   if (E.heroSkills) need(typeof H.toEngineHeroSkills === "function", "deps.heroAdapters.toEngineHeroSkills", "heroSkills layer");
   if (E.battleTalents || setup.talentSelections) {
     need(typeof H.selectBattleTalents === "function", "deps.heroAdapters.selectBattleTalents", "battleTalents layer");
@@ -450,7 +473,14 @@ export function assembleMatch(setup, deps = {}) {
     },
     //  useLocalServer:270-280；challengeRunner:144-163；runner:143-144（std 對 std、meta: null）。
     match() {
-      if (!E.match) { if (reviveSeparate) call("configureHeroRevive", L.heroRevive); if (wantCombatDecision) call("configureCombatDecision", L.combatDecision); return; }   // v31 TD-87：沒有戰術也交復活層；v35 同樣交 combatDecision
+      //  v31（TD-87）復活、v35（TD-102）戰鬥決策、v36 核心修正：緊接在 configureMatch 之後、順序固定；沒有戰術也要交。層不存在 ⇒ 不呼叫。
+      const lateLayers = () => {
+        if (reviveSeparate) call("configureHeroRevive", L.heroRevive);
+        if (wantCombatDecision) call("configureCombatDecision", L.combatDecision);
+        if (coreV36) call("configureCoreV36", coreV36);
+        if (masteryCurve === "v2") call("configureSkillRhythm", Object.fromEntries(Object.entries(setup.loadout).map(([seat, x]) => [seat, x.skillLag])));
+      };
+      if (!E.match) { lateLayers(); return; }
       const redCfg = resolved.red.config;
       tacticMeta = isTool ? null
         : { tacticId: blueCfg.tacticId, tacticName: blueTacticName, version: A.MOBA_TACTIC_VERSION, opponentTacticId: redCfg.tacticId, ...(resolved.blue?.rebalanced === true ? { evidenceGoals: "unscored" } : {}) };
@@ -463,8 +493,7 @@ export function assembleMatch(setup, deps = {}) {
           phases: { blue: resolved.blue.phases, red: resolved.red.phases },
         });
         call("configureMatch", { blue: m.blue, red: m.red, identity: m.identity, meta: tacticMeta, phases: m.phases, ...(hasLaneFrame ? { laneFrame: L.laneFrame } : {}), ...(hasJungleCamp ? { jungleCamp: L.jungleCamp } : {}), ...(hasInvasion ? { invasion: L.invasion } : {}), ...(hasSafeRoute ? { safeRoute: L.safeRoute } : {}), ...(hasTaskArbitration ? { taskArbitration: L.taskArbitration } : {}), ...(hasTaskCommit ? { taskCommit: L.taskCommit } : {}), ...(hasTacticExec ? { tacticExec: L.tacticExec } : {}), ...(hasHeroRevive && !reviveSeparate ? { heroRevive: L.heroRevive } : {}) });
-        if (reviveSeparate) call("configureHeroRevive", L.heroRevive);
-        if (wantCombatDecision) call("configureCombatDecision", L.combatDecision);   // v35：緊接在復活層之後
+        lateLayers();
         return;
       }
       call("configureMatch", {
@@ -484,10 +513,7 @@ export function assembleMatch(setup, deps = {}) {
         ...(hasTacticExec ? { tacticExec: L.tacticExec } : {}),
         ...(hasHeroRevive && !reviveSeparate ? { heroRevive: L.heroRevive } : {}),
       });
-      //  v31（TD-87）：緊接在 configureMatch 之後 ⇒ 引擎欄位的建立順序與 v30 相同（有戰術時逐 tick 相同）。
-      if (reviveSeparate) call("configureHeroRevive", L.heroRevive);
-      //  v35（TD-102）：緊接在復活層之後 ⇒ 層不存在時欄位建立順序與 v34 完全相同。
-      if (wantCombatDecision) call("configureCombatDecision", L.combatDecision);
+      lateLayers();
     },
     //  production：useLocalServer:290-295（matchItemsConfig）；tool：runner:146-156（每側策略＋incomeK）。
     items() {
@@ -505,6 +531,7 @@ export function assembleMatch(setup, deps = {}) {
   //  C1：數學核心在任何 configure 之前決定（之後每一個步驟與每一個 tick 都用同一個核心）；層不存在 ⇒ 不呼叫。
   if (hasMathKernel) call("configureMathKernel", L.mathKernel);
   for (const step of ASSEMBLY_STEPS[order]) STEPS[step]();
+  if (heroMechanics) call("configureHeroMechanics", { mode: "evo.v1", roster, version: setup.heroMechanicsVersion, policy: heroRegistered ? HERO_MECHANICS_POLICY : setup.heroMechanicsPolicy, playerSlots: setup.playerSlots });
 
   return {
     ok: true, engine, errors: [],

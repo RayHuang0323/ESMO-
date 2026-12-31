@@ -22,12 +22,11 @@ OVERLAY = {
     'tools/pages-release/route.py', 'tools/pages-release/check_channel.py',
 }
 GATES = {
-    'build', 'fiv21-battle-view', 'fiv21-browser', 'fiv21-cs-flow', 'fiv21-cs-replay-cancel', 'fiv21-cs-unit',
-    'fiv21-extra', 'fiv21-fairness-carryover', 'fiv21-golden-v21a', 'fiv21-increments', 'fiv21-live-setup',
-    'fiv21-local', 'fiv21-management', 'fiv21-package', 'fiv21-pe01-v23', 'fiv21-portraits-private',
-    'fiv21-premium-cues', 'fiv21-production', 'fiv21-production-deps', 'fiv21-public', 'fiv21-regression',
-    'fiv21-release-contract', 'fiv21-replay-capacity', 'fiv21-save', 'fiv21-shared', 'fiv21-td105', 'fiv21-td98',
-    'fiv21-v35-core', 'fiv21-v35-preview',
+    'build', 'v38-activation', 'v38-battle-view', 'v38-browser', 'v38-core', 'v38-cs-flow', 'v38-cs-replay-cancel',
+    'v38-cs-unit', 'v38-extra', 'v38-fixes', 'v38-fixes-browser', 'v38-formal-carryover', 'v38-golden-v21a',
+    'v38-goldens', 'v38-increments', 'v38-integration-contract', 'v38-live-setup', 'v38-local', 'v38-management',
+    'v38-package', 'v38-portraits-private', 'v38-premium-cues', 'v38-production', 'v38-production-deps', 'v38-public',
+    'v38-regression', 'v38-replay-capacity', 'v38-save', 'v38-shared', 'v38-td105-public-part', 'v38-td98',
 }
 SAFE_EXTENSIONS = {'css','glb','html','jpg','js','json','md','mp3','ogg','png','svg','wav'}
 BLOCKED = {'_hero-combat','heroes','owner4g','debug','artifacts','node_modules','owner-review.html'}

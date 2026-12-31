@@ -508,6 +508,18 @@ export function findPath(from, to, radius = HERO_RADIUS, alive = null, avoid = n
   return path ? path.slice(1) : null;
 }
 
+/**
+ * 這個問題要不要先轉 180° 到另一半再解（理由見 findPathOneDirection）。
+ * moba-sim.v36（TD-122；集合標了 navTieV1 才用）：起點在對角線上（x＋y 剛好等於中心，例如中路）時，以前藍紅兩邊都不轉 ⇒ 紅方的路不是藍方的旋轉。
+ * 改成依序看起點和、起點 x、終點和、終點 x；|差| < 1e-6 算平手（鏡像座標有捨入誤差）⇒ 一個問題與它的 180° 旋轉一定選到相反的一邊。
+ */
+function solveRotated(from, to, cx, cy, alive) {
+  const start = (from.x - cx) + (from.y - cy), goal = (to.x - cx) + (to.y - cy);
+  if (!alive?.navTieV1) return start > 0 || (start === 0 && goal > 0);
+  for (const k of [start, from.x - cx, goal, to.x - cx]) if (Math.abs(k) >= 1e-6) return k > 0;
+  return false;
+}
+
 function findPathOneDirection(from, to, radius, alive, avoid = null) {
   //  ⚠ A* 的鄰居展開順序與堆疊 tie-break 不是旋轉等變的：同一條路走藍方或紅方
   //  會得到長度略微不同的折線 ⇒ 直接變成藍紅不公平（實測 3 條測試路線有 2 條不對稱）。
@@ -517,8 +529,7 @@ function findPathOneDirection(from, to, radius, alive, avoid = null) {
   const { F } = nav();
   const cxx = F.B.centerX, cyy = F.B.centerY;
   const mir = (p) => ({ x: 2 * cxx - p.x, y: 2 * cyy - p.y });
-  const key = (from.x - cxx) + (from.y - cyy);
-  if (key > 0 || (key === 0 && (to.x - cxx) + (to.y - cyy) > 0)) {
+  if (solveRotated(from, to, cxx, cyy, alive)) {
     //  avoid 圓也要一起鏡射（與 alive 同一個理由：正規化後的問題必須與原問題等價）。
     const path = findPathCanonical(mir(from), mir(to), radius, mirrorAlive(alive), avoid ? avoid.map((c) => ({ ...mir(c), r: c.r })) : null);
     return path ? path.map(mir) : null;
@@ -558,6 +569,7 @@ function mirrorAlive(alive) {
     out.add(id === "blue_nexus" ? "red_nexus" : id === "red_nexus" ? "blue_nexus" : id);
   }
   if (src.navMirrorV2) out.navMirrorV2 = true;
+  if (src.navTieV1) out.navTieV1 = true;
   return out;
 }
 
@@ -878,8 +890,7 @@ function findPathOneDirectionV27(from, to, radius, alive, avoid = null) {
   const { F } = nav();
   const cxx = F.B.centerX, cyy = F.B.centerY;
   const mir = (p) => ({ x: 2 * cxx - p.x, y: 2 * cyy - p.y });
-  const key = (from.x - cxx) + (from.y - cyy);
-  if (key > 0 || (key === 0 && (to.x - cxx) + (to.y - cyy) > 0)) {
+  if (solveRotated(from, to, cxx, cyy, alive)) {
     const path = findPathCanonicalV27(mir(from), mir(to), radius, mirrorAlive(alive), avoid ? avoid.map((c) => ({ ...mir(c), r: c.r })) : null);
     return path ? path.map(mir) : null;
   }

@@ -6,7 +6,12 @@
 import React from "react";
 import { useGameStore } from "../../useGameStore.js";
 import { useHeroProgressStore } from "../../hero/heroProgressStore.js";
-import { attrs, xpNeed, LEVEL_CAP, emptyHero } from "../../hero/heroProgress.js";
+import { masteryEffect, xpNeed, LEVEL_CAP, emptyHero } from "../../hero/heroProgress.js";
+import { masteryCurveOf } from "../../platform/contracts/matchRuleset.js";
+import { useProfileStore } from "../../platform/profileStore.js";
+import { FEATURE_FLAGS } from "../../featureFlags.js";
+import { resolveCareerRuleset } from "../moba/careerRuleset.js";
+import { matchHeroLevel } from "../moba/matchStartRecord.js";
 import { heroById } from "../../data/heroDatabase.js";
 import { GC } from "../../ui/theme.js";
 import { useIsMobile } from "../../ui/useViewport.js";
@@ -36,9 +41,15 @@ export default function HeroDetailPanel({ heroId, heroName, playerName, side = "
   //  「點了沒反應」。這正是「部分英雄可點、部分不能」的根因。
   //  改為：無紀錄時用 emptyHero() 佔位（Lv1、0 場），面板照常開啟並顯示英雄靜態
   //  資料（heroDatabase）＋「尚無本英雄成長紀錄」註記 ⇒ 10/10 一致可開、可讀、可關。
-  const noRecord = !storeHero;
-  const hero = storeHero ?? emptyHero();
-  const a = attrs(hero.level);
+  //  TD-127：對手的英雄頁顯示「那位對手選手」在本場的熟練等級（開局紀錄＝引擎用的同一個數字），
+  //  不是玩家自己同名英雄的紀錄；沒有紀錄就不寫等級。
+  const opponent = side !== "blue";
+  const theirLevel = useProfileStore((s) => (opponent ? matchHeroLevel(s.matchmaking?.session ?? null, playerId, heroId) : null));
+  const noRecord = !opponent && !storeHero;
+  const hero = opponent ? { ...emptyHero(), level: theirLevel } : storeHero ?? emptyHero();
+  //  顯示的數字＝這場比賽的規則集真正使用的熟練曲線；沒有進行中的比賽 ⇒ 新局會用的那一套。
+  const curve = useProfileStore((s) => masteryCurveOf(resolveCareerRuleset({ flags: FEATURE_FLAGS, persisted: s.matchmaking?.session?.activeMatch?.config?.ruleset ?? null }).ruleset));
+  const a = hero.level === null ? null : masteryEffect(hero.level, curve);
   const need = hero.level >= LEVEL_CAP ? null : xpNeed(hero.level);
   const m = hero.mastery;
   const wr = m.games ? Math.round((m.wins / m.games) * 100) : 0;
@@ -77,7 +88,7 @@ export default function HeroDetailPanel({ heroId, heroName, playerName, side = "
             <div style={{ fontSize: 10, color: "rgba(255,255,255,0.8)" }}>{db.title || ""}</div>
             <div style={{ fontSize: 10, color: "rgba(255,255,255,0.6)" }}>{playerName}</div>
           </div>
-          <div style={{ position: "absolute", top: 8, right: 12, fontSize: 20, fontWeight: 900, color: "#fde047", fontFamily: MONO }}>Lv {hero.level}</div>
+          <div style={{ position: "absolute", top: 8, right: 12, fontSize: 20, fontWeight: 900, color: "#fde047", fontFamily: MONO }}>Lv {hero.level ?? "—"}</div>
         </div>
         {/* 定位 / 難度徽章 */}
         {db.arch && (
@@ -87,11 +98,19 @@ export default function HeroDetailPanel({ heroId, heroName, playerName, side = "
             <span style={{ fontSize: 9, color: GC.gold, border: "1px solid #fbbf2455", borderRadius: 5, padding: "1px 6px" }}>難度 {DIFF[db.diff] || "—"}</span>
           </div>
         )}
-        {/* XP 進度 */}
-        <div style={{ margin: "9px 0 3px", height: 7, borderRadius: 99, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}>
-          <div style={{ width: need ? `${Math.min(100, (hero.xp / need) * 100)}%` : "100%", height: "100%", background: "linear-gradient(90deg,#fbbf24,#fde047)" }} />
-        </div>
-        <div style={{ fontSize: 9.5, color: "rgba(255,255,255,0.45)", fontFamily: MONO, textAlign: "right" }}>{need ? `${hero.xp} / ${need} XP` : "MAX LEVEL"}</div>
+        {/* XP 進度（只有自己的英雄有） */}
+        {opponent ? (
+          <div data-testid="hero-page-opponent" style={{ margin: "8px 0 2px", padding: "6px 9px", borderRadius: 8, background: "rgba(248,113,113,0.08)", border: "1px solid rgba(248,113,113,0.25)", fontSize: 10.5, color: "rgba(226,232,240,0.9)", lineHeight: 1.6 }}>
+            {theirLevel === null ? "沒有這位對手選手的熟練資料。" : "這是對手選手自己的英雄熟練等級，也是本場比賽使用的等級。"}場次、勝率等生涯紀錄只保存你自己的英雄。
+          </div>
+        ) : (
+          <>
+            <div style={{ margin: "9px 0 3px", height: 7, borderRadius: 99, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}>
+              <div style={{ width: need ? `${Math.min(100, (hero.xp / need) * 100)}%` : "100%", height: "100%", background: "linear-gradient(90deg,#fbbf24,#fde047)" }} />
+            </div>
+            <div style={{ fontSize: 9.5, color: "rgba(255,255,255,0.45)", fontFamily: MONO, textAlign: "right" }}>{need ? `${hero.xp} / ${need} XP` : "MAX LEVEL"}</div>
+          </>
+        )}
 
         {/* Milestone E【E2】：天賦 → 行為的證據列。只在引擎真的注入了能力時出現。 */}
         {exec && (
@@ -108,12 +127,15 @@ export default function HeroDetailPanel({ heroId, heroName, playerName, side = "
           </>
         )}
 
+        {a && <>
         <div style={{ fontSize: 9.5, letterSpacing: "0.2em", color: "rgba(255,255,255,0.5)", fontWeight: 900, margin: "10px 0 3px" }}>屬性成長（vs Lv1）</div>
         <RowS l="❤️ HP" v={"+" + pct(a.hp)} c="#86efac" />
         <RowS l="⚔️ ATK" v={"+" + pct(a.atk)} c="#fda4af" />
         <RowS l="🛡️ Armor" v={"+" + pct(a.armor)} c={GC.blueL} />
         <RowS l="⚡ AttackSpeed" v={"+" + pct(a.atkSpd)} c="#fde68a" />
         <RowS l="→ 引擎 tough / power" v={`×${a.toughMult.toFixed(3)} / ×${a.powerMult.toFixed(3)}`} c="#c4b5fd" />
+        {a.skillLag !== undefined && <RowS l="⏱ 技能銜接延遲" v={a.skillLag > 0 ? `+${a.skillLag.toFixed(2)} 秒` : "無"} c="#fcd34d" />}
+        </>}
 
         {(() => { const h = heroById(heroId); return h ? (
           <>
@@ -140,6 +162,7 @@ export default function HeroDetailPanel({ heroId, heroName, playerName, side = "
             尚無本英雄的成長紀錄（等級／Mastery 顯示為初始值）。仍可查看英雄靜態資料與技能。
           </div>
         )}
+        {!opponent && <>
         <div style={{ fontSize: 9.5, letterSpacing: "0.2em", color: "rgba(255,255,255,0.5)", fontWeight: 900, margin: "10px 0 3px" }}>MASTERY</div>
         <RowS l="使用場次" v={m.games} />
         <RowS l="勝率" v={`${wr}%（${m.wins}勝）`} c={wr >= 50 ? "#86efac" : "#fda4af"} />
@@ -148,6 +171,7 @@ export default function HeroDetailPanel({ heroId, heroName, playerName, side = "
         <RowS l="總傷害" v={(m.dmg / 1000).toFixed(1) + "k"} c="#fda4af" />
         <RowS l="總治療" v={(m.heal / 1000).toFixed(1) + "k"} c="#86efac" />
         <RowS l="總推塔" v={(m.twrDmg / 1000).toFixed(1) + "k"} c="#a5b4fc" />
+        </>}
 
         <button onClick={onClose} style={{ marginTop: 12, width: "100%", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 8, padding: "7px", color: "#fff", fontWeight: 800, fontSize: 12, cursor: "pointer" }}>關閉</button>
         </div>
