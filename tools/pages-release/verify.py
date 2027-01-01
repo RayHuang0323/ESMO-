@@ -26,7 +26,9 @@ GATES = {
     'v38-cs-unit', 'v38-extra', 'v38-fixes', 'v38-fixes-browser', 'v38-formal-carryover', 'v38-golden-v21a',
     'v38-goldens', 'v38-increments', 'v38-integration-contract', 'v38-live-setup', 'v38-local', 'v38-management',
     'v38-package', 'v38-portraits-private', 'v38-premium-cues', 'v38-production', 'v38-production-deps', 'v38-public',
-    'v38-regression', 'v38-replay-capacity', 'v38-save', 'v38-shared', 'v38-td105-public-part', 'v38-td98',
+    'v38-regression', 'v38-replay-capacity', 'v38-save', 'v38-shared', 'v38-td105-public-part',
+    'v38-td167-rollback-cs', 'v38-td167-rollback-match', 'v38-td167-rollback-season', 'v38-td167-slow-entry',
+    'v38-td98',
 }
 SAFE_EXTENSIONS = {'css','glb','html','jpg','js','json','md','mp3','ogg','png','svg','wav'}
 BLOCKED = {'_hero-combat','heroes','owner4g','debug','artifacts','node_modules','owner-review.html'}
