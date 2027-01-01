@@ -31,19 +31,26 @@ import { preloadFpsCharacterAssets } from "../../battle/fps/presentation/FpsChar
 //  hotfix/cs-resume-worker：Worker 模擬期間的進度。百分比依「上一次 Worker 實際耗時」估算（最多 95%，
 //  超過估計後緩慢逼近 99%，不會假裝完成）；沒有紀錄時用 15 秒估。只讀時鐘，不碰模擬。
 function CsSimulationProgress({ resuming, mapName }) {
-  const [t0] = useState(() => performance.now());
-  const [now, setNow] = useState(t0);
-  useEffect(() => { const id = setInterval(() => setNow(performance.now()), 200); return () => clearInterval(id); }, []);
-  const est = lastFpsSimEstimateMs() ?? 15000;
-  const elapsed = now - t0;
-  const pct = elapsed <= est ? (elapsed / est) * 95 : 95 + 4 * (1 - Math.exp(-(elapsed - est) / est));
+  const seconds = useRef(null), bar = useRef(null);
+  // TD-167：秒數與進度條直接寫進畫面，這裡不得有 React 更新。Worker 算完後，比賽畫面是以可中斷的 retry 繪製；
+  // 等待畫面一更新，React 就丟掉還沒畫完的那一輪重來，較慢的裝置會永遠停在這裡。
+  useEffect(() => {
+    const t0 = performance.now(), est = lastFpsSimEstimateMs() ?? 15000;
+    const id = setInterval(() => {
+      const elapsed = performance.now() - t0;
+      const pct = elapsed <= est ? (elapsed / est) * 95 : 95 + 4 * (1 - Math.exp(-(elapsed - est) / est));
+      if (seconds.current) seconds.current.textContent = String(Math.floor(elapsed / 1000));
+      if (bar.current) bar.current.style.width = `${Math.round(pct)}%`;
+    }, 200);
+    return () => clearInterval(id);
+  }, []);
   return (
     <div data-testid="cs-resume-progress" role="status" aria-live="polite"
       style={{ margin: "24px auto", maxWidth: 360, padding: "18px 20px", borderRadius: 12, background: "rgba(10,16,28,0.94)", border: "1px solid rgba(147,197,253,0.45)", color: "#fff", boxShadow: "0 10px 40px rgba(0,0,0,0.5)" }}>
       <div style={{ fontSize: 15, fontWeight: 900, marginBottom: 4 }}>{resuming ? "正在回到比賽…" : "正在準備比賽…"}</div>
-      <div style={{ fontSize: 12, color: "#cbd5e1", marginBottom: 10 }}>還原 {mapName} 戰況 · 已等待 {Math.floor(elapsed / 1000)} 秒</div>
+      <div style={{ fontSize: 12, color: "#cbd5e1", marginBottom: 10 }}>還原 {mapName} 戰況 · 已等待 <span ref={seconds}>0</span> 秒</div>
       <div style={{ height: 8, borderRadius: 4, background: "rgba(255,255,255,0.12)", overflow: "hidden" }}>
-        <div style={{ height: "100%", width: `${Math.round(pct)}%`, background: "linear-gradient(90deg,#3b82f6,#a78bfa)", transition: "width 200ms linear" }} />
+        <div ref={bar} style={{ height: "100%", width: "0%", background: "linear-gradient(90deg,#3b82f6,#a78bfa)", transition: "width 200ms linear" }} />
       </div>
     </div>
   );
